@@ -137,9 +137,14 @@ class Sensor:
             ps = (np.linalg.inv(actual) @ wh.T).T[:, :3]
         else:
             frac = (np.arange(len(w)) + 0.5) / len(w)
-            ps = np.empty_like(w)
-            for i, f in enumerate(frac):
-                ps[i] = (np.linalg.inv(trajectory.pose(t + f * s.exposure_s)) @ wh[i])[:3]
+            # vectorised over points; pose0 is rigid, so inv(T) maps w to R^T (w - p)
+            ts = t + frac * s.exposure_s
+            T0 = np.asarray(trajectory.pose0, float)
+            p_t = T0[:3, 3] + np.outer(ts, trajectory.velocity) + 0.5 * np.outer(ts * ts, trajectory.accel)
+            cz, sz = np.cos(trajectory.yaw_rate * ts), np.sin(trajectory.yaw_rate * ts)
+            Rz = np.zeros((len(ts), 3, 3))
+            Rz[:, 0, 0], Rz[:, 0, 1], Rz[:, 1, 0], Rz[:, 1, 1], Rz[:, 2, 2] = cz, -sz, sz, cz, 1.0
+            ps = np.einsum("nji,nj->ni", Rz @ T0[:3, :3], w - p_t)
             actual = trajectory.pose(t + 0.5 * s.exposure_s)
         pts, _ = s.observe(ps, rng)
         stamp = t + s.timestamp_offset_s
