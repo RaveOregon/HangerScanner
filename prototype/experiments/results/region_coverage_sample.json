@@ -1,0 +1,122 @@
+{
+ "cloud": "data/official/scan.ply",
+ "object": "data/official/b787_10.stl",
+ "samples": 200000,
+ "seed": 0,
+ "kind": "b787",
+ "gmr_published_100mm_pct": {
+  "fuselage_upper": 41.3,
+  "fuselage_lower": 0.2,
+  "fin": 1.0,
+  "all_other_regions": 0.0,
+  "total": 10.9
+ },
+ "ours": {
+  "total_3mm_pct": 0.129,
+  "total_100mm_pct": 10.914,
+  "total_area_m2": 2128.495100407872,
+  "heatmap_samples": 200000
+ },
+ "regions": {
+  "fuselage_upper": {
+   "n_samples": 55903,
+   "area_m2": 594.9463079905064,
+   "area_frac": 0.279515,
+   "covered_3mm_pct": 0.4615136933617158,
+   "covered_100mm_pct": 38.76357261685419,
+   "share_of_total_3mm_pct": 0.129,
+   "share_of_total_100mm_pct": 10.835
+  },
+  "fuselage_lower": {
+   "n_samples": 48158,
+   "area_m2": 512.5203352272115,
+   "area_frac": 0.24079,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.130819386187134,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0315
+  },
+  "wing_upper": {
+   "n_samples": 23762,
+   "area_m2": 252.8865028794593,
+   "area_frac": 0.11881,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "wing_lower": {
+   "n_samples": 23749,
+   "area_m2": 252.74815069793277,
+   "area_frac": 0.118745,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "htail_upper": {
+   "n_samples": 5084,
+   "area_m2": 54.10634545236811,
+   "area_frac": 0.02542,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "htail_lower": {
+   "n_samples": 5008,
+   "area_m2": 53.29751731421312,
+   "area_frac": 0.02504,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "fin": {
+   "n_samples": 7596,
+   "area_m2": 80.84024391349098,
+   "area_frac": 0.03798,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 1.2506582411795681,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0475
+  },
+  "nacelle": {
+   "n_samples": 20064,
+   "area_m2": 213.53062847291773,
+   "area_frac": 0.10032,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "pylon": {
+   "n_samples": 5634,
+   "area_m2": 59.959706978489756,
+   "area_frac": 0.02817,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "nose_gear": {
+   "n_samples": 636,
+   "area_m2": 6.768614419297034,
+   "area_frac": 0.00318,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  },
+  "main_gear": {
+   "n_samples": 4406,
+   "area_m2": 46.89074706198542,
+   "area_frac": 0.02203,
+   "covered_3mm_pct": 0.0,
+   "covered_100mm_pct": 0.0,
+   "share_of_total_3mm_pct": 0.0,
+   "share_of_total_100mm_pct": 0.0
+  }
+ },
+ "note": "covered_100mm_pct = covered share inside the region; share_of_total_100mm_pct = region covered area / whole-aircraft area. Compare GMR's numbers to whichever matches. Region rules are approximate, see prototype/score_regions.py docstring."
+}

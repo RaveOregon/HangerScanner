@@ -1,0 +1,53 @@
+{
+    "item":  "Rule 16 viewer: per-unit pose playback, fiducials, FOV while capturing, real models",
+    "date":  "2026-12-19",
+    "files":  {
+                  "exporter":  "prototype/playback_export.py",
+                  "viewer_module":  "prototype/viewer/playback.mjs",
+                  "viewer_page":  "prototype/viewer/index.html (section \u0027Playback (rule 16)\u0027)",
+                  "node_test":  "prototype/viewer/_playback_test.mjs",
+                  "pytest":  "prototype/tests/test_playback_export.py",
+                  "run_small_hook_patch":  "prototype/experiments/results/playback_hook.patch (git apply --check passes; NOT applied)",
+                  "samples":  [
+                                  "prototype/outputs/playback_demo/playback.json (synthetic path, not a mission)",
+                                  "prototype/outputs/collision_smoke/playback.json (stub: run stored no trajectory)"
+                              ]
+              },
+    "how_to_view":  "Serve repo root (python -m http.server 8765 in HangerScanner/), open /prototype/viewer/index.html?run=../outputs/playback_demo\u0026pb=1 (or click \u0027Load playback + models\u0027). Meshes resolve from ../../assets/models.",
+    "tests":  {
+                  "node_playback":  "18 checks ALL PASSED (_playback_test.mjs)",
+                  "node_existing":  "_t.mjs and _models_test.mjs still pass",
+                  "node_check":  "node --check on playback.mjs and the index.html module script: ok",
+                  "pytest":  "test_playback_export.py 2 passed; test_collision_log.py 6 passed"
+              },
+    "shown":  [
+                  "time slider + Play/Pause + 1x/5x/20x/60x speed over the whole run",
+                  "each track (sensor id) moves along its 2 Hz timestamped poses (position interpolated, orientation held)",
+                  "travelled path (solid) and planned path (dim, routed polyline; straight chords when the run has none, said in json)",
+                  "capture markers at every capture pose",
+                  "sim sensor FOV frustum (fov_deg and range_m from run_log \u0027sensor\u0027 event) drawn only while that sensor\u0027s capture window [t, t+dwell] is active",
+                  "fiducials: TLS stations from run_log search_coarse stations, drawn as green markers with labels",
+                  "real product models from the pack, placed so the optical frame sits on the sensor pose: MiR250 as ground base (stand-in), Zivid 2+ L110 when the sim sensor is zivid_like",
+                  "MiR250 wheel joints rotate with travel distance (wheel radius 0.1 m from the URDF)",
+                  "collision markers still load from collision_log.json (existing feature)",
+                  "stats panel lists current poses, CAPTURING state and every model gap and joint limit"
+              ],
+    "missing":  [
+                    "No poses in existing run outputs: run_log and collision_log hold counts and event positions only. Old runs get a stub playback.json that says so. Real playback needs the run_small hook (patch file) and a new run.",
+                    "Existing smoke runs use motioncam_like (Photoneo MotionCam-3D): no model in the pack, so sensors are drawn as labelled orange wireframe cubes \u0027NO MODEL\u0027 and listed in the stats panel.",
+                    "Crane head/bridge/cable: no model; labelled orange wireframe box per crane unit. Cable and bridge not drawn.",
+                    "TLS (RTC360 class), laser tracker, safety lidar, search lidar: no model. TLS stations drawn as labelled markers only.",
+                    "Passive targets / SMR positions: not defined in config or run_log (P1/P2 only carry pose-error sigma). Listed as a gap in playback.json and the panel.",
+                    "Laser tracker position: unmodeled, no coordinates.",
+                    "Models with no joints: all Zivid and PhoXi URDFs have only fixed joints, so nothing to move; the crane, TLS and tracker have no joint data. Only MiR250 wheels move, and that is derived from travel distance, not simulated. Caster joints are not driven.",
+                    "Ground base MiR250 is a stand-in; the real ground bot is not chosen (config footprint 0.8 x 0.6 m).",
+                    "Sensor mounting offset on the ground bot is not modelled: the base is placed under the sensor xy at z=0 with travel yaw.",
+                    "Multi-sensor units (crane0.s0..s3, ground4.s0/.s1) are exported as one track per sensor id; the crane head placeholder follows the first sensor of the unit.",
+                    "Capture window is [t, t+dwell_s] from config settle times; actual exposure is shorter. Continuous mode is drawn with the same window.",
+                    "Orientation between stops is held at the leg start pose (same limit as collision_log).",
+                    "No real browser render was done: no headless browser screenshot tool is available here. THREE code in index.html was syntax-checked and its pure math tested in node, not run in a browser.",
+                    "?run=...\u0026pb=1 auto-load and the \u0027Load playback + models\u0027 button are untested in a browser."
+                ],
+    "hooks_not_applied":  "run_small.py and collision_log.py were not edited (rule). Apply the patch to run_small.py to get playback.json from every run; run_small is the only caller that has the planned path and config.",
+    "risk":  "Viewer JS beyond the pure math in playback.mjs is unrun in a browser. The synthetic demo path is not a real plan."
+}

@@ -37,13 +37,14 @@
   <section id="job" class="card" hidden aria-live="polite">
     <div>Status: <span id="status" class="badge">-</span></div>
     <div id="meta"></div>
+    <div id="coll"></div>
     <div id="jerr" style="color:var(--bad)"></div>
     <div class="links" id="links"></div>
   </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-const LABELS = { ply: 'Download PLY', score: 'Score (JSON)', run_log: 'Run log (JSON)', log: 'Runner output', viewer: 'Open in viewer' };
+const LABELS = { ply: 'Download PLY', score: 'Score (JSON)', run_log: 'Run log (JSON)', collision_log: 'Collision log (JSON)', log: 'Runner output', viewer: 'Open in viewer' };
 let timer = null;
 
 async function errText(r) {
@@ -56,8 +57,9 @@ function render(j) {
   const s = $('status'); s.textContent = j.status; s.className = 'badge ' + j.status;
   $('meta').textContent = j.filename + ' - ' + j.bytes + ' bytes - job ' + j.job_id;
   $('jerr').textContent = j.error ? 'Error: ' + j.error : '';
+  $('coll').textContent = j.collisions_unplanned == null ? '' : 'Unplanned collisions: ' + j.collisions_unplanned;
   const box = $('links'); box.textContent = '';
-  for (const k of ['viewer', 'ply', 'score', 'run_log', 'log']) {
+  for (const k of ['viewer', 'ply', 'score', 'run_log', 'collision_log', 'log']) {
     if (!j.links || !j.links[k]) continue;
     const a = document.createElement('a'); a.className = 'btn'; a.href = j.links[k]; a.textContent = LABELS[k];
     if (k === 'ply') a.download = 'cloud.ply';

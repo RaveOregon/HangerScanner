@@ -1,0 +1,22 @@
+{
+    "commit_sha":  "1b6ec1f2798a3fe538ad901fdd1478639dcb3e10",
+    "branch":  "master",
+    "message":  "Snapshot: prototype, docs, deploy (pre-merge)",
+    "file_count":  278,
+    "total_staged_bytes":  17355621,
+    "total_staged_mb":  16.55,
+    "files_over_20MB_unstaged":  0,
+    "ignore_rules_kept":  [
+                              "data/official/"
+                          ],
+    "ignore_rules_added":  [
+                               "*.ply",
+                               "*.npz",
+                               "*.pkl",
+                               "prototype/outputs/",
+                               "*_patched*"
+                           ],
+    "note":  "Existing rule outputs/ already ignored output folders. No staged file exceeds 20 MB; the only \u003e20MB files (prototype/outputs/*/cloud*.ply, 122-564 MB) are ignored by *.ply.",
+    "requirements":  "requirements.txt = deploy/requirements.txt + psutil, reportlab, pytest. embreex (pyembree replacement) is already pinned in deploy list; it is optional for trimesh.",
+    "local_only":  "no remote, no push"
+}

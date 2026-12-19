@@ -1,0 +1,48 @@
+{
+    "item":  "it_6cda0edb rule 17 per-event collision log",
+    "smoke":  {
+                  "command":  "run_small.py --object tall_pole_x2 --mode stop_and_go --seed 11 --max-rays 3000 --max-views 6 --score-samples 5000 --output-dir prototype/outputs/collision_smoke",
+                  "object":  "tall_pole_x2 (synthetic)",
+                  "files_written":  [
+                                        "cloud.ply",
+                                        "collision_log.json",
+                                        "run_log.json",
+                                        "score.json"
+                                    ],
+                  "collision_log_bytes":  37586,
+                  "event_count":  67,
+                  "n_unplanned":  63,
+                  "n_planned":  4,
+                  "n_object":  0,
+                  "n_hangar":  0,
+                  "n_unit_unit":  63,
+                  "unit_pairs_in_contact":  [
+                                                "crane0-crane1",
+                                                "ground0-ground1",
+                                                "ground1-ground2",
+                                                "ground1-ground3",
+                                                "ground2-ground3"
+                                            ],
+                  "planned_events":  "4 ground_wheels on hangar:floor, one per ground bot",
+                  "run_log_event":  "collision_summary appended to run_log.json",
+                  "reading":  "63 unit-unit events are real planner output: bots/cranes start or cross within one footprint (no bot-to-bot avoidance in path); one event per (part, other part) per contiguous contact"
+              },
+    "tests":  {
+                  "collision_log":  "6 passed (box hits box, no event when clear, wheels on floor planned, two units too close, hangar wall, run_small --help lists --stl)",
+                  "boundaries":  "247 passed with collision_log tests; 1 FAILED: test_no_bom_in_py_files[prototype/experiments/run_h_mission.py] (BOM in another agent\u0027s file, not mine). collision_log.py and run_small.py pass (I removed a BOM my own write added)."
+              },
+    "files":  [
+                  "prototype/collision_log.py (new)",
+                  "prototype/run_small.py (hooks integration.Simulator/plan/run; no integration.py edit)",
+                  "prototype/tests/test_collision_log.py (new)"
+              ],
+    "limits":  [
+                   "trajectory = full planned path, not limited by --max-views",
+                   "unmodeled: arm, tracker, cable sway, MotionCam CAD",
+                   "hangar = bounding box",
+                   "pair contact has 2 cm sampling slack",
+                   "web/app.py ARTIFACTS does not list collision_log.json (file not owned; link missing in web UI)",
+                   "state-and-go times: motion placed in last L/speed of each interval (speed = crane base)"
+               ],
+    "not_run":  "b787, full-size runs, web path"
+}

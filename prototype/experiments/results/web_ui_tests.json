@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-18T23:37:21",
+  "generated": "2026-12-19T00:04:36",
   "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
   "runner_used": "tests/fake_runner.py (no real STL simulation connected)",
   "checks": [
     {
       "test": "page_served",
       "passed": true,
-      "bytes": 4454
+      "bytes": 4651
     },
     {
       "test": "narrow_screen_markup",

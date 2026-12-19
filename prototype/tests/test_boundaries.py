@@ -43,7 +43,8 @@ ALLOWED_ACTUAL_POSE = {
 }
 RESTRICTED_PKGS = ("estimation", "planner")
 # sensed-side modules outside the two packages: they plan or search from sensed data only
-RESTRICTED_MODULES = ("coverage_planner.py", "search_stage.py", "paths.py", "continuous_adapter.py", "floor_crop.py")
+RESTRICTED_MODULES = ("coverage_planner.py", "search_stage.py", "paths.py", "continuous_adapter.py", "floor_crop.py",
+                      "search_pipeline.py", "search_scan.py")
 WEB = PROTO / "web"
 FORBIDDEN_WEB_FLAGS = ("--no-truth-gate", "--no-routing")
 
@@ -174,6 +175,24 @@ def test_no_actual_pose_in_estimation_planner(path):
     hits = [n for n in _names_used(tree) if n == "actual_pose"]
     hits += [s for s in _code_strings(tree) if "actual_pose" in s]
     assert not hits, f"{_rel(path)} references actual_pose"
+
+
+def test_stitching_ignores_actual_pose():
+    """stitch_estimated must place points with the estimated pose; a wrong actual_pose must change nothing."""
+    import numpy as np
+    from types import SimpleNamespace
+    from prototype import integration
+    pts = np.array([[1.0, 0.0, 0.0], [0.0, 2.0, 0.0], [0.0, 0.0, 3.0]])
+    est = np.eye(4)
+    est[:3, 3] = [10.0, 0.0, 0.0]
+    lie = np.eye(4)
+    lie[:3, 3] = [-500.0, 7.0, 9.0]
+    cap = SimpleNamespace(sensor_id="s0", points_sensor=pts, pose=est, actual_pose=lie)
+    out, _, _ = integration.stitch_estimated([cap], 0.0, None)
+    assert np.allclose(np.sort(out, axis=0), np.sort(pts + [10.0, 0.0, 0.0], axis=0))
+    cap2 = SimpleNamespace(sensor_id="s0", points_sensor=pts, pose=est)  # no actual_pose attribute at all
+    out2, _, _ = integration.stitch_estimated([cap2], 0.0, None)
+    assert np.allclose(out, out2)
 
 
 def test_actual_pose_only_in_allowed_modules():

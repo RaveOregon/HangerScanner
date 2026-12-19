@@ -26,3 +26,6 @@ Open http://127.0.0.1:8000/index.html. The page needs internet access once to fe
 - A PARTIAL RUN banner shows when: no `done` event, plan views > `max_views`, captured < planned, `time_is_full_path` is false, or a log flag (partial/capped/truncated/hit_cap/timeout) is true.
 - Playback needs positions in the log (`capture`/`view` events with `position`, or `path`/`poses`/`captures` arrays of xyz). Current logs have counts only, so the slider is disabled with a note.
 - Summary logic is in `summary.mjs` (tested by `_t.mjs` with `node _t.mjs`). `_synth_partial/run_log.json` is a synthetic capped log.
+
+## Playback (rule 16)
+See prototype/experiments/results/viewer_r16.json. Serve the repo root, open index.html?run=../outputs/playback_demo&pb=1. playback.json comes from prototype/playback_export.py (hook: experiments/results/playback_hook.patch). Test: node _playback_test.mjs.

@@ -1,0 +1,26 @@
+diff --git a/prototype/run_small.py b/prototype/run_small.py
+index efc3445..38fdda6 100644
+--- a/prototype/run_small.py
++++ b/prototype/run_small.py
+@@ -14,7 +14,7 @@ import sys
+ from pathlib import Path
+ 
+ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+-from prototype import collision_log, integration  # noqa: E402
++from prototype import collision_log, integration, playback_export  # noqa: E402
+ from prototype.integration import DEFAULT_CONFIG, UnsafeRouteError, main  # noqa: E402
+ 
+ EXIT_UNSAFE_ROUTE = 10
+@@ -110,6 +110,11 @@ def _write_collision_log(res, seen, kw):
+         list(path), sim.object_mesh, sim.known_hangar, polylines=getattr(path, "polylines", None),
+         speed_mps=cfg["crane"]["speed_mps"]["base"], mission_time_cap_s=kw.get("mission_time_cap_s"))
+     f = collision_log.write_collision_log(out, r, {"object": res.get("object"), "mode": res.get("mode"), "seed": res.get("seed")})
++    try:  # rule 16 playback (2 Hz poses, captures, planned path, fiducials); never fails a finished run
++        playback_export.write_playback(out, list(path), getattr(path, "polylines", None), cfg=cfg,
++                                       speed_mps=cfg["crane"]["speed_mps"]["base"])
++    except Exception as e:
++        print(f"playback_export: {type(e).__name__}: {e}", file=sys.stderr)
+     log_f = out / "run_log.json"
+     if log_f.is_file():
+         log = json.loads(log_f.read_text(encoding="utf-8"))
+

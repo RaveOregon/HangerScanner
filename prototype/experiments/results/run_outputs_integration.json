@@ -1,0 +1,44 @@
+{
+    "item":  "run outputs integration",
+    "edge_check":  {
+                       "playback":  "rendered: 4 ground bots (MiR250 stand-in), FOV frusta, r16 stats t=0..1.2 s; sensor models missing (listed as gaps)",
+                       "regions":  "table rendered, 8 rows (6 regions + header + TOTAL)",
+                       "collisions":  "rendered, 7 unplanned / 4 planned, red/grey spheres + labels",
+                       "browser":  "Microsoft Edge headless via CDP (edge_check.py)",
+                       "screenshot":  "prototype/outputs/run_outputs_check/viewer_shot.png",
+                       "heatmap":  "rendered, 200000 samples, 3mm 5.9 / 100mm 86.4"
+                   },
+    "mission":  {
+                    "args":  "--config medium_h.json --mode stop_and_go --max-rays 3000 --max-views 20",
+                    "files":  [
+                                  "cloud.ply",
+                                  "collision_log.json",
+                                  "playback.json",
+                                  "regions.json",
+                                  "heatmap.json",
+                                  "run_log.json",
+                                  "score.json"
+                              ],
+                    "out":  "prototype/outputs/run_outputs_check/run",
+                    "stl":  "prototype/outputs/run_outputs_check/table.stl",
+                    "coverage_100mm_pct":  86.4,
+                    "coverage_3mm_pct":  5.9,
+                    "runtime_s":  5.3
+                },
+    "tests":  {
+                  "viewer_playback_node":  "ALL PASSED",
+                  "test_boundaries":  "264 passed",
+                  "test_score_regions":  "2 passed",
+                  "web_tests":  "37 passed",
+                  "test_collision_log":  "6 passed"
+              },
+    "patch_applied":  "prototype/experiments/results/playback_hook.patch (git apply --check ok, applied to run_small.py); other 4 patches not applied",
+    "not_done":  "Heatmap 200k samples makes heatmap.json 5 MB (cap in score_regions). Playback animation not stepped, only t=0 frame checked. No new test for _write_regions. Commit: none. Edge --screenshot flag hung with the animation loop; CDP used instead.",
+    "playback_poses":  "Real poses: run_small reads path from integration.plan return value and path.polylines; no integration.py change needed, so playback_poses_integration.patch was NOT written. Limit: run planned only 4 views of 20 max (gates), 4 ground tracks, t_end 1.2 s.",
+    "changes":  [
+                    "prototype/run_small.py: _write_regions writes regions.json + heatmap.json (truth side, score_regions) next to cloud.ply after each run; skipped for synthetic box objects",
+                    "prototype/web/app.py ARTIFACTS: + playback, regions, heatmap",
+                    "prototype/viewer/index.html: heatmap layer (3 mm / 100 mm toggle, green/yellow/red) + region table, loaded by ?run=",
+                    "prototype/experiments/edge_check.py: CDP Edge check helper"
+                ]
+}

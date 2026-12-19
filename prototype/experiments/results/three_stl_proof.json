@@ -1,0 +1,257 @@
+{
+ "schema": "hangerscanner.three_stl_proof/1",
+ "item": "it_6db86bbd",
+ "date": "2026-12-18",
+ "command": "run_small.py --stl <f> --config prototype/config/medium_h.json --mode stop_and_go --max-rays 3000 --max-views 20 --seed 11",
+ "same_config_no_per_object_tweaks": true,
+ "note_seed": "--seed 11 added (same for all); one process at a time; free RAM 3.9-4.5 GB before each run; no b787",
+ "runs": [
+  {
+   "name": "table_yaw33",
+   "stl": "prototype\\outputs\\three_stl\\table_yaw33.stl",
+   "bounds_m": [
+    [
+     1.279,
+     -2.162,
+     0.0
+    ],
+    [
+     2.721,
+     -0.838,
+     0.65
+    ]
+   ],
+   "exit_code": 0,
+   "wall_s": 7.46,
+   "search_found": true,
+   "centroid_error": {
+    "bbox_center_err_xy_m": 0.0,
+    "bbox_center_err_xyz_m": 0.12
+   },
+   "search_bbox": [
+    [
+     1.2787094290056122,
+     -2.1624789058482103,
+     0.2399420226950241
+    ],
+    [
+     2.7210285146016595,
+     -0.8380756060214524,
+     0.6500057524872591
+    ]
+   ],
+   "coverage_3mm": 0.058467342706172945,
+   "coverage_100mm": 0.9645860908171879,
+   "rms_mm": 162.14138467475598,
+   "n_cloud_points": 8258,
+   "views_planned": 5,
+   "views_captured": 5,
+   "collision_summary": {
+    "n_events": 11,
+    "n_unplanned": 6,
+    "n_planned": 5,
+    "n_object": 2,
+    "n_hangar": 0,
+    "n_unit_unit": 4
+   },
+   "unplanned_by_pair": {
+    "ground2:ground_chassis->ground3": 2,
+    "ground2:ground_wheels->ground3": 2,
+    "ground3:ground_chassis->object": 1,
+    "ground3:ground_wheels->object": 1
+   },
+   "ground_separation_ok": false,
+   "ground_min_sep_m": 0.662,
+   "failure_message": null,
+   "design_note": "rotated 33 deg, 0.6 m underside gap"
+  },
+  {
+   "name": "pole_yaw71",
+   "stl": "prototype\\outputs\\three_stl\\pole_yaw71.stl",
+   "bounds_m": [
+    [
+     -1.551,
+     0.949,
+     0.0
+    ],
+    [
+     -1.449,
+     1.051,
+     2.5
+    ]
+   ],
+   "exit_code": 0,
+   "wall_s": 8.87,
+   "search_found": true,
+   "centroid_error": {
+    "bbox_center_err_xy_m": 0.0,
+    "bbox_center_err_xyz_m": 0.123
+   },
+   "search_bbox": [
+    [
+     -1.5514845358255436,
+     0.9491050548898452,
+     0.2454969668419751
+    ],
+    [
+     -1.4489181056145262,
+     1.0513177296522254,
+     2.499864103793693
+    ]
+   ],
+   "coverage_3mm": 0.10024716754391029,
+   "coverage_100mm": 0.3519854743150415,
+   "rms_mm": 0.6100767547646048,
+   "n_cloud_points": 4193,
+   "views_planned": 4,
+   "views_captured": 4,
+   "collision_summary": {
+    "n_events": 0,
+    "n_unplanned": 0,
+    "n_planned": 0,
+    "n_object": 0,
+    "n_hangar": 0,
+    "n_unit_unit": 0
+   },
+   "unplanned_by_pair": {},
+   "ground_separation_ok": true,
+   "ground_min_sep_m": null,
+   "failure_message": null,
+   "design_note": "0.08 m x 2.5 m pole, 71 deg yaw"
+  },
+  {
+   "name": "lshape_yaw-20",
+   "stl": "prototype\\outputs\\three_stl\\lshape_yaw-20.stl",
+   "bounds_m": [
+    [
+     0.227,
+     1.556,
+     0.0
+    ],
+    [
+     1.773,
+     3.384,
+     0.5
+    ]
+   ],
+   "exit_code": 0,
+   "wall_s": 7.18,
+   "search_found": true,
+   "centroid_error": {
+    "bbox_center_err_xy_m": 0.0,
+    "bbox_center_err_xyz_m": 0.119
+   },
+   "search_bbox": [
+    [
+     0.2269428032603679,
+     1.5552242976929855,
+     0.23714802141451582
+    ],
+    [
+     1.7730968429911955,
+     3.3839270894607982,
+     0.5000077752181102
+    ]
+   ],
+   "coverage_3mm": 0.04624664879356569,
+   "coverage_100mm": 0.5793871663364029,
+   "rms_mm": 105.87719333427454,
+   "n_cloud_points": 9250,
+   "views_planned": 4,
+   "views_captured": 4,
+   "collision_summary": {
+    "n_events": 13,
+    "n_unplanned": 9,
+    "n_planned": 4,
+    "n_object": 5,
+    "n_hangar": 0,
+    "n_unit_unit": 4
+   },
+   "unplanned_by_pair": {
+    "ground1:ground_chassis->object": 1,
+    "ground1:ground_chassis->ground2": 2,
+    "ground1:ground_wheels->object": 1,
+    "ground1:ground_wheels->ground2": 2,
+    "ground2:ground_chassis->object": 1,
+    "ground2:ground_mast->object": 1,
+    "ground2:ground_wheels->object": 1
+   },
+   "ground_separation_ok": false,
+   "ground_min_sep_m": 0.585,
+   "failure_message": null,
+   "design_note": "L shape 0.5 m tall, off centre, -20 deg yaw"
+  }
+ ],
+ "negative_control": {
+  "name": "tiny_cube_0.02m",
+  "exit_code": 2,
+  "wall_s": 4.08,
+  "search_found": false,
+  "search_events": [
+   {
+    "event": "search_coarse",
+    "stations": [
+     [
+      -38.0,
+      -34.0,
+      1.0
+     ],
+     [
+      38.0,
+      -34.0,
+      1.0
+     ],
+     [
+      -38.0,
+      34.0,
+      1.0
+     ]
+    ],
+    "live_points": 450000,
+    "foreground_points": 0,
+    "found": false
+   },
+   {
+    "event": "search",
+    "roi_points": 450000,
+    "foreground_points": 0,
+    "found": false,
+    "bbox_min": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "bbox_max": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  ],
+  "failure_message": "exit 2 (target not found), clean exit, run_log/collision_log/score written; no traceback",
+  "stdout_head": "{\u0000\n\u0000\n\u0000 \u0000\"\u0000s\u0000e\u0000c\u0000o\u0000n\u0000d\u0000_\u0000s\u0000e\u0000a\u0000r\u0000c\u0000h\u0000\"\u0000:\u0000 \u0000f\u0000a\u0000l\u0000s\u0000e\u0000,\u0000\n\u0000\n\u0000 \u0000\"\u0000o\u0000b\u0000j\u0000e\u0000c\u0000t\u0000\"\u0000:\u0000 \u0000\"\u0000u\u0000p\u0000l\u0000o\u0000a\u0000d\u0000e\u0000d\u0000_\u0000s\u0000t\u0000l\u0000\"\u0000,\u0000\n\u0000\n\u0000 \u0000\"\u0000m\u0000o\u0000d\u0000e\u0000\"\u0000:\u0000 \u0000\"\u0000s\u0000t\u0000o\u0000p\u0000_\u0000a\u0000n\u0000d\u0000_\u0000g\u0000o\u0000\"\u0000,\u0000\n\u0000\n\u0000 \u0000\"\u0000s\u0000e\u0000n\u0000s\u0000o\u0000r\u0000_\u0000m\u0000o\u0000d\u0000e\u0000\"\u0000:\u0000 \u0000\"\u0000m\u0000o\u0000t\u0000i\u0000o\u0000n\u0000c\u0000a\u0000m\u0000\"\u0000,\u0000\n\u0000\n\u0000 \u0000\"\u0000s\u0000e\u0000e\u0000d\u0000\"\u0000:\u0000 \u00001\u00001\u0000,\u0000\n\u0000\n\u0000 \u0000\"\u0000p\u0000o\u0000s\u0000e\u0000_\u0000s\u0000c\u0000e\u0000n\u0000a\u0000r\u0000i\u0000o\u0000\"\u0000:\u0000 \u0000\"\u0000P\u00001\u0000_\u0000t\u0000l\u0000"
+ },
+ "summary": {
+  "all_three_found": true,
+  "all_exit_0": true,
+  "total_unplanned_collisions": 15,
+  "note_search_z": "search bbox z-min is above floor (about 0.24 m for the table), so centroid error is 0.12 m mostly in z; xy error is 0.0"
+ },
+ "findings": [
+  "Search found all three unseen shapes at odd yaw and position with one config; xy centre error 0.0 m, 3D error about 0.12 m (bbox z starts above floor).",
+  "Coverage at 3 mm is low (4.6-10%) because max_rays=3000 and max_views=20 cap the run; 100 mm coverage 35-96%. These are not scores for a full run.",
+  "BUG (not edited, in integration.py/coverage_planner or routing): unplanned collisions occurred. table: 6 (ground2-ground3 chassis/wheels, ground3 chassis/wheels hit object). lshape: 9 (ground1/ground2 hit object and each other; ground2 mast hits object). pole: 0. Ground bots plan views touching the object or each other.",
+  "ground_separation check fails on table (min 0.66 m vs 1.0 m required) - same class as the known Medium bot-separation issue.",
+  "Pole run: 4 crane views, 0 ground views; 100 mm coverage only 35% (tall pole, few views, 0 collisions). Table and L-shape used ground views only.",
+  "Tiny 2 cm cube: clean exit 2 with logs, no crash."
+ ],
+ "tests": {
+  "file": "prototype/tests/test_boundaries.py",
+  "restricted_modules_added": [
+   "search_pipeline.py",
+   "search_scan.py"
+  ],
+  "new_test": "test_stitching_ignores_actual_pose",
+  "result": "254 passed"
+ }
+}

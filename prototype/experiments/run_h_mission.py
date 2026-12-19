@@ -1,4 +1,4 @@
-﻿"""Run layout H through run_small.py as a child process; log peak RSS, wall time, coverage and collisions.
+"""Run layout H through run_small.py as a child process; log peak RSS, wall time, coverage and collisions.
 
     .venv/Scripts/python prototype/experiments/run_h_mission.py --stl data/official/b787_10.stl \
         --output-dir prototype/outputs/h_787 --seed 11 [-- extra run_small.py args]

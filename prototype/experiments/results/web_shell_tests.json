@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-18T23:37:11",
+  "generated": "2026-12-19T00:04:26",
   "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
   "runner_used": "tests/fake_runner.py through the real subprocess adapter (no b787 mission launched)",
   "checks": [

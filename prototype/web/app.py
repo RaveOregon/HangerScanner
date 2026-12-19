@@ -4,8 +4,7 @@
 
 Runner is pluggable: set SMALL_WEB_RUNNER_CMD to a JSON list. Placeholders
 {stl} {out} {job_dir} {python} are substituted per argument (no shell).
-Default runs prototype/run_small.py. NOTE: the current runner has no STL
-input flag; the upload is stored and passed only where {stl} appears.
+Default runs prototype/run_small.py with --stl {stl} --output-dir {out}.
 """
 from __future__ import annotations
 
@@ -32,7 +31,9 @@ from fastapi.staticfiles import StaticFiles
 ROOT = Path(__file__).resolve().parents[2]
 VIEWER_DIR = ROOT / "prototype" / "viewer"
 JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
-ARTIFACTS = {"ply": "cloud.ply", "score": "score.json", "run_log": "run_log.json"}
+ARTIFACTS = {"ply": "cloud.ply", "score": "score.json", "run_log": "run_log.json",
+             "collision_log": "collision_log.json", "playback": "playback.json",
+             "regions": "regions.json", "heatmap": "heatmap.json"}
 # The web path runs the full mission on the upload: no --max-views cap, seed and config fixed by Settings.
 DEFAULT_CMD = ["{python}", str(ROOT / "prototype" / "run_small.py"), "--stl", "{stl}", "--output-dir", "{out}",
                "--seed", "{seed}", "--config", "{config}"]
@@ -315,6 +316,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         out = job_dir(jid) / "out"
         j["links"] = {k: f"/jobs/{jid}/files/{k}" for k, fn in ARTIFACTS.items() if (out / fn).is_file()}
         j["links"]["log"] = f"/jobs/{jid}/files/log"
+        cl = out / ARTIFACTS["collision_log"]
+        if cl.is_file():
+            try:
+                evs = json.loads(cl.read_text(encoding="utf-8-sig")).get("events", [])
+                j["collisions_unplanned"] = sum(1 for e in evs if not e.get("planned"))
+                j["collisions_planned"] = sum(1 for e in evs if e.get("planned"))
+            except (OSError, ValueError, AttributeError):
+                j["collisions_unplanned"] = None
         if "run_log" in j["links"]:
             j["links"]["viewer"] = f"/viewer/index.html?run=../runs/{jid}&ply=1"
         return j

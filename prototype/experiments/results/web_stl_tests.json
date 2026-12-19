@@ -61,14 +61,14 @@
         },
         "timeout": {
           "error": "timeout",
-          "wall_time_s": 1.664
+          "wall_time_s": 1.635
         }
       }
     },
     {
       "test": "fake_runner_gets_upload",
       "passed": true,
-      "wall_time_s": 0.103
+      "wall_time_s": 0.091
     },
     {
       "test": "real_small_stl_via_web",
@@ -77,14 +77,18 @@
       "error": null,
       "error_code": null,
       "returncode": 0,
-      "wall_time_s": 6.925,
+      "wall_time_s": 7.431,
       "files": [
         "cloud.ply",
+        "collision_log.json",
         "config_used.json",
+        "heatmap.json",
+        "playback.json",
+        "regions.json",
         "run_log.json",
         "score.json"
       ],
-      "runner_log_tail": "\": false,\n  \"object\": \"uploaded_stl\",\n  \"mode\": \"continuous\",\n  \"sensor_mode\": \"motioncam\",\n  \"seed\": 11,\n  \"pose_scenario\": \"P1_tls_targets\",\n  \"partial\": false,\n  \"partial_reasons\": [],\n  \"n_captures\": 4,\n  \"safety_truth\": {\n   \"truth_side\": true,\n   \"head_cylinder_m\": {\n    \"radius\": 0.5,\n    \"up\": 0.6,\n    \"down\": 0.3,\n    \"placeholder\": true\n   },\n   \"min_clearance_required_m\": 0.3,\n   \"n_crane_eyes\": 0,\n   \"min_head_clearance_m\": null,\n   \"n_eyes_below_min_clearance\": 0,\n   \"surface_sample_spacing_m\": 0.00223606797749979,\n   \"n_segments\": 0,\n   \"n_segments_hit_mesh\": 0,\n   \"safe\": true,\n   \"note\": \"object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays\"\n  },\n  \"covered_frac_planner\": 0.8461538461538461,\n  \"covered_frac_planner_pre_gate\": 0.8461538461538461,\n  \"covered_frac_planner_note\": \"sensed-cell self-estimate after gates; upper bound, not a coverage score\",\n  \"time_terms_s\": {\n   \"path\": 0.0,\n   \"serial_search_plan_register\": 300,\n   \"second_search_sweep_incl_planned_hoist\": 0.0,\n   \"second_search_occupancy_replan_wall\": 0.0,\n   \"second_search_share_of_total\": 0.0,\n   \"note\": \"hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version\"\n  },\n  \"n_planned_path_points\": 4\n },\n \"runtime_s\": 5.028326749801636,\n \"output_dir\": \"C:\\\\Users\\\\steve\\\\AppData\\\\Local\\\\Temp\\\\pytest-of-steve\\\\pytest-1\\\\test_real_small_stl_through_we0\\\\jobs\\\\cb64b8712f854b42b95e0a8cfbbe0d87\\\\out\"\n}\n",
+      "runner_log_tail": " \"object\": \"uploaded_stl\",\n  \"mode\": \"continuous\",\n  \"sensor_mode\": \"motioncam\",\n  \"seed\": 11,\n  \"pose_scenario\": \"P1_tls_targets\",\n  \"partial\": false,\n  \"partial_reasons\": [],\n  \"n_captures\": 4,\n  \"safety_truth\": {\n   \"truth_side\": true,\n   \"head_cylinder_m\": {\n    \"radius\": 0.5,\n    \"up\": 0.6,\n    \"down\": 0.3,\n    \"placeholder\": true\n   },\n   \"min_clearance_required_m\": 0.3,\n   \"n_crane_eyes\": 0,\n   \"min_head_clearance_m\": null,\n   \"n_eyes_below_min_clearance\": 0,\n   \"surface_sample_spacing_m\": 0.00223606797749979,\n   \"n_segments\": 0,\n   \"n_segments_hit_mesh\": 0,\n   \"safe\": true,\n   \"note\": \"object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays\"\n  },\n  \"covered_frac_planner\": 0.8461538461538461,\n  \"covered_frac_planner_pre_gate\": 0.8461538461538461,\n  \"covered_frac_planner_note\": \"sensed-cell self-estimate after gates; upper bound, not a coverage score\",\n  \"time_terms_s\": {\n   \"path\": 0.0,\n   \"serial_search_plan_register\": 300,\n   \"second_search_sweep_incl_planned_hoist\": 0.0,\n   \"second_search_occupancy_replan_wall\": 0.0,\n   \"second_search_share_of_total\": 0.0,\n   \"note\": \"hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version\"\n  },\n  \"n_planned_path_points\": 4\n },\n \"runtime_s\": 4.8240978717803955,\n \"output_dir\": \"C:\\\\Users\\\\steve\\\\.kiro\\\\crew\\\\scratch\\\\880e283c\\\\pytest-of-steve\\\\pytest-0\\\\test_real_small_stl_through_we0\\\\jobs\\\\7ce10389a1764d6fa69238173ed4c802\\\\out\"\n}\n",
       "score_keys": [
         "n_points",
         "n_samples",

@@ -4004,8 +4004,8 @@
       "pass": false
      },
      "eval_seconds": {
-      "eyes": 5.7,
-      "path": 109.4
+      "eyes": 4.9,
+      "path": 97.5
      }
     },
     "head_conservative": {
@@ -7370,12 +7370,12 @@
       "pass": false
      },
      "eval_seconds": {
-      "eyes": 5.4,
-      "path": 103.7
+      "eyes": 4.8,
+      "path": 88.8
      }
     }
    },
-   "total_seconds": 239.4,
+   "total_seconds": 212.5,
    "pass": true,
    "gate_result_note": "pass above means the checks ran; see results.*.eyes.pass and results.*.path_in_planner_order.pass for the safety verdict"
   }

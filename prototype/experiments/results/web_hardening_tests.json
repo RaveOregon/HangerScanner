@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-18T23:37:09",
+  "generated": "2026-12-19T00:04:24",
   "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
   "runner_used": "tests/fake_runner.py (modes ok/fail/noply/sleep; sleep spawns a grandchild). No full mission.",
   "checks": [
@@ -27,7 +27,7 @@
       "test": "busy_admission",
       "passed": true,
       "second_status": 409,
-      "detail": "busy: job d9ab8c51b1864d12890709dc99fd594c is still running,"
+      "detail": "busy: job db19e499fb2541b8b01f9e0c6a0c6436 is still running,"
     },
     {
       "test": "slot_freed_after_reject_and_failure",

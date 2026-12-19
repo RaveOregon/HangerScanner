@@ -1,0 +1,21 @@
+{
+ "item": "it_9017fc6d",
+ "files_changed": [
+  "prototype/web/app.py: ARTIFACTS gains collision_log -> collision_log.json (download via /jobs/{id}/files/collision_log); GET /jobs/{id} adds collisions_unplanned and collisions_planned counts (null if the file is unreadable)",
+  "prototype/web/ui.html: Collision log download button and 'Unplanned collisions: N' line on the job page",
+  "prototype/viewer/index.html: loads collision_log.json with the run (or via a file input); red spheres for unplanned events, grey for planned, HTML labels (t, unit, part, other body, clearance), a Collisions toggle, and a stats row 'Collisions (unplanned / planned)'",
+  "prototype/experiments/run_h_mission.py: UTF-8 BOM (EF BB BF) removed, nothing else changed"
+ ],
+ "not_touched": ["integration.py", "coverage_planner.py", "collision_log.py", "run_small.py"],
+ "tests": {
+  "command": ".venv\\Scripts\\python.exe -m pytest -q prototype/tests/*web*.py prototype/tests/test_boundaries.py",
+  "result": "242 passed, 1 warning (trimesh DeprecationWarning)",
+  "viewer_js": "node --check on the extracted module script and summary.mjs passed"
+ },
+ "not_checked": [
+  "No browser or WebGL render of the new markers; viewer code is syntax-checked only",
+  "No new unit test for the collision count in app.py",
+  "Edited files were rewritten with LF line endings (git warns about LF->CRLF on these files); no BOM added",
+  "No mission run; commit not made"
+ ]
+}

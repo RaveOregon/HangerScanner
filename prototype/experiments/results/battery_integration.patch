@@ -1,0 +1,31 @@
+NOTE (not part of the diff): apply from repo root with `git apply prototype/experiments/results/battery_integration.patch`.
+Where: prototype/integration.py, _run(), just after `serial = times_cfg[...]` (about line 1525). It calls
+battery.mission_battery(cfg, _unit_times(path)) and adds bat["added_time_s"] to total_time_s; run_log gets a `battery` block.
+Time added = max over carriers of (busy + charge/swap stops) minus max busy. Zero when no unit runs past its reserve.
+Imports `battery` in the existing `from prototype import ...` line. integration.py was NOT edited by this item.
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 6695c2e..f2eb31d 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -22,7 +22,7 @@ from scipy.spatial import cKDTree
+ 
+ import heapq
+ 
+-from prototype import chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
++from prototype import battery, chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
+ from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
+ from prototype.simcore import World, load_world
+ 
+@@ -1523,9 +1523,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+             if planner == "coverage" else None
+         times_cfg = cfg["tests"]["T3_timing"]["serial_overhead_s"]
+         serial = times_cfg["search"] + times_cfg["plan"] + times_cfg["register_base"]
++        bat = battery.mission_battery(cfg, _unit_times(path))  # Rule 3: charge/swap stops lengthen the makespan
+         result.update(n_captures=n_cap, n_skipped_collision=skipped, n_cloud_points=int(n_cloud),
+                       path_time_s=path_time, serial_overhead_s=serial,
+-                      total_time_s=path_time + serial + ss_time + ss_replan,
++                      total_time_s=path_time + serial + ss_time + ss_replan + bat["added_time_s"],
++                      battery=battery.summary(bat),
+                       time_terms_s={"path": path_time, "serial_search_plan_register": serial,
+                                     "second_search_sweep_incl_planned_hoist": ss_time,
+                                     "second_search_occupancy_replan_wall": ss_replan,

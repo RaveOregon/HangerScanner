@@ -1,0 +1,131 @@
+{
+  "schema": "hangerscanner.battery_model/1",
+  "layout": "H",
+  "mission_min": [
+    37,
+    47
+  ],
+  "note": "Arithmetic only, no mission run. [E] = estimate; see config battery block for sources. Worst case: every unit active at drive/active power for the full mission.",
+  "units": {
+    "ground_bot_1_sensor (x4)": {
+      "count": 4,
+      "sensors_per_unit": 1,
+      "mains": false,
+      "runtime_min_to_reserve": 204.8,
+      "capacity_wh": 1152.0,
+      "charge_h": 1.5,
+      "swap_s": null,
+      "soc_end_37min": 0.896,
+      "energy_wh_37min": 119.6,
+      "charge_needed_37min": false,
+      "added_time_s_37min": 0.0,
+      "soc_end_47min": 0.868,
+      "energy_wh_47min": 152.0,
+      "charge_needed_47min": false,
+      "added_time_s_47min": 0.0,
+      "margin_vs_47min": 4.4,
+      "mid_mission_charge_needed": false
+    },
+    "ground_bot_2_sensors (x1)": {
+      "count": 1,
+      "sensors_per_unit": 2,
+      "mains": false,
+      "runtime_min_to_reserve": 178.4,
+      "capacity_wh": 1152.0,
+      "charge_h": 1.5,
+      "swap_s": null,
+      "soc_end_37min": 0.875,
+      "energy_wh_37min": 144.3,
+      "charge_needed_37min": false,
+      "added_time_s_37min": 0.0,
+      "soc_end_47min": 0.841,
+      "energy_wh_47min": 183.3,
+      "charge_needed_47min": false,
+      "added_time_s_47min": 0.0,
+      "margin_vs_47min": 3.8,
+      "mid_mission_charge_needed": false
+    },
+    "crane_head": {
+      "count": 1,
+      "sensors_per_unit": 3,
+      "mains": true,
+      "runtime_min_to_reserve": null,
+      "capacity_wh": null,
+      "charge_h": null,
+      "swap_s": null,
+      "soc_end_37min": 1.0,
+      "energy_wh_37min": 0.0,
+      "charge_needed_37min": false,
+      "added_time_s_37min": 0.0,
+      "soc_end_47min": 1.0,
+      "energy_wh_47min": 0.0,
+      "charge_needed_47min": false,
+      "added_time_s_47min": 0.0,
+      "margin_vs_47min": null,
+      "mid_mission_charge_needed": false,
+      "power_source": "crane power / hangar mains via festoon or cable reel [E]; no battery. Assumption: the hangar crane already has a powered trolley, so a 100-200 W sensor head draws from it. Not verified with any hangar document."
+    },
+    "tls_rtc360": {
+      "count": 1,
+      "sensors_per_unit": 0,
+      "mains": false,
+      "runtime_min_to_reserve": 215.8,
+      "capacity_wh": 124.3,
+      "charge_h": 3.0,
+      "swap_s": 120.0,
+      "soc_end_37min": 0.846,
+      "energy_wh_37min": 19.2,
+      "charge_needed_37min": false,
+      "added_time_s_37min": 0.0,
+      "soc_end_47min": 0.804,
+      "energy_wh_47min": 24.4,
+      "charge_needed_47min": false,
+      "added_time_s_47min": 0.0,
+      "margin_vs_47min": 4.6,
+      "mid_mission_charge_needed": false,
+      "note": "worst case: scanning the whole mission; real duty is a few stations"
+    },
+    "tracker_at960": {
+      "count": 1,
+      "sensors_per_unit": 0,
+      "mains": true,
+      "runtime_min_to_reserve": null,
+      "capacity_wh": null,
+      "charge_h": null,
+      "swap_s": null,
+      "soc_end_37min": 1.0,
+      "energy_wh_37min": 0.0,
+      "charge_needed_37min": false,
+      "added_time_s_37min": 0.0,
+      "soc_end_47min": 1.0,
+      "energy_wh_47min": 0.0,
+      "charge_needed_47min": false,
+      "added_time_s_47min": 0.0,
+      "margin_vs_47min": null,
+      "mid_mission_charge_needed": false,
+      "power_source": "mains through the AC adapter [E]; the AT960 also has an optional hot-swappable battery [V], capacity and runtime not found. Model it as mains: it sits fixed on the hangar floor.",
+      "battery_option": "hot-swappable, wireless; capacity [Q]"
+    }
+  },
+  "any_unit_charges_mid_mission": false,
+  "added_mission_time_s": 0.0,
+  "between_missions": {
+    "ground_bot_full_charge_h": 1.5,
+    "tls_swap_s": 120.0,
+    "note": "Charge before the mission. Two back-to-back H missions need no charge on ground bots (47 min x2 < runtime); TLS needs one spare-pack swap per ~3.6 h."
+  },
+  "verification": {
+    "read_and_verified": [
+      "Ranger Mini 48V 24Ah, 7-8 h, 1.5 h charge (robotlab.com)",
+      "RTC360 2xGEB361 11.1V 5.6Ah, up to 4 h, GEV282 AC adapter (martojal, sunbeltsales)",
+      "AT960 battery option exists, hot-swappable (dotsurveying, manuals.plus)"
+    ],
+    "estimates": [
+      "Ranger drive/idle W",
+      "Photoneo MotionCam-3D M W (datasheet PDF not fetchable: 403 / application/pdf)",
+      "RTC360 charge time and idle W",
+      "crane head mains feed",
+      "AT960 on mains"
+    ]
+  }
+}

@@ -1266,5 +1266,90 @@
   "rework factor 1.3 (gaps refilled) is a time-model number, no config key reads it.",
   "safety_lidar, tracker (stop_overhead_s 20), bot count 5 and sensors_per_bot_list are not read; integration.py reads layout.ground_fine only.",
   "0.36 m deck+camera ground height variant is unrun (set ground.pose_heights_m[0] / layout.ground_min_pose_height_m)."
- ]
+ ],
+  "battery": {
+    "schema": "hangerscanner.battery/1",
+    "note": "Rule 3. [E] = estimate, not a datasheet value. [V] = read on the cited page this session. Datasheet PDFs (Photoneo, Leica, Hexagon) returned HTTP 403 or application/pdf to web_fetch, so their power numbers were not read.",
+    "capture_fraction": 0.4,
+    "capture_fraction_note": "[E] share of a unit's busy time spent stopped and capturing (settle 0.6 s ground / 5 s crane per view plus exposure); only used by battery.mission_battery when the caller does not split drive/capture.",
+    "units": {
+      "ground_bot": {
+        "model": "AgileX Ranger Mini 3.0",
+        "mains": false,
+        "capacity_wh": 1152.0,
+        "capacity_note": "[V] 48 V x 24 Ah = 1152 Wh, LiFePO4",
+        "claimed_runtime_h": [
+          7,
+          8
+        ],
+        "claimed_avg_w": 154.0,
+        "claimed_avg_w_note": "1152 Wh / 7.5 h; manufacturer light-duty number, unloaded",
+        "drive_w": 230.0,
+        "drive_w_note": "[E] 1.5 x the claimed-runtime average, for crab/spin moves and a 10-20 kg sensor mast",
+        "hold_w": 40.0,
+        "idle_w": 40.0,
+        "idle_w_note": "[E] drive electronics, CAN, steering holding torque, compute",
+        "sensor_active_w": 40.0,
+        "sensor_idle_w": 15.0,
+        "sensor_note": "[E] Photoneo MotionCam-3D M, 24 V from the bot; datasheet W not read (PDF 403/unsupported)",
+        "reserve_frac": 0.2,
+        "charge_h": 1.5,
+        "charge_note": "[V] about 1.5 h full charge; linear charge assumed [E]",
+        "swap_s": null,
+        "spare_packs": 0,
+        "swap_option": "none found; bot returns to charger",
+        "refs": [
+          "https://www.robotlab.com/store/ranger-mini-for-research/",
+          "https://www.photoneo.com/products/motioncam-3d-m/"
+        ]
+      },
+      "crane_head": {
+        "model": "crane head (rigid, 2-3 fine sensors) on the hangar bridge crane",
+        "mains": true,
+        "power_source": "crane power / hangar mains via festoon or cable reel [E]; no battery. Assumption: the hangar crane already has a powered trolley, so a 100-200 W sensor head draws from it. Not verified with any hangar document.",
+        "head_w": 150.0,
+        "head_w_note": "[E] 2-3 Photoneo/Zivid class sensors plus compute, for sizing the supply only",
+        "refs": []
+      },
+      "tls": {
+        "model": "Leica RTC360",
+        "mains": false,
+        "capacity_wh": 124.3,
+        "capacity_note": "[V] 2 x GEB361 internal, 11.1 V 5.6 Ah = 62.2 Wh each",
+        "claimed_runtime_h": [
+          4,
+          4
+        ],
+        "claimed_avg_w": 31.1,
+        "claimed_avg_w_note": "124.3 Wh / 4 h typical [V]",
+        "drive_w": 0.0,
+        "hold_w": 31.1,
+        "idle_w": 8.0,
+        "idle_w_note": "[E] powered, not scanning",
+        "sensor_active_w": 0.0,
+        "sensor_idle_w": 0.0,
+        "reserve_frac": 0.1,
+        "charge_h": 3.0,
+        "charge_note": "[E] charger time not read; 2 batteries",
+        "swap_s": 120.0,
+        "spare_packs": 2,
+        "swap_option": "[V] kit lists 4 x GEB361 (2 in scanner, 2 spare); hot swap; 120 s [E]. External AC adapter GEV282 also listed [V]",
+        "refs": [
+          "https://martojal.com/product/leica-rtc360-3d-laser-scanner/",
+          "https://www.sunbeltsales.co.uk/legacy/survey/media/vortex_resources/assets/equipment-list-leica-rtc360-laser-scanner.pdf",
+          "https://secure.fltgeosystems.com/uploads/brochures/4184_1.pdf"
+        ]
+      },
+      "tracker": {
+        "model": "Leica AT960 (+ T-Mac)",
+        "mains": true,
+        "power_source": "mains through the AC adapter [E]; the AT960 also has an optional hot-swappable battery [V], capacity and runtime not found. Model it as mains: it sits fixed on the hangar floor.",
+        "battery_option": "hot-swappable, wireless; capacity [Q]",
+        "refs": [
+          "https://www.dotsurveying.com/laser-tracker/leica-absolute-tracker-at960",
+          "https://manuals.plus/hexagon/at960-leica-absolute-tracker-manual"
+        ]
+      }
+    }
+  }
 }

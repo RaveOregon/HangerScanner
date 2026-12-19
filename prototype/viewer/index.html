@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,6 +17,8 @@
   #partial ul { margin: 4px 0 0; padding-left: 16px; font-weight: normal; }
   #runIn { width: 100%; box-sizing: border-box; }
   #panel input[type=file] { max-width: 100%; }
+  #pb2 { display: flex; gap: 6px; align-items: center; } #pb2 input { flex: 1; min-width: 0; }
+  .r16l { position: absolute; left: 0; top: 0; pointer-events: none; padding: 1px 4px; border-radius: 3px; font-size: 11px; white-space: nowrap; color: #fff; }
   #pb { display: flex; gap: 6px; align-items: center; } #pb input { flex: 1; min-width: 0; }
   .mlabel { position: absolute; left: 0; top: 0; pointer-events: none; padding: 1px 5px; background: rgba(0,0,0,.65); color: #9fe; border: 1px solid #355; border-radius: 3px; font-size: 11px; white-space: nowrap; }
   #models label { display: inline-block; margin: 2px 8px 2px 0; }
@@ -38,12 +40,23 @@
     <datalist id="runs"><option value="../outputs/smoke_787"><option value="../outputs/smoke_787_cont"><option value="../outputs/smoke_cube"><option value="../outputs/small_full_stop"></datalist></label>
   <button id="runGo">Load run</button> <button id="plyGo" disabled>Load cloud.ply (max 60 MB)</button>
   <label>run_log.json <input id="logFile" type="file" accept=".json,application/json"></label>
+  <label>collision_log.json <input id="colFile" type="file" accept=".json,application/json"></label>
   <label>score.json <input id="scoreFile" type="file" accept=".json,application/json"></label>
   <label>cloud.ply <input id="plyFile" type="file" accept=".ply"></label>
   <div id="models" style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><strong>Product models</strong> (metres, Z up)<br>
     <button id="mGo">Load models</button> <button id="mScene">Model test scene</button><br>
     <label><input type="checkbox" id="mVis" checked> Models</label><label><input type="checkbox" id="mCol"> Collision</label><label><input type="checkbox" id="mFov" checked> FOV</label><label><input type="checkbox" id="mLab" checked> Labels</label>
     <div id="mInfo"></div></div>
+  <label><input type="checkbox" id="colVis" checked> Collisions (red = unplanned, grey = planned)</label>
+  <div id="hm" style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><strong>Coverage heatmap</strong> (heatmap.json)
+    <label><input type="checkbox" id="hmVis" checked> Show</label>
+    <label><input type="radio" name="hmMode" value="c3" checked> 3 mm</label>
+    <label><input type="radio" name="hmMode" value="c100"> 100 mm</label>
+    <div id="hmLegend" style="font-size:12px"><span style="color:#2ecc40">&#9632;</span> covered at 3 mm
+      <span style="color:#ffdc00">&#9632;</span> covered at 100 mm only <span style="color:#ff4136">&#9632;</span> not covered</div>
+    <div id="hmInfo" style="font-size:12px">-</div>
+    <strong>Regions</strong> (regions.json)
+    <table id="regTable" style="font-size:12px;border-collapse:collapse"></table></div>
   <div id="partial"></div>
   <label>Point size: <span id="psVal">2</span></label>
   <input id="ps" type="range" min="1" max="20" step="0.5" value="2">
@@ -57,9 +70,21 @@
     <div><span>Coverage 100 mm</span><b id="sCov100">-</b></div>
     <div><span>Captured / planned</span><b id="sCap">-</b></div>
     <div><span>Crane / ground</span><b id="sCg">-</b></div>
+    <div><span>Collisions (unplanned / planned)</span><b id="sCol">-</b></div>
     <div><span>Run</span><b id="sRun">-</b></div>
     <div><span>Time</span><b id="sTime">-</b></div>
   </div>
+  <div id="r16" style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><strong>Playback (rule 16)</strong><br>
+    <button id="r16Go">Load playback + models</button> <input id="r16File" type="file" accept=".json,application/json" style="max-width:100%">
+    <div id="r16Ctl" style="display:none">
+      <div id="pb2"><button id="r16Play">Play</button>
+        <select id="r16Speed"><option value="1">1x</option><option value="5" selected>5x</option><option value="20">20x</option><option value="60">60x</option></select>
+        <input id="r16T" type="range" min="0" max="0" value="0" step="0.1"></div>
+      <label><input type="checkbox" id="r16Path" checked> Paths (solid = travelled, dim = planned)</label>
+      <label><input type="checkbox" id="r16Fov" checked> FOV while capturing</label>
+      <label><input type="checkbox" id="r16Fid" checked> Fiducials / anchors</label>
+      <div id="r16Stats" style="white-space:pre-wrap;font-size:12px"></div>
+    </div></div>
   <div id="pbWrap" style="display:none"><div id="pb"><button id="play">Play</button><input id="pbR" type="range" min="0" max="0" value="0"></div><div id="pbT"></div></div>
   <div id="msg"></div>
 </div>
@@ -67,7 +92,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { summarize, rmsDisplay } from './summary.mjs';
-import { buildModels } from './models.mjs';
+import { buildModels, translate } from './models.mjs';
+import * as PB from './playback.mjs';
 
 const $ = id => document.getElementById(id);
 const scene = new THREE.Scene();
@@ -93,7 +119,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 let models = null;
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); if (models) models.updateLabels(camera, innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { controls.update(); if (typeof updateCollisionLabels === 'function') updateCollisionLabels(); renderer.render(scene, camera); if (models) models.updateLabels(camera, innerWidth, innerHeight); if (typeof r16 !== 'undefined') { if (r16.mh) r16.mh.updateLabels(camera, innerWidth, innerHeight); r16Labels(); } });
 
 const msg = t => { $('msg').textContent = t || ''; };
 
@@ -203,6 +229,97 @@ function showCloud({ n, cols, names }) {
   } else lg.textContent = 'No sensor-id property in PLY; using vertex colors or gray.';
 }
 
+
+// ---- collision_log.json (written by collision_log.py): red = unplanned, grey = planned ----
+const colGroup = new THREE.Group(); scene.add(colGroup);
+const colHost = document.createElement('div');
+colHost.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+document.body.appendChild(colHost);
+let colLabels = [];
+function clearCollisions() { colGroup.clear(); colHost.textContent = ''; colLabels = []; $('sCol').textContent = '-'; }
+function showCollisions(log) {
+  clearCollisions();
+  const evs = Array.isArray(log && log.events) ? log.events : [];
+  let un = 0, pl = 0;
+  const f = x => typeof x === 'number' ? x.toFixed(2) : '-';
+  for (const e of evs) {
+    const p = e.position_xyz; if (!Array.isArray(p) || p.length < 3 || !p.every(Number.isFinite)) continue;
+    const planned = !!e.planned; planned ? pl++ : un++;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(planned ? 0.12 : 0.2, 12, 12),
+      new THREE.MeshBasicMaterial({ color: planned ? 0x888888 : 0xff2020, depthTest: false }));
+    m.position.set(p[0], p[1], p[2]); m.renderOrder = 10; colGroup.add(m);
+    const d = document.createElement('div');
+    d.style.cssText = 'position:absolute;font:11px sans-serif;white-space:nowrap;padding:1px 4px;border-radius:3px;color:#fff;background:' + (planned ? 'rgba(90,90,90,.85)' : 'rgba(200,20,20,.85)');
+    d.textContent = 't=' + f(e.t) + 's ' + (e.unit || '?') + ' ' + (e.part || '?') + ' vs ' + (e.other || '?') + (e.other_part ? ':' + e.other_part : '') + ' (' + f(e.min_clearance_m) + ' m)';
+    colHost.appendChild(d); colLabels.push({ d, v: m.position });
+  }
+  $('sCol').textContent = un + ' / ' + pl;
+  applyCollisionToggle();
+}
+function applyCollisionToggle() { const on = $('colVis').checked; colGroup.visible = on; colHost.style.display = on ? '' : 'none'; }
+$('colVis').addEventListener('change', applyCollisionToggle);
+const _cv = new THREE.Vector3();
+function updateCollisionLabels() {
+  if (!colGroup.visible) return;
+  const w = innerWidth, h = innerHeight;
+  for (const { d, v } of colLabels) {
+    _cv.copy(v).project(camera);
+    const ok = _cv.z < 1 && Math.abs(_cv.x) < 1 && Math.abs(_cv.y) < 1;
+    d.style.display = ok ? '' : 'none';
+    if (ok) d.style.transform = 'translate(' + ((_cv.x + 1) / 2 * w + 8) + 'px,' + ((1 - _cv.y) / 2 * h - 8) + 'px)';
+  }
+}
+
+// ---- coverage heatmap (heatmap.json) and region table (regions.json), both written by run_small.py (truth side) ----
+// Colours: green = covered at 3 mm, yellow = covered at 100 mm only, red = not covered. 3 mm mode shows green/red only.
+let hmPts = null, hmDoc = null;
+function clearHeatmap() {
+  if (hmPts) { scene.remove(hmPts); hmPts.geometry.dispose(); hmPts.material.dispose(); hmPts = null; }
+  hmDoc = null; $('hmInfo').textContent = '-';
+}
+function paintHeatmap() {
+  if (!hmPts || !hmDoc) return;
+  const col = hmPts.geometry.attributes.color, d = hmDoc, mode = document.querySelector('input[name=hmMode]:checked').value;
+  for (let i = 0; i < d.n; i++) {
+    const c = d.c3[i] ? [0.18, 0.8, 0.25] : (mode === 'c100' && d.c100[i]) ? [1, 0.86, 0] : [1, 0.25, 0.21];
+    col.setXYZ(i, c[0], c[1], c[2]);
+  }
+  col.needsUpdate = true;
+  let a = 0, b = 0; for (let i = 0; i < d.n; i++) { a += d.c3[i]; b += d.c100[i]; }
+  $('hmInfo').textContent = d.n + ' of ' + d.n_total + ' samples; 3 mm ' + (100 * a / d.n).toFixed(1) + ' %, 100 mm ' + (100 * b / d.n).toFixed(1) + ' %';
+}
+function showHeatmap(d) {
+  clearHeatmap();
+  if (!d || !Array.isArray(d.p) || !d.p.length) return;
+  hmDoc = d;
+  const pos = new Float32Array(d.n * 3);
+  for (let i = 0; i < d.n; i++) { const p = d.p[i]; pos[3 * i] = p[0]; pos[3 * i + 1] = p[1]; pos[3 * i + 2] = p[2]; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(d.n * 3), 3));
+  hmPts = new THREE.Points(g, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true }));
+  scene.add(hmPts); hmPts.visible = $('hmVis').checked; paintHeatmap();
+  if (typeof camera !== 'undefined' && !points) { g.computeBoundingSphere(); const s = g.boundingSphere; controls.target.copy(s.center); camera.position.copy(s.center).add(new THREE.Vector3(0, -s.radius * 2.5, s.radius * 1.5)); }
+}
+$('hmVis').addEventListener('change', () => { if (hmPts) hmPts.visible = $('hmVis').checked; });
+document.querySelectorAll('input[name=hmMode]').forEach(r => r.addEventListener('change', paintHeatmap));
+function showRegions(d) {
+  const t = $('regTable'); t.textContent = '';
+  const rows = d && d.regions ? Object.entries(d.regions) : [];
+  const hdr = ['region', 'area m2', '3 mm %', '100 mm %'];
+  const mk = (cells, tag) => { const tr = document.createElement('tr'); cells.forEach(c => { const e = document.createElement(tag); e.textContent = c; e.style.cssText = 'padding:1px 6px;text-align:right'; tr.appendChild(e); }); t.appendChild(tr); };
+  if (!rows.length) { mk(['no regions.json'], 'td'); return; }
+  mk(hdr, 'th');
+  for (const [k, v] of rows) if (v.n_samples) mk([k, v.area_m2.toFixed(2), v.covered_3mm_pct.toFixed(1), v.covered_100mm_pct.toFixed(1)], 'td');
+  mk(['TOTAL', (d.total_area_m2 || 0).toFixed(2), (d.total_3mm_pct || 0).toFixed(1), (d.total_100mm_pct || 0).toFixed(1)], 'td');
+  document.body.dataset.regions = String(rows.length);
+}
+async function loadHeatRegions(b) {
+  clearHeatmap(); showRegions(null);
+  try { const r = await fetch(b + '/heatmap.json'); if (r.ok) { showHeatmap(await r.json()); document.body.dataset.heatmap = String(hmDoc ? hmDoc.n : 0); } } catch (_) {}
+  try { const r = await fetch(b + '/regions.json'); if (r.ok) showRegions(await r.json()); } catch (_) {}
+}
+
 // ---- run summary (logic in summary.mjs) ----
 let lastLog = null, lastScore = null, pathObj = null, marker = null, playing = false, pathPts = [];
 const pct = x => typeof x === 'number' ? (x * 100).toFixed(2) + ' %' : '-';
@@ -285,6 +402,10 @@ $('logFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try { msg(''); lastLog = JSON.parse(await f.text()); showSummary(); } catch (err) { msg('run_log: ' + err.message); }
 });
+$('colFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { msg(''); showCollisions(JSON.parse(await f.text())); } catch (err) { msg('collision_log: ' + err.message); }
+});
 $('scoreFile').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try { msg(''); lastScore = JSON.parse(await f.text()); showSummary(); } catch (err) { msg('score: ' + err.message); }
@@ -301,11 +422,13 @@ async function loadRun(raw) {
   const b = cleanBase(raw);
   if (!b) { msg('Use a relative folder, e.g. ../outputs/smoke_787'); return; }
   runBase = b; msg('');
-  $('plyGo').disabled = true; lastLog = lastScore = null;
+  $('plyGo').disabled = true; lastLog = lastScore = null; clearCollisions();
   try {
     const r = await fetch(b + '/run_log.json'); if (!r.ok) throw new Error('run_log.json: HTTP ' + r.status);
     lastLog = await r.json();
     try { const sr = await fetch(b + '/score.json'); if (sr.ok) lastScore = await sr.json(); } catch (_) {}
+    try { const cr = await fetch(b + '/collision_log.json'); if (cr.ok) showCollisions(await cr.json()); } catch (_) {}
+    await loadHeatRegions(b);
     showSummary();
     $('plyGo').disabled = false;
     history.replaceState(null, '', '?run=' + encodeURIComponent(b));
@@ -373,7 +496,132 @@ $('mScene').addEventListener('click', () => loadModels(true));
 if (qp.get('scene') === 'models') loadModels(true);
 else if (qp.get('models') === '1') loadModels(!points);
 
-window.__viewer = { summarize, seek, get models() { return models; }, get state() { return { pts: pathPts.length, lastLog }; } };</script>
+// ---- rule 16 playback (playback.mjs): per-track poses, paths, FOV while capturing, fiducials, real models ----
+const r16 = { pb: null, group: new THREE.Group(), tracks: [], labs: [], t: 0, playing: false, mh: null, parts: [] };
+scene.add(r16.group);
+const r16Host = document.createElement('div');
+r16Host.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+document.body.appendChild(r16Host);
+const setM4 = (o, m) => { o.matrixAutoUpdate = false; o.matrix.set(...m); o.matrixWorldNeedsUpdate = true; };
+function r16Label(obj, text, bg) {
+  const d = document.createElement('div'); d.className = 'r16l'; d.style.background = bg || 'rgba(0,0,0,.7)'; d.textContent = text;
+  r16Host.appendChild(d); r16.labs.push({ d, obj });
+}
+const _lv = new THREE.Vector3();
+function r16Labels() {
+  for (const { d, obj } of r16.labs) {
+    if (!obj.visible || !r16.group.visible) { d.style.display = 'none'; continue; }
+    obj.getWorldPosition(_lv); _lv.project(camera);
+    const ok = _lv.z < 1 && Math.abs(_lv.x) < 1 && Math.abs(_lv.y) < 1;
+    d.style.display = ok ? '' : 'none';
+    if (ok) d.style.transform = 'translate(' + ((_lv.x + 1) / 2 * innerWidth + 6) + 'px,' + ((1 - _lv.y) / 2 * innerHeight - 6) + 'px)';
+  }
+}
+function r16Clear() {
+  r16.group.clear(); r16Host.textContent = ''; r16.labs = []; r16.tracks = []; r16.parts = [];
+  if (r16.mh) { scene.remove(r16.mh.group); labelHost.textContent = ''; r16.mh = null; }
+}
+const wire = (g, color) => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, wireframe: true }));
+async function r16Build(pb) {
+  r16Clear(); r16.pb = pb; r16.t = 0; r16.playing = false; $('r16Play').textContent = 'Play';
+  const ids = PB.trackIds(pb), lines = [];
+  // models: manifest products placed per track part; parts without a product become labelled placeholders
+  let manifest = { products: [], skipped: [] }, loadErr = '';
+  try {
+    const mr = await fetch(qp.get('manifest') || './models_manifest.json'); if (!mr.ok) throw new Error('manifest HTTP ' + mr.status);
+    manifest = await mr.json();
+  } catch (e) { loadErr = 'models not loaded (' + e.message + ')'; }
+  const plan = PB.planParts(pb, manifest.products);
+  const withModel = plan.parts.filter(p => p.product);
+  if (withModel.length) {
+    const meshBase = (qp.get('meshbase') || '../../assets/models/').replace(/\/?$/, '/');
+    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })) } },
+      async p => { const r = await fetch(meshBase + p); if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.arrayBuffer(); }, labelHost);
+    scene.add(r16.mh.group);
+    r16.mh.setVisible('collision', false); r16.mh.setVisible('fov', false); // the sim sensor frustum below is the FOV shown
+    if (r16.mh.errors.length) lines.push('model load errors: ' + r16.mh.errors.length);
+  }
+  r16.parts = plan.parts.map(p => ({ ...p, item: p.product ? r16.mh.items[withModel.indexOf(p)] : null, ph: null }));
+  for (const p of r16.parts) if (!p.item) {
+    p.ph = wire(new THREE.BoxGeometry(...(p.role === 'head' ? [0.8, 0.8, 0.5] : [0.25, 0.25, 0.25])), 0xffaa00);
+    r16.group.add(p.ph); r16Label(p.ph, 'NO MODEL: ' + p.label, 'rgba(160,90,0,.9)');
+  }
+  const sp = pb.sensor || {}, fov = sp.fov_deg || [40, 30], rng = sp.range_m || [0.5, 1.5];
+  ids.forEach((id, i) => {
+    const tr = pb.tracks[id], col = palette(i);
+    const mk = (pts, color, opacity) => { const g = new THREE.BufferGeometry().setFromPoints(pts.map(q => new THREE.Vector3(...q)));
+      const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity })); r16.group.add(l); return l; };
+    const planned = mk(tr.planned_path.waypoints, col, 0.35);
+    const trav = mk(tr.poses.map(q => q.p), col, 1); trav.geometry.setDrawRange(0, 0);
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(72), 3));
+    const fr = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x33ccff })); fr.frustumCulled = false; fr.visible = false; r16.group.add(fr);
+    const caps = tr.captures.map(c => { const s = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial({ color: col })); s.position.set(...c.pose.filter((_, k) => k % 4 === 3).slice(0, 3)); r16.group.add(s); return s; });
+    r16.tracks.push({ id, tr, planned, trav, fr, caps });
+  });
+  (pb.fiducials || []).forEach(f => {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0x66ff66 }));
+    m.position.set(...f.xyz); m.userData.fid = true; r16.group.add(m); r16Label(m, f.id + ' ' + f.kind + ' (no model)', 'rgba(20,110,20,.9)');
+  });
+  r16.gaps = [...plan.gaps, ...(pb.gaps || []), ...(loadErr ? [loadErr] : [])];
+  r16.lines0 = lines;
+  const T = $('r16T'); T.max = pb.t_end_s || 0; T.value = 0; $('r16Ctl').style.display = 'block';
+  if (!r16.tracks.length) lines.push('NO POSES in this playback.json (run stored no trajectory): nothing to animate.');
+  const all = r16.tracks.flatMap(x => x.tr.poses.map(q => q.p));
+  if (all.length) { const g = new THREE.BufferGeometry().setFromPoints(all.map(q => new THREE.Vector3(...q))); g.computeBoundingSphere();
+    controls.target.copy(g.boundingSphere.center); const r = Math.max(g.boundingSphere.radius, 2);
+    camera.position.copy(g.boundingSphere.center).add(new THREE.Vector3(-r * 1.2, -r * 2, r * 1.2)); camera.near = 0.01; camera.far = 1e5; camera.updateProjectionMatrix(); controls.update(); }
+  r16Apply(0);
+  document.body.dataset.r16 = 'ready';
+}
+function r16Apply(t) {
+  r16.t = t; $('r16T').value = t;
+  const lines = [...(r16.lines0 || []), 't = ' + t.toFixed(1) + ' / ' + (r16.pb.t_end_s || 0).toFixed(1) + ' s'];
+  const showFov = $('r16Fov').checked, showPath = $('r16Path').checked;
+  const sp = r16.pb.sensor || {}, fov = sp.fov_deg, rng = sp.range_m;
+  for (const k of r16.tracks) {
+    const s = PB.poseAt(k.tr, t); if (!s) continue;
+    const sm = PB.sensorMatrix(s), cap = PB.activeCapture(k.tr, t);
+    k.trav.visible = k.planned.visible = showPath;
+    k.trav.geometry.setDrawRange(0, k.tr.poses.filter(q => q.t <= t).length);
+    k.fr.visible = !!(cap && showFov && fov && rng);
+    if (k.fr.visible) { const a = k.fr.geometry.attributes.position, seg = PB.frustumSegments(fov, rng, sm); seg.forEach((q, i) => a.setXYZ(i, q[0], q[1], q[2])); a.needsUpdate = true; }
+    for (const p of r16.parts.filter(q => q.track === k.id)) {
+      let m;
+      if (p.role === 'sensor') m = p.item ? PB.rootForOptical(sm, p.item.product.optical_frame.base_from_optical) : sm;
+      else if (p.role === 'base') m = PB.groundBaseMatrix(s.p, s.yaw);
+      else m = sm;
+      if (p.item) {
+        setM4(p.item.root, m);
+        if (p.role === 'base') { const w = PB.wheelJoints(p.item.product), a = PB.travelled(k.tr, t) / 0.1; // wheel radius 0.1 m from the MiR250 URDF
+          p.item.pose = Object.fromEntries(w.map(n => [n, n.startsWith('right') ? a : a])); p.item.apply(); }
+      } else if (p.ph) setM4(p.ph, m);
+    }
+    lines.push(k.id + ' (' + k.tr.kind + ') ' + s.p.map(v => v.toFixed(2)).join(', ') + (cap ? '  CAPTURING (FOV on)' : ''));
+  }
+  r16.group.children.forEach(o => { if (o.userData.fid) o.visible = $('r16Fid').checked; });
+  $('r16Stats').textContent = lines.join('\n') + '\n\nMODEL GAPS / NOT SHOWN:\n- ' + (r16.gaps.length ? r16.gaps.join('\n- ') : 'none') +
+    '\n\nJOINTS: only MiR250 wheel joints move (angle = travel distance / 0.1 m). Zivid/PhoXi URDFs have only fixed joints; no joint data exists for crane, tracker, TLS.' +
+    (r16.pb.synthetic ? '\n\nSYNTHETIC DEMO PATH, not a mission.' : '');
+}
+async function r16Load(pb) { try { msg(''); await r16Build(pb); } catch (e) { msg('Playback: ' + e.message); document.body.dataset.r16 = 'error'; } }
+$('r16Go').addEventListener('click', async () => {
+  try { const r = await fetch((runBase || cleanBase($('runIn').value) || '.') + '/playback.json'); if (!r.ok) throw new Error('playback.json: HTTP ' + r.status); await r16Load(await r.json()); }
+  catch (e) { msg('Playback: ' + e.message); }
+});
+$('r16File').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { try { await r16Load(JSON.parse(await f.text())); } catch (er) { msg('Playback: ' + er.message); } } });
+$('r16T').addEventListener('input', e => { r16.playing = false; $('r16Play').textContent = 'Play'; r16Apply(+e.target.value); });
+$('r16Play').addEventListener('click', () => { if (!r16.pb) return; r16.playing = !r16.playing; $('r16Play').textContent = r16.playing ? 'Pause' : 'Play'; if (r16.playing && r16.t >= r16.pb.t_end_s) r16Apply(0); });
+for (const id of ['r16Path', 'r16Fov', 'r16Fid']) $(id).addEventListener('change', () => r16.pb && r16Apply(r16.t));
+let _last = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = (now - _last) / 1000; _last = now;
+  if (!r16.playing || !r16.pb) return;
+  const t = r16.t + dt * +$('r16Speed').value;
+  if (t >= r16.pb.t_end_s) { r16.playing = false; $('r16Play').textContent = 'Play'; r16Apply(r16.pb.t_end_s); } else r16Apply(t);
+}, 50);
+if (qp.get('pb') === '1') { const b = cleanBase(qp.get('run')); if (b) fetch(b + '/playback.json').then(r => r.json()).then(r16Load).catch(e => msg('Playback: ' + e.message)); }
+
+window.__viewer = { summarize, seek, r16, r16Apply, get models() { return models; }, get state() { return { pts: pathPts.length, lastLog }; } };</script>
 </body>
 </html>
 

@@ -164,19 +164,27 @@ Each flag below must make the run diagnostic. `score.json` must carry `submittab
 | S7 | Smoke-labelled scores | When `score_samples` < `scoring.samples`, `score.json` carries `smoke: true`, and the summary does not compare it with full-density runs |
 | S8 | Same seed run twice (exists: `test_same_seed_reproduces`) | Identical PLY hash and score |
 
-## 5. Known failures today (from recorded outputs, not re-run)
+## 5. Known failures
 
-| Test | Recorded value | Threshold |
-|---|---|---|
-| C2 | c100 0.20–0.28 | ≥ 0.85 |
-| E1 | c100 0.45–0.75 | ≥ 0.90 |
-| F1 | c100 0.46–0.77 | ≥ 0.90 |
-| M2 | rms point-to-mesh 161 mm (continuous), 6.4 mm (stop) | continuous ≤ stop + 0.3 mm |
-| S3 | `covered_frac_planner` 1.0 vs scored c100 ≈ 0.5 | labelled upper bound |
-| F1–F4 | flags not recorded in `score.json` | `submittable: false` |
+Values are c100 for stop-and-go / continuous. "Before" comes from `prototype/outputs/safe_paths/*`. "After" comes from `prototype/outputs/fix1/*`, run after the planner-side safety fix (2026-12-18, see below).
 
-Sources: `prototype/outputs/gate/*`, `prototype/outputs/safe_paths/*`.
-Cube and L runs also show `rms_point_to_mesh_mm` of 60–95 mm in stop-and-go. Check them with the `points_within_10mm` STD check before trusting any coverage gain.
+| Test | Before | After | Threshold | Status |
+|---|---|---|---|---|
+| C2 table | 0.20 / 0.28 (underside 0.23) | 0.90 / 0.91 (underside 0.98 / 1.00) | ≥ 0.85, underside ≥ 0.85 | passes T1 |
+| E1 L-shape | 0.45 / 0.54 | 0.79 / 0.81 | ≥ 0.90 | fails. About 12% of its area is floor contact, so the ceiling is about 0.89 until floor contact is excluded. |
+| F1 tall pole | 0.46 / 0.61 | 0.78 / 0.81 (top 0.44 / 0.55) | ≥ 0.90, top ≥ 0.90 | fails. The top needs crane views of surface the search never sensed. |
+| D1 cave | (no run) | 0.67 (stop) | interior ≥ 0.70, outer ≥ 0.90 | fails |
+| Small cube (control) | 0.92 / 0.57 | 0.94 / 0.94 | — | at its ceiling (floor contact) |
+| C3 flat plate | not found by search | not found by search | ≥ 0.95 | fails. The search does not detect a 2 cm plate (exit 2), and `summarize_run` still labels the run `ok`. |
+| M2 / STD cloud honesty | rms point-to-mesh 161 mm (L continuous) | 206 mm. About 17% of points are floor (z < 2 cm); median point error is 1.1 mm. | `points_within_10mm` ≥ 0.90 | fails. Floor points are not cropped, and more low ground views add more of them. |
+| S3 planner self-report | `covered_frac_planner` 1.0 vs c100 ≈ 0.5 | measured after gates (e.g. L 0.87 vs c100 0.79); the pre-gate value is kept and labelled | labelled upper bound | fixed |
+| F1–F4 | flags not recorded in `score.json` | unchanged | `submittable: false` | fails |
+
+Planner-side safety fix (what changed):
+1. Ground eyes must keep the ground head cylinder clear of sensed cells. The cylinder is 0.5 / 0.6 / 0.3 m, inflated by 0.3 m clearance plus a 0.15 m cell margin. Eyes are also rejected when sensed structure overhead or all around would hide an unseen underside or enclose the bot (`coverage_planner.ground_head_check`).
+2. A rejected view is replaced by the same direction at 1.25 m or 1.5 m stand-off. Farther stand-offs never thin out views that were already safe.
+3. Surface normals are signed towards the TLS station that measured each point. The old "largest dot over all stations" rule pointed most normals inward when stations sat on both sides of a face, and put eyes inside the object: 42 of 49 on a closed box test.
+4. Truth-gate rejections dropped from 32/37 (table), 38/50 (L) and 11/25 (pole) to 0–3 per run. Collisions stayed at 0.
 
 ## 6. Harness additions these tests need
 
