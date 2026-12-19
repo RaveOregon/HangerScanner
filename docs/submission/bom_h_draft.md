@@ -15,14 +15,14 @@ Each line shows a Low and a High unit price. Low uses used or lowest reseller pr
 
 Option H (margin-first baseline): 1 TLS, 1 safety lidar, 1 laser tracker with 6DoF target, 4 crane fine sensors on one rigid head, 6 ground fine sensors on 5 AMRs (one AMR carries 2). Sensor count 13, or 14 if the T-Mac target counts. Both are under the limit of 20. The organizer has not said how a tracker target counts. Hardware lines are the same as the Medium draft because H uses the same counts.
 
-| Group | Qty | Make / model | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
-|---|---|---|---|---|---|---|---|---|
-| Search / anchor | 1 | Leica RTC360 TLS | 38,273 | 75,000 | Low [HC] used (Machinio, could not re-open). High [V] FLT demo (list 87,291.65) | https://www.machinio.com/models/leica/rtc360 ; http://www.fltgeosystems.com/used-surveying-equipment/3d-laser-scanners/demo-leica-rtc360-laser-scanner-kit-demo-rtc360/ | 38,273 | 75,000 |
-| Crane safety | 1 | Hesai XT32 lidar | 3,500 | 6,250 | [HC] Kartaview (low), Cratus M1X (high) | https://www2.hesaitech.com/product/xt32-xt32m-xt16/ | 3,500 | 6,250 |
-| World pose | 1 | Leica AT960 laser tracker (XR model needed for 60 m 6DoF) | 16,900 | 74,900 | Low [HC] used AT960-LR. High [V] dealer list, model unstated. XR price unknown | https://dotsurveying.com/laser-tracker/leica-absolute-tracker-at960 | 16,900 | 74,900 |
-| World pose | 1 | Leica T-Mac 6DoF target | 20,000 | 40,000 | [Q] quote only. Range is [E], unsourced | https://hexagon.com/industries/general-manufacturing/laser-tracker-automation | 20,000 | 40,000 |
-| Crane fine | 4 | Photoneo MotionCam-3D Color S+ | 15,540 | 16,050 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-splus/ | 62,160 | 64,200 |
-| Ground fine | 6 | Photoneo MotionCam-3D Color M (5 AMRs, one carries 2) | 16,270 | 19,404 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-m-blue/ | 97,620 | 116,424 |
+| Group | Qty | Make / model | Unit low | Unit high | Price basis | Source URL | Line low | Line high | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| Search / anchor | 1 | Leica RTC360 TLS | 38,273 | 75,000 | Candidate. Finds the aircraft and anchors the ground robots with one unit. Costs more than a BLK360 or FARO class scanner, but it is the only one with published 1.9 mm at 10 m and 5.3 mm at 40 m. A cheaper scanner is untested. | Low [HC] used (Machinio, could not re-open). High [V] FLT demo (list 87,291.65) | https://www.machinio.com/models/leica/rtc360 ; http://www.fltgeosystems.com/used-surveying-equipment/3d-laser-scanners/demo-leica-rtc360-laser-scanner-kit-demo-rtc360/ | 38,273 | 75,000 |
+| Crane safety | 1 | Hesai XT32 lidar | 3,500 | 6,250 | Candidate. Low cost next to the crane head. Watches for obstacles near the head, so a collision is seen before it happens. | [HC] Kartaview (low), Cratus M1X (high) | https://www2.hesaitech.com/product/xt32-xt32m-xt16/ | 3,500 | 6,250 |
+| World pose | 1 | Leica AT960 laser tracker (XR model needed for 60 m 6DoF) | 16,900 | 74,900 | Candidate, with the T-Mac. Only a laser tracker is expected to give about 1 mm crane pose at 20 m. It lets the crane scan while moving: about 37-47 min against about 170 min stop-and-go (estimate). Widest price spread. TLS-only pose is cheaper but fails the budget at 30-60 m. | Low [HC] used AT960-LR. High [V] dealer list, model unstated. XR price unknown | https://dotsurveying.com/laser-tracker/leica-absolute-tracker-at960 | 16,900 | 74,900 |
+| World pose | 1 | Leica T-Mac 6DoF target | 20,000 | 40,000 | Candidate. Needed so the tracker can read the 6DoF pose of the head. Price is a quote-only estimate. | [Q] quote only. Range is [E], unsourced | https://hexagon.com/industries/general-manufacturing/laser-tracker-automation | 20,000 | 40,000 |
+| Crane fine | 4 | Photoneo MotionCam-3D Color S+ | 15,540 | 16,050 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-splus/ | 62,160 | 64,200 | Candidate. Captures a whole scene in one shot while moving, so the crane does not stop to settle. Only fine sensor here with a public price. Zivid MR130 may be quieter but has no public price and needs a stop. |
+| Ground fine | 6 | Photoneo MotionCam-3D Color M (5 AMRs, one carries 2) | 16,270 | 19,404 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-m-blue/ | 97,620 | 116,424 | Candidate. Same moving-capture benefit, larger field for low and underside views. Worth the price only if reach checks keep enough views. Not shown on the 787 yet. Camera model (M+ vs S+/M) not decided. |
 
 Group subtotals (H sensors):
 
@@ -37,8 +37,8 @@ Group subtotals (H sensors):
 
 ## 2. Carriers and crane head
 
-| Group | Qty | Make / model | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
-|---|---|---|---|---|---|---|---|---|
+| Group | Qty | Make / model | Unit low | Unit high | Price basis | Source URL | Line low | Line high | Notes |
+|---|---|---|---|---|---|---|---|---|---|
 | Ground carrier | 5 | AgileX Ranger Mini 3.0 | 10,800 | 17,500 | [V] RobotLAB 10,800-11,900. High is [HC] Robots International | https://www.robotlab.com/store/ranger-mini-for-research/ | 54,000 | 87,500 |
 | Crane head allowance | 1 | Crane head / carrier (not a product) | 38,000 | 38,000 | [E] figure from the sample BOM, unverified for this design | data/official/sample-bom.pdf | 38,000 | 38,000 |
 
@@ -52,8 +52,8 @@ Group subtotals (H sensors):
 
 Vendor pages for these parts did not load when the estimate was made. No structure price is [V]. Every line below is our estimate, not a quote.
 
-| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
-|---|---|---|---|---|---|---|---|---|
+| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high | Notes |
+|---|---|---|---|---|---|---|---|---|---|
 | Crane head | 1 | Sensor-head frame: aluminium extrusion (low) or carbon tube and machined plates (high), 4 sensor mounts | 3,000 | 9,000 | [E] rigid frame, few metres of span | none | 3,000 | 9,000 |
 | Crane head | 1 | Hoist / cable interface: swivel, quick-release, load cell, hook adapter | 1,500 | 5,000 | [E] standard rigging; high is a certified lifting fixture | none | 1,500 | 5,000 |
 | Crane head | 1 | Anti-sway: passive tag lines (low) or active gyro unit (high) | 0 | 15,000 | [E] low assumes none is bought | none | 0 | 15,000 |
@@ -74,8 +74,8 @@ Vendor pages for these parts did not load when the estimate was made. No structu
 
 Compute is listed apart because the BOM excludes it by default (all [E]):
 
-| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
-|---|---|---|---|---|---|---|---|---|
+| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high | Notes |
+|---|---|---|---|---|---|---|---|---|---|
 | Compute | 1 | Crane-head edge compute (industrial PC or Jetson-class) | 2,000 | 6,000 | [E] | none | 2,000 | 6,000 |
 | Compute | 5 | AMR edge PCs | 800 | 2,000 | [E] | none | 4,000 | 10,000 |
 | Compute | 1 | Base-station GPU workstation | 4,000 | 10,000 | [E] | none | 4,000 | 10,000 |
@@ -144,4 +144,4 @@ Not in any total above:
 
 ## 9. System write-up
 
-**[PLACEHOLDER: SYSTEM WRITE-UP TO BE ADDED. Four sections: architecture, search, pose and registration, collision handling and run modes. Fill from measured results only.]**
+The system write-up follows on the next pages. The build script appends it from `docs/submission/writeup_draft.md`.

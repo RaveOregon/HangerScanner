@@ -33,6 +33,8 @@ Products are class examples. The sensor config marks every product as not select
 4. **Continuous capture.** MotionCam sensors capture while moving, so the crane need not stop. This is simulated. The crane speed is capped at **0.5 m/s** in the config. Continuous capture on the crane needs the tracker target to give a timed 6DoF pose (section 3). Arithmetic estimate for H on the 787: **37-47 min continuous** (dark to 750 lux). With stop-and-go and the tracker overhead the same model gives about 170 min. These are estimates from our time models, not measurements, and no 787 run backs them.
 5. **Safety checks.** Before a route is used, a check tests head clearance (0.3 m goal), swept paths, the crane cable column above the head, the ground-robot body outline and leg margins. Views whose route fails are dropped or re-aimed. Every collision is logged with time, unit, part, other body, clearance and position. "Planned contact" means ground-robot wheels on the floor only; everything else is unplanned.
 
+**Planned contact.** By plan, only the ground-robot wheels touch the floor. Nothing touches the object. The crane head, its cable, the sensors, the tracker, the TLS and their stands stay clear of the object and of each other. Any other contact is a collision and is logged.
+
 Not yet modeled: robot arms, tracker and TLS stands, ground robot vs ground robot, crane vs ground robot. A battery model exists (`prototype/battery.py`) but is not validated.
 
 ## 3. Pose estimation
