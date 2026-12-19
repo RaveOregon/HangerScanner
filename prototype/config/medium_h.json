@@ -8,7 +8,7 @@
     "envelope_note": "ground_body_rule: the chassis+wheels box (yawed along the view) and the mast from the floor to the eye, inflated by ground.head_clearance.min_clearance_m + ground_head_margin_m, must hold no sensed cell; the chassis must fit inside the walls. crane_cable_rule: no sensed cell above a crane eye within cable radius + crane.min_clearance_m + ground_head_margin_m. alt_angles_deg: a normal view whose every stand-off fails is retried tilted by these angles (4 bearings each).",
     "note": "same planner-side safety block as small.json (see its note)"
   },
- "cloud_crop": {"floor": true, "floor_margin_m": 0.01},
+ "cloud_crop": {"floor": true, "floor_margin_m": 0.01, "register": true},
  "schema": "hangerscanner.prototype.config/1",
  "name": "medium_h",
  "status": "CANDIDATE layout H = medium.json (A) + audit-gap settings. Not selected. Only keys integration.py reads today are changed; see _todo for H settings the code cannot express yet.",
