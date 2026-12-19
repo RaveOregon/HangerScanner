@@ -1,0 +1,385 @@
+{
+  "what": "pose-regularised point-to-plane ICP (sequential, vs merged cloud + floor plane) then a joint pose graph over overlapping pairs; numpy/scipy (Open3D not installed in .venv)",
+  "scene": "synthetic: floor + box + sphere + wall, 12 blocks per run, 0.5 mm sensor noise, prior pose noise sigma_t=3.0 mm, sigma_r=0.201 deg per axis",
+  "truth_use": "truth poses exist only in the test, to score; registration never receives them",
+  "gate": "refinement rejected past 3 sigma on any axis, or overlap < 0.15, or < 50 correspondences",
+  "mean_point_rms_before_mm": 10.737,
+  "mean_point_rms_after_icp_mm": 8.345,
+  "mean_point_rms_after_graph_mm": 4.79,
+  "runs": [
+    {
+      "seed": 1,
+      "floor_plane_used": true,
+      "n_blocks": 12,
+      "blocks_refined_sequential": 7,
+      "blocks_kept_prior_sequential": 5,
+      "graph_pairs": 18,
+      "graph_reverted_blocks": [
+        1
+      ],
+      "pose_rms_before_t_mm_r_deg": [
+        4.974,
+        0.3501
+      ],
+      "pose_rms_after_icp_t_mm_r_deg": [
+        6.269,
+        0.2503
+      ],
+      "pose_rms_after_graph_t_mm_r_deg": [
+        3.727,
+        0.1938
+      ],
+      "point_rms_before_mm": 10.573,
+      "point_rms_after_icp_mm": 9.063,
+      "point_rms_after_graph_mm": 5.544,
+      "per_block": [
+        {
+          "block": 0,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.0,
+          "n_corr": 0,
+          "iters": 3
+        },
+        {
+          "block": 1,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.0,
+          "n_corr": 0,
+          "iters": 4
+        },
+        {
+          "block": 2,
+          "refined": false,
+          "reason": "past_gate",
+          "overlap": 0.224,
+          "n_corr": 336,
+          "iters": 7
+        },
+        {
+          "block": 3,
+          "refined": false,
+          "reason": "past_gate",
+          "overlap": 0.497,
+          "n_corr": 746,
+          "iters": 10
+        },
+        {
+          "block": 4,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.294,
+          "n_corr": 441,
+          "iters": 6
+        },
+        {
+          "block": 5,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.019,
+          "n_corr": 29,
+          "iters": 4
+        },
+        {
+          "block": 6,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.169,
+          "n_corr": 253,
+          "iters": 5
+        },
+        {
+          "block": 7,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.691,
+          "n_corr": 1036,
+          "iters": 12
+        },
+        {
+          "block": 8,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.233,
+          "n_corr": 349,
+          "iters": 5
+        },
+        {
+          "block": 9,
+          "refined": false,
+          "reason": "past_gate",
+          "overlap": 0.375,
+          "n_corr": 562,
+          "iters": 15
+        },
+        {
+          "block": 10,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.471,
+          "n_corr": 706,
+          "iters": 5
+        },
+        {
+          "block": 11,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.585,
+          "n_corr": 878,
+          "iters": 15
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "floor_plane_used": true,
+      "n_blocks": 12,
+      "blocks_refined_sequential": 10,
+      "blocks_kept_prior_sequential": 2,
+      "graph_pairs": 25,
+      "graph_reverted_blocks": [
+        4,
+        6
+      ],
+      "pose_rms_before_t_mm_r_deg": [
+        5.636,
+        0.2664
+      ],
+      "pose_rms_after_icp_t_mm_r_deg": [
+        4.397,
+        0.1858
+      ],
+      "pose_rms_after_graph_t_mm_r_deg": [
+        4.076,
+        0.1755
+      ],
+      "point_rms_before_mm": 11.184,
+      "point_rms_after_icp_mm": 5.287,
+      "point_rms_after_graph_mm": 4.483,
+      "per_block": [
+        {
+          "block": 0,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.0,
+          "n_corr": 0,
+          "iters": 3
+        },
+        {
+          "block": 1,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.257,
+          "n_corr": 385,
+          "iters": 4
+        },
+        {
+          "block": 2,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.005,
+          "n_corr": 8,
+          "iters": 3
+        },
+        {
+          "block": 3,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.023,
+          "n_corr": 34,
+          "iters": 3
+        },
+        {
+          "block": 4,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.492,
+          "n_corr": 738,
+          "iters": 7
+        },
+        {
+          "block": 5,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.297,
+          "n_corr": 446,
+          "iters": 15
+        },
+        {
+          "block": 6,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.677,
+          "n_corr": 1016,
+          "iters": 10
+        },
+        {
+          "block": 7,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.374,
+          "n_corr": 561,
+          "iters": 4
+        },
+        {
+          "block": 8,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.195,
+          "n_corr": 293,
+          "iters": 3
+        },
+        {
+          "block": 9,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.526,
+          "n_corr": 789,
+          "iters": 5
+        },
+        {
+          "block": 10,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.809,
+          "n_corr": 1214,
+          "iters": 6
+        },
+        {
+          "block": 11,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.792,
+          "n_corr": 1188,
+          "iters": 5
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "floor_plane_used": false,
+      "n_blocks": 12,
+      "blocks_refined_sequential": 4,
+      "blocks_kept_prior_sequential": 8,
+      "graph_pairs": 16,
+      "graph_reverted_blocks": [
+        5,
+        11
+      ],
+      "pose_rms_before_t_mm_r_deg": [
+        4.284,
+        0.3988
+      ],
+      "pose_rms_after_icp_t_mm_r_deg": [
+        4.779,
+        0.3605
+      ],
+      "pose_rms_after_graph_t_mm_r_deg": [
+        3.101,
+        0.2051
+      ],
+      "point_rms_before_mm": 10.454,
+      "point_rms_after_icp_mm": 10.684,
+      "point_rms_after_graph_mm": 4.342,
+      "per_block": [
+        {
+          "block": 0,
+          "refined": false,
+          "reason": "anchor_only",
+          "overlap": 0.0,
+          "n_corr": 0,
+          "iters": 0
+        },
+        {
+          "block": 1,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.107,
+          "n_corr": 160,
+          "iters": 4
+        },
+        {
+          "block": 2,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.166,
+          "n_corr": 249,
+          "iters": 4
+        },
+        {
+          "block": 3,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.0,
+          "n_corr": 0,
+          "iters": 0
+        },
+        {
+          "block": 4,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.008,
+          "n_corr": 12,
+          "iters": 4
+        },
+        {
+          "block": 5,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.443,
+          "n_corr": 664,
+          "iters": 5
+        },
+        {
+          "block": 6,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.007,
+          "n_corr": 10,
+          "iters": 4
+        },
+        {
+          "block": 7,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.232,
+          "n_corr": 348,
+          "iters": 5
+        },
+        {
+          "block": 8,
+          "refined": false,
+          "reason": "low_overlap",
+          "overlap": 0.133,
+          "n_corr": 200,
+          "iters": 5
+        },
+        {
+          "block": 9,
+          "refined": false,
+          "reason": "past_gate",
+          "overlap": 0.418,
+          "n_corr": 627,
+          "iters": 7
+        },
+        {
+          "block": 10,
+          "refined": true,
+          "reason": "ok",
+          "overlap": 0.443,
+          "n_corr": 665,
+          "iters": 5
+        },
+        {
+          "block": 11,
+          "refined": false,
+          "reason": "past_gate",
+          "overlap": 0.262,
+          "n_corr": 393,
+          "iters": 7
+        }
+      ]
+    }
+  ]
+}

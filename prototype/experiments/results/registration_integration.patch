@@ -1,0 +1,80 @@
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 8e0dbd0..422eb0a 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -23,6 +23,7 @@ from scipy.spatial import cKDTree
+ import heapq
+ 
+ from prototype import chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
++from prototype.estimation import registration
+ from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
+ from prototype.simcore import World, load_world
+ 
+@@ -1203,21 +1204,25 @@ class _CloudSink:
+     points; harmless for coverage, larger file."""
+     MAX_BATCH_POINTS = 4_000_000
+ 
+-    def __init__(self, out, voxel, crop, old_crop, floor=None, floor_margin_m=0.01):
++    def __init__(self, out, voxel, crop, old_crop, floor=None, floor_margin_m=0.01, register=None):
+         """floor: plane dict from `fit_floor_plane` (sensed) or None = no floor crop. Points with
+         z <= plane + floor_margin_m are dropped (floor returns, and object surface within the margin of the floor)."""
+         self.dir = Path(out) / "_parts"
+         self.dir.mkdir(parents=True, exist_ok=True)
+         self.voxel, self.crop, self.old = voxel, crop, old_crop
+         self.floor, self.floor_margin = floor, float(floor_margin_m)
++        # register: None = trust estimated poses; {"floor": plane or None} = refine each batch (Rule 9)
++        # shortcut: registration runs inside one batch (memory bound), not across batches; upgrade = keep a thinned global target
++        self.register, self.sigmas, self.n_reg_blocks, self.n_reg_refined = register, [], 0, 0
+         self.n_removed_floor = 0
+         self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
+         self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
+         self.n_above_old_top_kept = self.n_batches = 0
+ 
+-    def add(self, c):
++    def add(self, c, sigma=(0.0, 0.0)):
+         self.ids.setdefault(c.sensor_id, len(self.ids) + 1)
+         self.buf.append(c)
++        self.sigmas.append(sigma)
+         self.buf_pts += len(c.points_sensor)
+         if len(self.buf) >= STITCH_BATCH or self.buf_pts >= self.MAX_BATCH_POINTS:
+             self.flush()
+@@ -1226,10 +1231,17 @@ class _CloudSink:
+         if not self.buf:
+             return
+         st = estimation.Stitcher(voxel=self.voxel)
+-        for c in self.buf:
+-            st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": c.pose})
++        poses = [c.pose for c in self.buf]
++        if self.register is not None and len(self.buf) > 1 and all(s[0] > 0 and s[1] > 0 for s in self.sigmas):
++            poses, rep = registration.register_blocks(
++                [{"points_sensor": c.points_sensor, "pose": c.pose, "sigma_t": s[0], "sigma_r": s[1]}
++                 for c, s in zip(self.buf, self.sigmas)], floor=self.register.get("floor"))
++            self.n_reg_blocks += len(self.buf)
++            self.n_reg_refined += rep["n_refined_sequential"]
++        for c, pose in zip(self.buf, poses):
++            st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": pose})
+         pts, sid = st.cloud()
+-        self.buf, self.buf_pts = [], 0
++        self.buf, self.sigmas, self.buf_pts = [], [], 0
+         self.n_batches += 1
+         self.n_stitched += len(pts)
+         lo, hi = self.crop
+@@ -1513,7 +1525,8 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+         sink = _CloudSink(out, voxel, crop_box(found, sim.known_hangar, 0.15),
+                           (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5),
+                           floor=found.floor_plane if cc.get("floor", False) else None,
+-                          floor_margin_m=cc.get("floor_margin_m", 0.01))
++                          floor_margin_m=cc.get("floor_margin_m", 0.01),
++                          register={"floor": found.floor_plane} if cc.get("register", False) else None)
+         if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
+             order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
+         attempted, truncated, t_cap = 0, False, time.perf_counter()
+@@ -1546,7 +1559,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+                     n_cap += 1
+                     n_cap_crane += kind == "crane"
+                     n_cap_ground += kind == "ground"
+-                    sink.add(c)
++                    sink.add(c, sig[kind])
+         reasons = [r for r, on in (("mission_time_cap", n_full > len(path)), ("wall_clock_budget", truncated),
+                                    ("max_views", bool(max_views) and attempted < len(path)),
+                                    ("second_search_partial", second_search and bool(result.get("second_search_partial"))))
