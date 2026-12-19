@@ -90,3 +90,26 @@ export function planParts(pb, products, layoutH = null) {
 
 /** Wheel joints of a manifest product that spin with travel (continuous joints named *wheel_joint without caster). */
 export const wheelJoints = product => (product.joints || []).filter(j => j.type === 'continuous' && /wheel_joint$/.test(j.name) && !/caster/.test(j.name)).map(j => j.name);
+
+/**
+ * Crane rig primitives from a crane head position p (world, m). OWN DESIGN, illustrative boxes and a line, not a vendor model:
+ * the sim has no bridge, hoist or cable geometry. bridgeZ = height of the girder; spanY = girder length along y (centred on cy).
+ * Bridge girder moves in x with the head, hoist trolley moves in y along it, cable hangs from hoist to the head.
+ */
+export const RIG_LABEL = 'OWN DESIGN, not vendor CAD';
+export function craneRig(p, o = {}) {
+  const bridgeZ = o.bridgeZ ?? Math.max(p[2] + 2, 6), span = o.spanY ?? 12, cy = o.cy ?? 0;
+  return {
+    bridge: { c: [p[0], cy, bridgeZ], s: [0.5, span, 0.5], label: 'crane bridge (' + RIG_LABEL + ')' },
+    hoist: { c: [p[0], p[1], bridgeZ - 0.45], s: [0.7, 0.7, 0.4], label: 'hoist trolley (' + RIG_LABEL + ')' },
+    cable: { a: [p[0], p[1], bridgeZ - 0.65], b: [p[0], p[1], p[2]], label: 'cable (' + RIG_LABEL + ')' },
+    head: p.slice(),
+  };
+}
+
+/** Fiducial nearest to point q (default: none). Returns the fiducial or null. */
+export function nearestFiducial(pb, q) {
+  let best = null, bd = Infinity;
+  for (const f of (pb && pb.fiducials) || []) { const d = Math.hypot(f.xyz[0] - q[0], f.xyz[1] - q[1], f.xyz[2] - q[2]); if (d < bd) { bd = d; best = f; } }
+  return best;
+}

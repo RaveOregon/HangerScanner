@@ -1,0 +1,96 @@
+{
+ "run": "prototype/outputs/c3_cube20",
+ "shots": [
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_t0.0.png",
+   "name": "t0.0",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 0.0 / 5.0 s\nground0 (ground) -1.34, -0.12, 1.00\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJ",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_t1.5.png",
+   "name": "t1.5",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 1.5 / 5.0 s\nground0 (ground) -1.34, -0.12, 0.85\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJ",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "1.5"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_t3.0.png",
+   "name": "t3.0",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_t5.0.png",
+   "name": "t5.0",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 5.0 / 5.0 s\nground0 (ground) -0.96, 0.83, 0.40  CAPTURING (FOV on)\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distanc",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "5"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_off_models.png",
+   "name": "off_models",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_off_paths.png",
+   "name": "off_paths",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_off_fov.png",
+   "name": "off_fov",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_off_fiducials.png",
+   "name": "off_fiducials",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_off_heatmap.png",
+   "name": "off_heatmap",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  },
+  {
+   "file": "docs/submission/demo_shots/c3_cube20_off_collisions.png",
+   "name": "off_collisions",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.0 m): press Frame all\nt = 3.0 / 5.0 s\nground0 (ground) -1.23, 0.16, 0.40\nground1 (ground) -0.61, -0.55, 1.31\nground2 (ground) 0.28, 1.03, 1.35\nground3 (ground) 0.95, -0.80, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJO",
+   "msg": "",
+   "col": "0 / 4",
+   "hm": "-",
+   "t": "3"
+  }
+ ],
+ "dataset": "{\"r16\":\"ready\"}"
+}

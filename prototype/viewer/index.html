@@ -45,7 +45,7 @@
   <label>cloud.ply <input id="plyFile" type="file" accept=".ply"></label>
   <div id="models" style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><strong>Product models</strong> (metres, Z up)<br>
     <button id="mGo">Load models</button> <button id="mScene">Model test scene</button><br>
-    <label><input type="checkbox" id="mVis" checked> Models</label><label><input type="checkbox" id="mCol"> Collision</label><label><input type="checkbox" id="mFov" checked> FOV</label><label><input type="checkbox" id="mLab" checked> Labels</label>
+    <label><input type="checkbox" id="mVis" checked> Models</label><label><input type="checkbox" id="mCol"> Collision</label><label><input type="checkbox" id="mFov" checked> FOV</label><label><input type="checkbox" id="mLab"> Labels</label>
     <div id="mInfo"></div></div>
   <label><input type="checkbox" id="colVis" checked> Collisions (red = unplanned, grey = planned)</label>
   <div id="hm" style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><strong>Coverage heatmap</strong> (heatmap.json)
@@ -82,7 +82,7 @@
         <input id="r16T" type="range" min="0" max="0" value="0" step="0.1"></div>
       <label><input type="checkbox" id="r16Path" checked> Paths (solid = travelled, dim = planned)</label>
       <label><input type="checkbox" id="r16Fov" checked> FOV while capturing</label>
-      <label><input type="checkbox" id="r16Fid" checked> Fiducials / anchors</label> <button id="r16Frame" title="fit the camera to poses and fiducials">Frame all</button>
+      <label><input type="checkbox" id="r16Fid" checked> Fiducials / anchors</label> <button id="r16Frame" title="fit the camera to poses and fiducials">Frame all</button> <button id="r16FrameFid" title="zoom to the fiducial nearest the poses">Frame fiducials</button>
       <div id="r16Stats" style="white-space:pre-wrap;font-size:12px"></div>
     </div></div>
   <div id="pbWrap" style="display:none"><div id="pb"><button id="play">Play</button><input id="pbR" type="range" min="0" max="0" value="0"></div><div id="pbT"></div></div>
@@ -484,6 +484,7 @@ async function loadModels(frame) {
   } catch (err) { msg('Models: ' + err.message); document.body.dataset.models = 'error'; }
 }
 function applyModelToggles() {
+  if (typeof r16 !== 'undefined' && r16.mh) r16.mh.setLabels($('mLab').checked);
   if (!models) return;
   models.group.visible = $('mVis').checked;
   models.setVisible('visual', true);
@@ -509,9 +510,10 @@ function r16Label(obj, text, bg) {
   r16Host.appendChild(d); r16.labs.push({ d, obj });
 }
 const _lv = new THREE.Vector3();
+const labelsOn = () => mLab.checked;
 function r16Labels() {
   for (const { d, obj } of r16.labs) {
-    if (!obj.visible || !r16.group.visible) { d.style.display = 'none'; continue; }
+    if (!obj.visible || !r16.group.visible || !labelsOn()) { d.style.display = 'none'; continue; }
     obj.getWorldPosition(_lv); _lv.project(camera);
     const ok = _lv.z < 1 && Math.abs(_lv.x) < 1 && Math.abs(_lv.y) < 1;
     d.style.display = ok ? '' : 'none';
@@ -540,7 +542,7 @@ async function r16Build(pb) {
   const tlsPl = hasP(LH.tls) ? (pb.fiducials || []).filter(f => f.kind === 'tls_station').map(f => ({ product: LH.tls, label: f.id + ' Leica RTC360 (' + PB.PROXY_LABEL + ')', world_from_root: translate(...f.xyz), pose: {} })) : [];
   // Leica AT960 station: PLACEHOLDER. medium_h.json tracker block says station/LOS are unmodelled and the unit 'sits fixed on the hangar floor';
   // no coordinates exist anywhere, so it is put 8 m +x, 6 m -y of the crane-pose centroid (10 m away, inside the 30 m T-Mac range), z = 0, facing the crane.
-  const cranePts = Object.values(pb.tracks || {}).filter(t => t.kind !== 'ground').flatMap(t => t.poses.map(q => q.p));
+  const cranePts = (t => t.length ? t : Object.values(pb.tracks || {}).flatMap(x => x.poses.map(q => q.p)))(Object.values(pb.tracks || {}).filter(t => t.kind !== 'ground').flatMap(t => t.poses.map(q => q.p)));
   const trkPl = (hasP(LH.tracker) && cranePts.length) ? (() => { const cx = cranePts.reduce((a, q) => a + q[0], 0) / cranePts.length, cy = cranePts.reduce((a, q) => a + q[1], 0) / cranePts.length, x = cx + 8, y = cy - 6;
     return [{ product: LH.tracker, label: 'Leica AT960 (' + PB.PROXY_LABEL + '; STATION POSITION IS A PLACEHOLDER)', world_from_root: mul(translate(x, y, 0), axisAngle([0, 0, 1], Math.atan2(cy - y, cx - x))), pose: {} }]; })() : [];
   const fidPl = (manifest.layout_h && manifest.layout_h.fiducial && manifest.products.some(q => q.product === manifest.layout_h.fiducial))
@@ -550,7 +552,7 @@ async function r16Build(pb) {
     r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: [...withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })), ...fidPl, ...tlsPl, ...trkPl] } },
       async p => { const r = await fetch(meshBase + p); if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.arrayBuffer(); }, labelHost);
     scene.add(r16.mh.group);
-    r16.mh.setVisible('collision', false); r16.mh.setVisible('fov', false); // the sim sensor frustum below is the FOV shown
+    r16.mh.setLabels(labelsOn()); r16.mh.setVisible('collision', false); r16.mh.setVisible('fov', false); // the sim sensor frustum below is the FOV shown
     if (r16.mh.errors.length) lines.push('model load errors: ' + r16.mh.errors.length);
   }
   r16.fidItems = r16.mh ? r16.mh.items.slice(withModel.length) : [];
@@ -559,6 +561,17 @@ async function r16Build(pb) {
     p.ph = wire(new THREE.BoxGeometry(...(p.role === 'head' ? [0.8, 0.8, 0.5] : [0.25, 0.25, 0.25])), 0xffaa00);
     r16.group.add(p.ph); r16Label(p.ph, 'NO MODEL: ' + p.label, 'rgba(160,90,0,.9)');
   }
+  // crane bridge, hoist, cable: own-design primitives driven by each crane unit's head pose (the sim has no such geometry)
+  r16.rigs = [];
+  { const allY = Object.values(pb.tracks || {}).flatMap(x => x.poses.map(q => Math.abs(q.p[1])));
+    const span = 2 * Math.max(4, ...allY) + 4;
+    for (const [id, tr] of Object.entries(pb.tracks || {})) { if (tr.kind === 'ground' || r16.rigs.some(r => r.unit === tr.unit)) continue;
+      const rg = PB.craneRig(tr.poses[0].p, { spanY: span }), mk = (g, c) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55 })); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: c }))); m.userData.rig = true; r16.group.add(m); return m; };
+      const o = { unit: tr.unit, track: id, span, bridge: mk(new THREE.BoxGeometry(...rg.bridge.s), 0xd0a030), hoist: mk(new THREE.BoxGeometry(...rg.hoist.s), 0xe0b840),
+        cable: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, 1)]), new THREE.LineBasicMaterial({ color: 0xffe080 })) };
+      o.cable.frustumCulled = false; o.cable.userData.rig = true; r16.group.add(o.cable);
+      r16Label(o.bridge, tr.unit + ' ' + rg.bridge.label, 'rgba(120,90,10,.9)'); r16Label(o.hoist, tr.unit + ' ' + rg.hoist.label, 'rgba(120,90,10,.9)'); r16Label(o.cable, tr.unit + ' ' + rg.cable.label, 'rgba(120,90,10,.9)');
+      r16.rigs.push(o); } }
   const sp = pb.sensor || {}, fov = sp.fov_deg || [40, 30], rng = sp.range_m || [0.5, 1.5];
   ids.forEach((id, i) => {
     const tr = pb.tracks[id], col = palette(i);
@@ -598,6 +611,15 @@ $('r16Frame').addEventListener('click', () => {
   controls.target.copy(g.boundingSphere.center); camera.position.copy(g.boundingSphere.center).add(new THREE.Vector3(-r * 1.2, -r * 2, r * 1.2));
   camera.far = Math.max(camera.far, r * 20); camera.updateProjectionMatrix(); controls.update();
 });
+$('r16FrameFid').addEventListener('click', () => {
+  if (!r16.pb) return;
+  const pts = r16.tracks.flatMap(x => x.tr.poses.map(q => q.p)), c = pts.length ? pts.reduce((a, q) => a.map((v, k) => v + q[k] / pts.length), [0, 0, 0]) : [0, 0, 0];
+  const f = PB.nearestFiducial(r16.pb, c);
+  if (!f) { msg('Frame fiducials: this playback has no fiducials.'); return; }
+  const r = 3, tg = new THREE.Vector3(...f.xyz);
+  controls.target.copy(tg); camera.position.copy(tg).add(new THREE.Vector3(-r, -r * 1.5, r * 0.8)); camera.near = 0.01; camera.updateProjectionMatrix(); controls.update();
+  document.body.dataset.framedFid = f.id;
+});
 function r16Apply(t) {
   r16.t = t; $('r16T').value = t;
   const lines = [...(r16.lines0 || []), 't = ' + t.toFixed(1) + ' / ' + (r16.pb.t_end_s || 0).toFixed(1) + ' s'];
@@ -625,10 +647,14 @@ function r16Apply(t) {
     }
     lines.push(k.id + ' (' + k.tr.kind + ') ' + s.p.map(v => v.toFixed(2)).join(', ') + (cap ? '  CAPTURING (FOV on)' : ''));
   }
+  for (const o of r16.rigs || []) { const s = PB.poseAt(r16.pb.tracks[o.track], t); if (!s) continue; const rg = PB.craneRig(s.p, { spanY: o.span });
+    o.bridge.position.set(...rg.bridge.c); o.hoist.position.set(...rg.hoist.c);
+    const a = o.cable.geometry.attributes.position; a.setXYZ(0, ...rg.cable.a); a.setXYZ(1, ...rg.cable.b); a.needsUpdate = true; o.cable.geometry.computeBoundingSphere(); }
   r16.group.children.forEach(o => { if (o.userData.fid) o.visible = $('r16Fid').checked; });
   (r16.fidItems || []).forEach(it => { it.root.visible = $('r16Fid').checked; });
   $('r16Stats').textContent = lines.join('\n') + '\n\nMODEL GAPS / NOT SHOWN:\n- ' + (r16.gaps.length ? r16.gaps.join('\n- ') : 'none') +
     '\n\nJOINTS: only ground-base wheel joints move (angle = travel distance / 0.1 m; Ranger Mini wheel radius ~0.1 m). Sensor URDFs have only fixed joints; no joint data exists for crane, tracker, TLS.' +
+    (r16.rigs && r16.rigs.length ? '\n\nCRANE BRIDGE / HOIST / CABLE: own-design primitives (girder height and span assumed), moved from the crane head pose; not a vendor model.' : '') +
     (r16.pb.synthetic ? '\n\nSYNTHETIC DEMO PATH, not a mission.' : '');
 }
 async function r16Load(pb) { try { msg(''); await r16Build(pb); } catch (e) { msg('Playback: ' + e.message); document.body.dataset.r16 = 'error'; } }

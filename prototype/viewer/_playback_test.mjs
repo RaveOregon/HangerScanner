@@ -50,4 +50,14 @@ ok(PB.trackIds(stub).length === 0 && stub.gaps[0].includes('no trajectory'), 'st
   const mc = pr.parts.filter(p => p.role === 'sensor' && /photoneo/i.test(p.note || ''));
   ok(mc.length > 0 && mc.every(p => p.product === 'MOTIONCAM_3D_M_PLUS_PROXY' && p.label.includes('not vendor CAD')), 'motioncam track uses the labelled proxy');
   ok(pr.parts.some(p => p.role === 'tmac' && p.label.includes('not vendor CAD')), 'T-Mac proxy placed on the crane head, labelled'); }
-console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
+// C3: crane bridge / hoist / cable primitives follow the crane head pose and carry the own-design label
+{ const c0 = pb.tracks.crane0, tA = 0, tB = c0.poses[c0.poses.length - 1].t;
+  const rA = PB.craneRig(PB.poseAt(c0, tA).p), rB = PB.craneRig(PB.poseAt(c0, tB).p);
+  ok(rA.bridge && rA.hoist && rA.cable && rA.bridge.label.includes(PB.RIG_LABEL), 'crane rig primitives exist and are labelled own design');
+  ok(rA.hoist.c.some((v, k) => !near(v, rB.hoist.c[k])) && rA.cable.b.some((v, k) => !near(v, rB.cable.b[k])), 'crane hoist and cable position change between t=' + tA + ' and t=' + tB);
+  ok(near(rB.cable.b[2], PB.poseAt(c0, tB).p[2]) && rB.cable.a[2] > rB.cable.b[2], 'cable runs from hoist down to the head'); }
+// C3: real 20-view stop-and-go cube run moves (ground0 poses change between two times), when the run folder exists
+if (fs.existsSync('../outputs/c3_cube20/playback.json')) { const r = JSON.parse(fs.readFileSync('../outputs/c3_cube20/playback.json', 'utf8')), g = r.tracks.ground0;
+  ok(PB.travelled(g, 1e9) > 0.1 && PB.poseAt(g, 0).p.some((v, k) => !near(v, PB.poseAt(g, r.t_end_s).p[k], 1e-3)), 'c3_cube20 ground0 moves over ' + r.t_end_s.toFixed(1) + ' s');
+  ok(PB.nearestFiducial(r, [0, 0, 0]) && PB.nearestFiducial(r, [0, 0, 0]).kind === 'tls_station', 'nearestFiducial returns a fiducial'); }
+else console.log('skip c3_cube20 (run folder missing)');console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
