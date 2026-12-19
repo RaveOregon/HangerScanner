@@ -2,6 +2,8 @@
 
 Items marked **[TODO]** are still open. Commands were checked with `--help` or by reading the code. No mission was run to write this.
 
+**Live demo:** http://34.122.83.14/ (upload an STL, get a stitched PLY).
+
 ## 1. What the system is
 
 A simulated crane-and-ground-robot scanner for the GMR Hangar Scan Challenge. A hangar-ceiling crane carries two fine-scan sensors on a head. Four low ground robots carry fine-scan sensors for the underside of the object. A fixed laser scanner and a crane tracker give the world frame (candidate layout H: 13 perception sensors, 14 if the 6DoF target counts, under the limit of 20). Hardware products are **not final**. Sensor numbers in the config come from datasheets and some are marked `assumed`.
@@ -31,7 +33,7 @@ python3.12 -m venv .venv
 
 **embreex (pyembree):** it is the fast ray tracer. If no wheel exists for your Python or OS, trimesh falls back to a much slower rtree tracer. A full mission may then take hours. Check with `.venv/bin/python -c "import embreex"`. Use Linux x86-64 or Windows x86-64 with Python 3.12 to get the wheel. **[TODO: confirm wheel on a clean Linux box.]**
 
-Docker alternative: `docker build -f deploy/Dockerfile -t hangar-small .` then `docker run --rm -p 8787:8787 hangar-small`. The Dockerfile has not been built yet.
+Docker alternative: `docker build -f deploy/Dockerfile -t hangar-small .` then `docker run --rm -p 8787:8787 hangar-small`. The image was built with Cloud Build for the live demo (see `docs/design/gcp_deploy_check.md`). The gated official STL is not in git.
 
 ## 3. Get the hangar STL
 
@@ -60,7 +62,7 @@ One command:
 ```
 
 - `--stl PATH` runs the mission on that STL. It copies the config to a per-run file and sets the object path there.
-- Defaults: `--config prototype/config/small.json`, coverage planner, no view cap, no mission time cap. Run `prototype/run_small.py --help` for the other flags.
+- Defaults: `--config prototype/config/small.json`, `--mode continuous`, `--planner coverage`, `--object b787_10` (ignored with `--stl`), no view cap, no mission time cap. Use `--mode stop_and_go` for the other mode. `--stl` needs `--output-dir` and writes `config_used.json` there. Run `prototype/run_small.py --help` for the other flags.
 - Smoke test: add `--max-views 12 --max-rays 3000`.
 - Run time is long for a large object. A full 787 run is not yet timed. **[TODO: add measured wall time and peak RAM.]**
 
