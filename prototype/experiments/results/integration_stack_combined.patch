@@ -1,5 +1,5 @@
 diff --git a/prototype/integration.py b/prototype/integration.py
-index 8e0dbd0..c252e95 100644
+index 8e0dbd0..2621fc3 100644
 --- a/prototype/integration.py
 +++ b/prototype/integration.py
 @@ -22,7 +22,8 @@ from scipy.spatial import cKDTree
@@ -25,7 +25,42 @@ index 8e0dbd0..c252e95 100644
          d = s["dist_to_tracker_m"]["base"]; n = lat = 0.35 + 0.01 * d
      else:
          d = s["dist_to_nearest_anchor_m"]["base"]
-@@ -1203,21 +1206,25 @@ class _CloudSink:
+@@ -1162,11 +1165,12 @@ def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, se
+     sc = cfg.get("scoring", {})
+     chunk, mesh_pts = int(sc.get("chunk", 1_000_000)), int(sc.get("mesh_points", 20_000))
+     tol = cfg["noise"]["tolerances_mm"]["coverage_distance"] / 1000
+-    samples, nz = _sample_with_normals(obj_mesh, n_samples, rng)
+-    nz = nz[:, 2]
++    samples, fid = score_run.sample_surface_faces(obj_mesh, n_samples, rng)   # same rng stream as before
++    nz = np.asarray(obj_mesh.face_normals)[fid][:, 2]
++    contact = score_run.floor_contact_faces(obj_mesh)[fid]                   # faces lying on z=0: unscannable
+     if exclude_floor_contact:
+         keep = samples[:, 2] > obj_mesh.bounds[0, 2] + 0.1
+-        samples, nz = samples[keep], nz[keep]
++        samples, nz, contact = samples[keep], nz[keep], contact[keep]
+     n = score_run.ply_vertex_count(ply)
+     up, down = nz > 0.5, nz < -0.5
+     out = {"n_points": int(n), "n_samples": int(len(samples)), "tolerance_mm": tol * 1000, "scorer": "bounded",
+@@ -1174,7 +1178,8 @@ def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, se
+     if n == 0:
+         return {**out, "coverage_3mm": 0.0, "coverage_100mm": 0.0, "coverage_3mm_up": 0.0, "coverage_100mm_up": 0.0,
+                 "coverage_3mm_down": 0.0, "rms_sample_to_cloud_mm": None, "rms_point_to_mesh_mm": None,
+-                "rms_mm": None, "n_point_to_mesh_samples": 0}
++                "rms_mm": None, "n_point_to_mesh_samples": 0, "coverage_3mm_excl_floor_contact": 0.0,
++                "coverage_100mm_excl_floor_contact": 0.0, "n_floor_contact_samples": int(contact.sum())}
+     t0 = time.perf_counter()
+     d, _ = chunk_score.chunk_min_dist(samples, chunk_score.ply_chunks(ply, chunk), max(0.1, tol))
+     near = d <= 0.1
+@@ -1190,6 +1195,8 @@ def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, se
+             "coverage_3mm_down": cov(down, tol), "coverage_100mm_down": cov(down, 0.1),
+             "rms_sample_to_cloud_mm": float(np.sqrt(np.mean(d[near] ** 2)) * 1000) if near.any() else None,
+             "rms_point_to_mesh_mm": p2m, "rms_mm": p2m, "n_point_to_mesh_samples": int(len(pts)),
++            "coverage_3mm_excl_floor_contact": cov(~contact, tol), "coverage_100mm_excl_floor_contact": cov(~contact, 0.1),
++            "n_floor_contact_samples": int(contact.sum()),
+             "score_seconds": round(time.perf_counter() - t0, 2), "peak_working_set_mb": score_run.peak_working_set_mb(),
+             "note": "coverage vs area-weighted surface samples; rms_sample_to_cloud_mm over samples within 100 mm; "
+                     "rms_point_to_mesh_mm over a seeded sample of cloud points (rms_mm is an alias of it); "
+@@ -1203,21 +1210,25 @@ class _CloudSink:
      points; harmless for coverage, larger file."""
      MAX_BATCH_POINTS = 4_000_000
  
@@ -53,7 +88,7 @@ index 8e0dbd0..c252e95 100644
          self.buf_pts += len(c.points_sensor)
          if len(self.buf) >= STITCH_BATCH or self.buf_pts >= self.MAX_BATCH_POINTS:
              self.flush()
-@@ -1226,10 +1233,17 @@ class _CloudSink:
+@@ -1226,10 +1237,17 @@ class _CloudSink:
          if not self.buf:
              return
          st = estimation.Stitcher(voxel=self.voxel)
@@ -74,7 +109,7 @@ index 8e0dbd0..c252e95 100644
          self.n_batches += 1
          self.n_stitched += len(pts)
          lo, hi = self.crop
-@@ -1513,7 +1527,8 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+@@ -1513,7 +1531,8 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
          sink = _CloudSink(out, voxel, crop_box(found, sim.known_hangar, 0.15),
                            (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5),
                            floor=found.floor_plane if cc.get("floor", False) else None,
@@ -84,7 +119,7 @@ index 8e0dbd0..c252e95 100644
          if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
              order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
          attempted, truncated, t_cap = 0, False, time.perf_counter()
-@@ -1546,7 +1561,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+@@ -1546,7 +1565,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                      n_cap += 1
                      n_cap_crane += kind == "crane"
                      n_cap_ground += kind == "ground"
@@ -93,7 +128,7 @@ index 8e0dbd0..c252e95 100644
          reasons = [r for r, on in (("mission_time_cap", n_full > len(path)), ("wall_clock_budget", truncated),
                                     ("max_views", bool(max_views) and attempted < len(path)),
                                     ("second_search_partial", second_search and bool(result.get("second_search_partial"))))
-@@ -1568,9 +1583,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+@@ -1568,9 +1587,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
              if planner == "coverage" else None
          times_cfg = cfg["tests"]["T3_timing"]["serial_overhead_s"]
          serial = times_cfg["search"] + times_cfg["plan"] + times_cfg["register_base"]
@@ -106,7 +141,7 @@ index 8e0dbd0..c252e95 100644
                        time_terms_s={"path": path_time, "serial_search_plan_register": serial,
                                      "second_search_sweep_incl_planned_hoist": ss_time,
                                      "second_search_occupancy_replan_wall": ss_replan,
-@@ -1654,7 +1671,7 @@ def build_parser():
+@@ -1654,7 +1675,7 @@ def build_parser():
      ap.add_argument("--max-views", type=int, default=None, help="cap captures (smoke tests)")
      ap.add_argument("--output-dir", default=None)
      ap.add_argument("--pose-scenario", default=None, help="one scenario for every carrier; default: config pose_assignment, else P1",
