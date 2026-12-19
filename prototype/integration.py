@@ -601,10 +601,28 @@ def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=
         lo_b, hi_b = np.asarray(found.bbox_min, float), np.asarray(found.bbox_max, float)
         centre = (lo_b + hi_b) / 2
         radius = float(np.hypot(*(hi_b[:2] - lo_b[:2])) / 2) + float(us.get("staging_extra_m", 3.0))
-        path, rep["staging"] = unit_schedule.add_staging(path, centre[:2], radius, staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok),
-                                                          hangar, env)
+        eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok)
+        path, rep["staging"] = unit_schedule.add_staging(path, centre[:2], radius, eye_ok, hangar, env)
         rep["staging_radius_m"] = radius
+    else:
+        cells = coverage_planner._cells(np.asarray(found.points, float), 0.25)
+        lo_b, hi_b = np.asarray(found.bbox_min, float), np.asarray(found.bbox_max, float)
+        centre = (lo_b + hi_b) / 2
+        radius = float(np.hypot(*(hi_b[:2] - lo_b[:2])) / 2) + float(us.get("staging_extra_m", 3.0))
+        eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok)
+    idle = []
+    if us.get("park_idle_units", True):   # every fleet unit exists in the mission: one with no view is parked
+        ids = [c_["id"] for c_ in fleet(cfg)["carriers"]]
+        top = float(hi_b[2])
+        park_z = {"crane": min(top + 1.5 + cfg["crane"].get("head_clearance", {}).get("down_m", 0.3),
+                               float(np.asarray(hangar["bounds_max"], float)[2]) - 2.0),
+                  "ground": float(min(cfg["ground"]["pose_heights_m"]))}
+        path, rep["parked"] = unit_schedule.add_idle_units(path, ids, centre[:2], radius, eye_ok, hangar, env, park_z,
+                                                           coverage_planner.look_at)
+        idle = [u for u, v in rep["parked"].items() if v is not None]
     path, rep["schedule"] = unit_schedule.schedule_units(path, polylines, speed, env, dt=float(us.get("dt_s", 0.25)))
+    if idle:
+        path = unit_schedule.stretch_idle(path, set(idle), max(q.t for q in path))
     rep["check"] = unit_schedule.separation_report(path, polylines, speed, env, dt=float(us.get("dt_s", 0.25)))
     return path, rep
 
@@ -1196,10 +1214,14 @@ def _pad_routes(path, pad_m, speed):
 
 
 def _unit_times(path) -> dict:
-    """Busy time per sensor unit (last path time; every unit starts at t=0)."""
-    t1 = {}
+    """Busy time per sensor unit (last path time; every unit starts at t=0). A unit with no capture point (parked idle)
+    is not busy and is left out."""
+    t1, busy = {}, set()
     for q in path:
         t1[q.sensor_id] = max(t1.get(q.sensor_id, q.t), q.t)
+        if getattr(q, "capturing", True):
+            busy.add(q.sensor_id)
+    t1 = {k: v for k, v in t1.items() if k in busy}
     return {k: t1[k] for k in sorted(t1)}
 
 

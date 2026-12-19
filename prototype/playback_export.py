@@ -130,7 +130,9 @@ def build_playback(out_dir, path, polylines=None, cfg=None, speed_mps=None, hz=2
         sm = "zivid_like" if spec["name"] in (None, "zivid_like") else spec["name"]
         mapped = PRODUCT_MAP.get(sm, {"product": None, "note": "unmapped sensor " + str(sm)})
         tracks[sid] = {"unit": CL.unit_of(sid), "kind": kind, "poses": poses, "planned_path": planned,
-                       "captures": [{"t": round(float(q.t), 3), "dwell_s": dwell, "pose": _r(q.pose)} for q in qs],
+                       "captures": [{"t": round(float(q.t), 3), "dwell_s": dwell, "pose": _r(q.pose)} for q in qs
+                                    if getattr(q, "capturing", True)],   # staging/parking points are transit only
+                       "parked": not any(getattr(q, "capturing", True) for q in qs),
                        "sensor_product": mapped["product"], "sensor_product_note": mapped["note"],
                        "base_product": PRODUCT_MAP["ground_base"]["product"] if kind == "ground" else PRODUCT_MAP["crane_head"]["product"],
                        "base_product_note": PRODUCT_MAP["ground_base"]["note"] if kind == "ground" else PRODUCT_MAP["crane_head"]["note"]}

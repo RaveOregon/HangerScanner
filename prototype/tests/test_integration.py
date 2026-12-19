@@ -907,3 +907,16 @@ def test_planner_checks_the_full_ground_envelope_and_reports_saved_views(cube_ru
               "n_ground_rejected_chassis", "n_ground_rejected_mast", "n_crane_rejected_cable"):
         assert isinstance(cov[k], int)
     assert cov["n_views_saved_by_alternatives"] == cov["n_views_saved_by_tilt"] + cov["n_views_saved_by_standoff"]
+
+
+def test_every_fleet_unit_is_in_the_mission_and_idle_ones_are_parked(cube_run):
+    r, out = cube_run
+    log = json.loads((out / "run_log.json").read_text())
+    us = next(e for e in log if e["event"] == "plan")["unit_separation"]
+    ids = {c["id"] for c in I.fleet(CFG)["carriers"]}
+    have = set(us["schedule"]["delay_s"])
+    assert have == ids                                   # cranes with no view still have a timed track
+    assert all(v is not None for v in us["parked"].values())
+    assert us["check"]["ok"] and us["schedule"]["n_unresolved"] == 0
+    cs = next(e for e in log if e["event"] == "capture_summary")
+    assert cs["n_planned_crane"] + cs["n_planned_ground"] == cs["n_planned_path_points"]   # parked poses are not captures

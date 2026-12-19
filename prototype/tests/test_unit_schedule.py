@@ -117,3 +117,22 @@ def test_long_delay_on_a_multi_stop_route_keeps_later_times_ordered():
     assert rep["n_unresolved"] == 0 and chk["ok"], (rep, chk["worst"])
     ts = sorted(q.t for q in out if q.sensor_id == "ground0")
     assert ts == sorted(ts) and sum(rep["delay_s"].values()) > 0
+
+
+def test_idle_units_are_parked_outside_routes_and_held_to_the_end():
+    from prototype.planner import look_at
+    a = _route("ground0", [[1, 0, 0.4], [0, 1, 0.4]])
+    ok = lambda kind, e, aim: np.ones(len(np.atleast_2d(e)), bool)
+    path, rep = U.add_idle_units(a, ["crane0", "crane1", "ground0"], (0, 0), 4.0, ok, HANGAR, ENV,
+                                 {"crane": 3.0, "ground": 0.4}, look_at)
+    assert set(rep) == {"crane0", "crane1"} and all(v is not None for v in rep.values())
+    parked = [q for q in path if q.sensor_id.startswith("crane")]
+    assert len(parked) == 4 and not any(q.capturing for q in parked)
+    assert all(np.hypot(*q.pose[:2, 3]) >= 4.0 - 1e-9 and abs(q.pose[2, 3] - 3.0) < 1e-9 for q in parked)
+    out, srep = U.schedule_units(path, None, 0.5, ENV)
+    out = U.stretch_idle(out, {"crane0", "crane1"}, max(q.t for q in out))
+    assert srep["n_unresolved"] == 0 and U.separation_report(out, None, 0.5, ENV)["ok"]
+    t_end = max(q.t for q in out)
+    for sid in ("crane0", "crane1"):
+        ts = sorted(q.t for q in out if q.sensor_id == sid)
+        assert ts[0] == 0.0 and ts[-1] == t_end                         # a timed pose from start to mission end

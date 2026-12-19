@@ -152,7 +152,7 @@ def _bad(ka, pa, kb, pb, env, slack):
 
 # ------------------------------------------------------------------ staging
 def add_staging(path, centre_xy, radius_m, eye_ok, hangar, env, spread_deg=(0, 30, -30, 60, -60, 90, -90, 135, -135, 180),
-                push_m=1.5, max_push=4, step_m=0.25, wall_margin=0.15):
+                push_m=1.5, max_push=4, step_m=0.25, wall_margin=0.15, place_margin_m=0.3):
     """Prepend and append a non-capturing staging point per unit, `radius_m` from the sensed centre, reached by a straight
     leg that `eye_ok(kind, eyes, aims) -> bool array` accepts at every `step_m` sample (sensed-cell rules). Staging points
     keep the envelope gap to each other (pushed outward when not). Returns (new path, report)."""
@@ -185,9 +185,9 @@ def add_staging(path, centre_xy, radius_m, eye_ok, hangar, env, spread_deg=(0, 3
                     s = np.array([c[0] + R * math.cos(b), c[1] + R * math.sin(b), e[2]])
                     if (s[:2] < lo[:2] + wall_margin + env["r_ground"]).any() or (s[:2] > hi[:2] - wall_margin - env["r_ground"]).any():
                         continue
-                    if any(_bad(k, s, kp, sp, env, 0.0)[0] for kp, sp in placed):
+                    if any(_bad(k, s, kp, sp, env, place_margin_m)[0] for kp, sp in placed):
                         continue
-                    if any(_bad(k, np.repeat(s[None], len(r), 0), kind_of(unit_of(o)), r, env, 0.0).any()
+                    if any(_bad(k, np.repeat(s[None], len(r), 0), kind_of(unit_of(o)), r, env, place_margin_m).any()
                            for o, r in route.items() if o != sid):
                         continue
                     n = max(int(math.ceil(np.linalg.norm(s - e) / step_m)), 1)
@@ -195,7 +195,7 @@ def add_staging(path, centre_xy, radius_m, eye_ok, hangar, env, spread_deg=(0, 3
                     aim = smp + (s - e) / max(np.linalg.norm(s - e), 1e-9)
                     if not np.all(eye_ok(k, smp, aim)):
                         continue
-                    if any(_bad(k, smp, kp, np.repeat(sp[None], len(smp), 0), env, 0.0).any() for kp, sp in placed):
+                    if any(_bad(k, smp, kp, np.repeat(sp[None], len(smp), 0), env, place_margin_m).any() for kp, sp in placed):
                         continue                     # its own leg passes another unit's parked staging point
                     got = s
                     break
@@ -234,6 +234,66 @@ def _retime_staging(tracks, speed):
         tr.T0 = T
         tr.min_dur = np.maximum(np.diff(T), 0.0)
         tr.T = T.copy()
+
+
+def add_idle_units(path, unit_ids, centre_xy, radius_m, eye_ok, hangar, env, park_z, look_at, push_m=1.5, max_push=6,
+                   n_bearings=24, wall_margin=0.15, place_margin_m=0.3):
+    """Units of the fleet that got no view still exist: give each one a parked, non-capturing pose outside the work zone
+    (gap to every other unit's route and parking), so the mission, the audit and the playback all carry it.
+    park_z: {"crane": z, "ground": z}. Returns (new path, report {uid: xyz or None})."""
+    lo, hi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
+    have = {unit_of(q.sensor_id) for q in path}
+    c = np.asarray(centre_xy, float)[:2]
+    route = {}
+    for q in path:
+        route.setdefault(unit_of(q.sensor_id), []).append(np.asarray(q.pose[:3, 3], float))
+    route = {u: np.array(v) for u, v in route.items()}
+    new, rep, placed = list(path), {}, []
+    for k_i, uid in enumerate(sorted(u for u in unit_ids if u not in have)):
+        k = kind_of(uid)
+        got = None
+        for push in range(max_push + 1):
+            R = radius_m + push * push_m
+            for j in range(n_bearings):
+                b = 2 * math.pi * ((j + 0.5 * k_i) % n_bearings) / n_bearings
+                s = np.array([c[0] + R * math.cos(b), c[1] + R * math.sin(b), float(park_z[k])])
+                if (s[:2] < lo[:2] + wall_margin + env["r_ground"]).any() or (s[:2] > hi[:2] - wall_margin - env["r_ground"]).any():
+                    continue
+                if any(_bad(k, np.repeat(s[None], len(r), 0), kind_of(o), r, env, place_margin_m).any() for o, r in route.items()):
+                    continue
+                if any(_bad(k, s, kp, sp, env, place_margin_m)[0] for kp, sp in placed):
+                    continue
+                aim = np.array([c[0], c[1], s[2] - (2.0 if k == "crane" else 0.0)])
+                if not np.all(eye_ok(k, s[None], aim[None])):
+                    continue
+                got = (s, aim)
+                break
+            if got is not None:
+                break
+        if got is None:
+            rep[uid] = None
+            continue
+        s, aim = got
+        placed.append((k, s))
+        pose = look_at(s, aim)
+        from prototype.planner import PathPoint
+        new.append(PathPoint(0.0, pose, uid, False, 0.0))
+        new.append(PathPoint(1e-3, pose, uid, False, 0.0))   # stretched to the mission end after scheduling
+        rep[uid] = s.tolist()
+    return new, rep
+
+
+def stretch_idle(path, idle_ids, t_end):
+    """Hold each idle unit's parked pose to the mission end (its last point's time = t_end)."""
+    out = []
+    last = {}
+    for i, q in enumerate(path):
+        if q.sensor_id in idle_ids:
+            last[q.sensor_id] = i
+    for i, q in enumerate(path):
+        out.append(dataclasses.replace(q, t=float(t_end)) if last.get(q.sensor_id) == i else q)
+    out.sort(key=lambda q: (q.t, q.sensor_id))
+    return out
 
 
 # ------------------------------------------------------------------ scheduler
