@@ -34,7 +34,7 @@ test_boundaries 344, test_integration 83 passed there. Ideas only from public en
    must fit the tolerance, `0.5 * 0.6 mrad * R + 0.4 mm <= 3 mm`, so `R = 2.6 mm / 0.3 mrad = 8.67 m`. The 3 mm @ 10 m setting gives 17.3 m
    (tested). `strict_slant` also divides by cos(incidence); off by default.
 4. **Greedy:** newly covered cells per second of (78 s + travel at 0.5 m/s, 3-D). Stops under 0.5 cells/s or under 8 cells. 0.5 cells/s is about
-   twice the M+ rate in stop-and-go (5.6 cells per 28 s). It returns the cells left for the M+ head and the ground views.
+   2.5x the M+ rate in stop-and-go (5.6 cells per 28 s = 0.2 cells/s). It returns the cells left for the M+ head and the ground views.
 5. **Capture:** `sim.tls_scan` (integration.py, called, not edited) with sigma 0.4 mm, rays at the full 0.6 mrad pitch inside the cone that holds
    the cells credited to the stop, capped at `max_rays_per_stop` (400k). `density_scale` in `run_log.json` says how far the cap thinned it
    (0.07 to 1.0 in the runs), so **c3 from capped stops is understated**. A real dome also scans the rest; that is not simulated.
