@@ -698,7 +698,8 @@ def planner_gain_time(cfg: dict, crane_dwell_s: float, ground_dwell_s: float, mo
     return {"cost_s": {"crane": dw[0] + float(tm.get("crane", 1.0)) * det / cs,
                        "ground": dw[1] + float(tm.get("ground", 1.0)) * det / gs},
             "rate_stop": dict(g.get("rate_stop_cells_per_s", {})),
-            "rate_stop_frac": dict(g.get("rate_stop_frac", {}))}
+            "rate_stop_frac": dict(g.get("rate_stop_frac", {})),
+            "down_weight": float(g.get("down_weight", 1.0)), "protect_down": bool(g.get("protect_down", False))}
 
 
 def frontier_targets(frontier, cfg: dict, cell: float = 0.25):

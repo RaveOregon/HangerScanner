@@ -218,30 +218,39 @@ def _credit_heads(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc, mu
     return out
 
 
-def _lazy_greedy(sets, n_cells, min_gain, max_views, cost_s=None, rate_stop=None):
+def _lazy_greedy(sets, n_cells, min_gain, max_views, cost_s=None, rate_stop=None, cell_w=None, exempt=None):
     """Lazy greedy set cover. Plain: pick by new-cell count. With `cost_s` (seconds of unit time per candidate: dwell plus
     an assumed travel) it picks by new cells per second; a gain only falls as cells are covered, so the key (gain / cost)
     only falls too and the lazy re-check stays exact. `rate_stop` (per candidate, cells per second, 0 = off): a candidate
     whose rate is below its own unit's stop rate is dropped for good and covers nothing, so each unit stops at its own
     knee. Returns (chosen, covered, info); info["picks"] = (index, gain, rate) in pick order, info["dropped"] = candidates
-    cut by the rate stop, in rate order, with the cells they would still have added (shadow pass: never part of the plan)."""
+    cut by the rate stop, in rate order, with the cells they would still have added (shadow pass: never part of the plan).
+    cell_w (per cell, default 1): the gain is the weighted sum of new cells (rate and stop use it too); min_gain still
+    counts cells. exempt (per cell bool): a candidate that still adds an exempt cell is never cut by the rate stop
+    (underside protection)."""
     covered = np.zeros(n_cells, bool)
+    w = None if cell_w is None else np.asarray(cell_w, float)
+    ex = None if exempt is None else np.asarray(exempt, bool)
+
+    def wg(i):
+        new = sets[i][~covered[sets[i]]]
+        return len(new), (float(w[new].sum()) if w is not None else float(len(new))), new
     timed = cost_s is not None
     c = np.asarray(cost_s, float) if timed else None
     key = (lambda g, i: g / c[i]) if timed else (lambda g, i: float(g))
-    heap = [(-key(len(s), i), i) for i, s in enumerate(sets) if len(s)]
+    heap = [(-key(float(w[s].sum()) if w is not None else len(s), i), i) for i, s in enumerate(sets) if len(s)]
     heapq.heapify(heap)
     chosen, picks, cut = [], [], []
     while heap and (max_views is None or len(chosen) < max_views):
         neg, i = heapq.heappop(heap)
-        gain = int((~covered[sets[i]]).sum())
-        if gain < min_gain:
+        n_new, gain, new = wg(i)
+        if n_new < min_gain:
             continue
         k = key(gain, i)
         if k < -neg - 1e-12:
             heapq.heappush(heap, (-k, i))
             continue
-        if rate_stop is not None and rate_stop[i] > 0 and k < rate_stop[i]:
+        if rate_stop is not None and rate_stop[i] > 0 and k < rate_stop[i] and not (ex is not None and ex[new].any()):
             cut.append(i)
             continue
         covered[sets[i]] = True
@@ -468,7 +477,8 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     None: one footprint per crane pose (old behaviour).
     gain_time: None = pick by new-cell count (old behaviour). Else dict(cost_s={"crane": s, "ground": s}, rate_stop={"crane":
     cells/s, "ground": cells/s}): pick by new cells per second of unit time (dwell + assumed travel), and drop a candidate
-    whose rate is under its unit's stop rate (0/missing = no stop). rate_stop_frac = the same as a fraction of that unit's best
+    whose rate is under its unit's stop rate (0/missing = no stop). down_weight (default 1): a down-facing cell (normal z
+    < -0.5) counts this much in gain and rate. protect_down: a candidate that still adds a down-facing cell is never cut. rate_stop_frac = the same as a fraction of that unit's best
     first-pick rate (scale-free, for small and large objects alike). The per-view gain curve and the dropped tail go to
     stats["gain_time"]. Decided on sensed cells only, before the plan is frozen.
     targets: optional dict(points (M,3), normals (M,3), eye_ok=None): hypothesis surface the search could NOT see (e.g.
@@ -694,8 +704,12 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
             if float(fr.get(name) or 0.0) > 0 and m.any():
                 best = max((len(sets[j]) / cost[j] for j in np.flatnonzero(m)), default=0.0)
                 stop[m] = np.maximum(stop[m], float(fr[name]) * best)
+        down = cr_normals[:, 2] < -0.5                # down-facing cells (sensed or hypothesis targets)
+        uw = float(gain_time.get("down_weight", 1.0))
+        cw = np.where(down, uw, 1.0) if uw != 1.0 else None
         chosen, covered_all, ginfo = _lazy_greedy(sets, len(cr_cells), min_gain, max_views, cost,
-                                                  stop if stop.any() else None)
+                                                  stop if stop.any() else None, cw,
+                                                  down if gain_time.get("protect_down", False) else None)
         gt = _gain_time_stats(ginfo, isc, cost, stop)
     else:
         chosen, covered_all, _ = _lazy_greedy(sets, len(cr_cells), min_gain, max_views)
