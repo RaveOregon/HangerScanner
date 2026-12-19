@@ -142,7 +142,7 @@ def test_stop_and_go_plan_captures_each_view_once():
     path, _ = I.plan(hangar, found, I.build_spec(CFG, "motioncam", 3000), "stop_and_go", CFG, log,
                      stations=[[-10.0, 0, 1.0]])
     n_views = log[-1]["views"]
-    assert n_views > 1 and len(path) == n_views
+    assert n_views > 1 and sum(q.capturing for q in path) == n_views   # staging/park points are transit, not captures
 
 
 def test_uncapped_full_path_and_partial_flags(tmp_path):

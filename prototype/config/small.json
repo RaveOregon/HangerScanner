@@ -1,4 +1,6 @@
 {
+  "unit_separation": {"enabled": true, "gap_m": 0.2, "min_center_m": 1.0, "staging": true, "staging_extra_m": 3.0, "dt_s": 0.25,
+    "note": "every pair of units (crane-crane, ground-ground, crane-ground) keeps its keep-out cylinders gap_m apart and its reference points min_center_m apart at all times (unit_schedule). Cylinders: crane head radius from eye-down to the roof; ground max(head radius, chassis half-diagonal) from the floor to eye+head up. staging: each unit starts and ends at its own point staging_extra_m outside the sensed bbox, so a waiting unit is not parked in the work zone. The scheduler only adds waits."},
   "schema": "hangerscanner.prototype.config/1",
   "name": "small",
   "status": "design only; no loader exists yet. Every key below is an input the harness must read; none is hard-coded elsewhere.",

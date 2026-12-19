@@ -23,6 +23,7 @@ from scipy.spatial import cKDTree
 import heapq
 
 from prototype import battery, chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
+from prototype import unit_schedule
 from prototype.estimation import registration
 from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
 from prototype.simcore import World, load_world
@@ -170,6 +171,20 @@ class Simulator:
         dummy = trimesh.creation.box(extents=(.01, .01, .01))
         dummy.apply_translation(self.known_hangar["bounds_max"] + 1000)
         self._empty = World(self.hangar_mesh, dummy)
+
+    def map_cable_clear(self, eyes, radius_m, anchor_m=1.0):
+        """Per crane eye: True when the cable column straight up to the roof (radius_m, centre + 4 rim rays) meets no
+        hangar structure below `anchor_m` under the ceiling. Uses the a-priori hangar MAP only (the empty-hangar world),
+        never the object."""
+        eyes = np.atleast_2d(np.asarray(eyes, float))
+        top = float(self.known_hangar["bounds_max"][2]) - anchor_m
+        off = np.array([[0, 0, 0], [radius_m, 0, 0], [-radius_m, 0, 0], [0, radius_m, 0], [0, -radius_m, 0]], float)
+        o = (eyes[:, None, :] + off[None]).reshape(-1, 3)
+        h = self._empty.raycast(o, np.array([[0.0, 0.0, 1.0]]), np.inf)
+        blocked = np.zeros(len(o), bool)
+        if len(h.ray_ids):
+            blocked[h.ray_ids[h.positions[:, 2] < top]] = True
+        return ~blocked.reshape(len(eyes), len(off)).any(1)
 
     def tls_scan(self, station, d, rng, sigma_m, range_m, empty=False):
         """TLS scan from `station` along unit rays `d`. Returns world-frame points (noisy)."""
@@ -538,9 +553,65 @@ def planner_crane_cable(cfg: dict) -> dict | None:
             + float(cp.get("ground_head_margin_m", 0.0))}
 
 
+def staging_eye_ok(cfg, cells, floor_z, rule=None, map_cable_ok=None):
+    """eye_ok(kind, eyes, aims) for staging legs: the planner's own sensed-cell rules (ground head + body + mast; crane
+    head cylinder with no lift + cable column). Sensed data only."""
+    gh, gb, cc = planner_ground_head(cfg), planner_ground_body(cfg, floor_z), planner_crane_cable(cfg)
+    hk = planner_head(cfg, rule)
+
+    def ok(kind, eyes, aims):
+        eyes, aims = np.atleast_2d(eyes), np.atleast_2d(aims)
+        if not len(cells):
+            return np.ones(len(eyes), bool)
+        if kind == "ground":
+            good = np.ones(len(eyes), bool)
+            if gh is not None:
+                good &= coverage_planner.ground_head_check(eyes, cells, gh["radius_m"], gh["up_m"], gh["down_m"])[0]
+            if gb is not None:
+                good &= coverage_planner.ground_body_check(eyes, aims, cells, floor_z, gb) == 0
+            return good
+        good = coverage_planner.head_violations(eyes, cells, hk["head_radius_m"], hk["head_up_m"], hk["head_down_m"]) == 0
+        if map_cable_ok is not None:   # hangar roof structure from the a-priori map (not the object)
+            good &= map_cable_ok(eyes, cc["radius_m"] if cc is not None else hk["head_radius_m"])
+        if cc is not None:
+            t = cKDTree(cells[:, :2])
+            for i, e in enumerate(eyes):
+                ids = t.query_ball_point(e[:2], cc["radius_m"])
+                good[i] &= not (ids and (cells[ids, 2] > e[2]).any())
+        return good
+    return ok
+
+
+def unit_envelope(cfg, hangar, floor_z):
+    env = unit_schedule.envelope(cfg)
+    env.update(floor_z=float(floor_z), ceiling_z=float(np.asarray(hangar["bounds_max"], float)[2]))
+    return env
+
+
+def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=None):
+    """Unit separation (unit_separation config): staging points outside the work zone, then waits so every pair of units
+    keeps the envelope gap over time. Planner side (sensed cells, path, config). Returns (path, report)."""
+    us = cfg.get("unit_separation", {})
+    floor_z = floor_or_known(getattr(found, "floor_plane", None), hangar)["c"]
+    env = unit_envelope(cfg, hangar, floor_z)
+    speed = float(cfg["crane"]["speed_mps"]["base"])          # the audit's travel speed (collision_log, playback)
+    rep = {"enabled": True, "envelope": env}
+    if us.get("staging", True):
+        cells = coverage_planner._cells(np.asarray(found.points, float), 0.25)
+        lo_b, hi_b = np.asarray(found.bbox_min, float), np.asarray(found.bbox_max, float)
+        centre = (lo_b + hi_b) / 2
+        radius = float(np.hypot(*(hi_b[:2] - lo_b[:2])) / 2) + float(us.get("staging_extra_m", 3.0))
+        path, rep["staging"] = unit_schedule.add_staging(path, centre[:2], radius, staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok),
+                                                          hangar, env)
+        rep["staging_radius_m"] = radius
+    path, rep["schedule"] = unit_schedule.schedule_units(path, polylines, speed, env, dt=float(us.get("dt_s", 0.25)))
+    rep["check"] = unit_schedule.separation_report(path, polylines, speed, env, dt=float(us.get("dt_s", 0.25)))
+    return path, rep
+
+
 def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
          planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
-         oracle=None, routing: bool | None = None):
+         oracle=None, routing: bool | None = None, map_cable_ok=None):
     p = SmallPlanner(sim_hangar)
     overlap = cfg["crane"]["overlap"]["base"]
     p.fov_half_deg = math.degrees(math.atan(math.tan(math.radians(spec.fov_deg[0] / 2)) * (1 - overlap)))
@@ -592,6 +663,9 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
         path = [q for i, q in enumerate(path) if last[(q.sensor_id, id(q.pose))] == i]
     if mode == "continuous":
         path = _pad_routes(path, cfg.get("continuous", {}).get("pad_m", 0.25), p.travel_speed)
+    sep_rep = None
+    if cfg.get("unit_separation", {}).get("enabled", False) and path:
+        path, sep_rep = separate_units(path, polylines, found, sim_hangar, cfg, rule, map_cable_ok)
     vids = {id(v.pose) for v in views}
     path = _Path(path)
     path.polylines = polylines
@@ -608,7 +682,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                 "ground_dwell_s": p.ground_dwell_s, "n_crane_views": sum(v.unit == "crane" for v in views),
                 "n_ground_views": sum(v.unit == "ground" for v in views), "balanced": before is not None,
                 "unit_time_s_before": before, "unit_time_s": _unit_times(path),
-                "frontier_in": 0 if frontier is None else int(len(frontier["eyes"])), "routing": route_stats})
+                "frontier_in": 0 if frontier is None else int(len(frontier["eyes"])), "routing": route_stats,
+                "unit_separation": sep_rep})
     return path, total
 
 
@@ -1557,10 +1632,12 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
             oracle = _TruthOracle(sim.object_mesh, head_kwargs(cfg, rule), cfg["crane"]["min_clearance_m"],
                                   ground_head=ground_head_kwargs(cfg), ground_min_clearance=gcfg.get("min_clearance_m"))
         path, path_time = plan(sim.known_hangar, found, spec, mode, cfg, log, snap, planner,
-                               stations, balance, rule, frontier, oracle=oracle, routing=routing)
+                               stations, balance, rule, frontier, oracle=oracle, routing=routing,
+                               map_cable_ok=sim.map_cable_clear)
         polylines = path.polylines
         result["routing"] = next((e["routing"] for e in reversed(log) if e["event"] == "plan"), None)
         n_full = len(path)
+        n_full_cap = sum(q.capturing for q in path)   # capture points; staging/park points are transit only
         is_view = np.zeros(n_full, bool)
         is_view[path.view_idx] = True
         keep_pts = np.ones(n_full, bool)
@@ -1587,13 +1664,17 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
             order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
         attempted, truncated, t_cap = 0, False, time.perf_counter()
+        attempted_idx = []
         for i in order:
             if max_views and n_cap >= max_views:
                 break
             if time_budget_s and time.perf_counter() - t_cap >= time_budget_s:
                 truncated = True  # wall-clock cap on the capture loop; remaining path points are not captured
                 break
+            if not path[i].capturing:   # staging / transit point: the unit only passes here
+                continue
             attempted += 1
+            attempted_idx.append(int(i))
             q, v = path[i], vel[i]
             kind = "crane" if q.sensor_id.startswith("crane") else "ground"
             # one pose error per carrier stop, shared by every sensor on the carrier (rigid head / two-head bot)
@@ -1618,7 +1699,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                     n_cap_ground += kind == "ground"
                     sink.add(c, sig[kind])
         reasons = [r for r, on in (("mission_time_cap", n_full > len(path)), ("wall_clock_budget", truncated),
-                                   ("max_views", bool(max_views) and attempted < len(path)),
+                                   ("max_views", bool(max_views) and attempted < sum(q.capturing for q in path)),
                                    ("second_search_partial", second_search and bool(result.get("second_search_partial"))))
                    if on]
         if second_search:  # the cause of a partial search (e.g. search_budget) is kept in the reasons
@@ -1627,7 +1708,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         n_cloud = sink.finish(out / "cloud.ply")
         n_views = int(is_view.sum())
         view_idx_all = np.flatnonzero(is_view)
-        attempted_set = set(order[:attempted].tolist()) if attempted else set()
+        attempted_set = set(attempted_idx)
         views_not_attempted = int(sum(i not in attempted_set for i in view_idx_all))
         views_captured = int(view_cap.sum())
         heads = head_kwargs(cfg, rule)
@@ -1657,10 +1738,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                       all_views_captured=bool(n_views and views_captured == n_views),
                       crop=sink.report(), safety_truth=safety,
                       peak_working_set_mb=score_run.peak_working_set_mb(),
-                      n_attempted=attempted, n_path_points=len(path), capture_truncated=truncated,
-                      partial=partial, partial_reasons=reasons, n_planned_path_points=n_full,
-                      n_planned_crane=sum(q.sensor_id.startswith("crane") for q in path),
-                      n_planned_ground=sum(q.sensor_id.startswith("ground") for q in path),
+                      n_attempted=attempted, n_path_points=sum(q.capturing for q in path), capture_truncated=truncated,
+                      partial=partial, partial_reasons=reasons, n_planned_path_points=n_full_cap,
+                      n_transit_points=sum(not q.capturing for q in path),
+                      n_planned_crane=sum(q.capturing and q.sensor_id.startswith("crane") for q in path),
+                      n_planned_ground=sum(q.capturing and q.sensor_id.startswith("ground") for q in path),
                       n_captured_crane=n_cap_crane, n_captured_ground=n_cap_ground,
                       time_is_full_path=not partial, planner=planner,
                       pose_err_mm={"mean": float(np.mean(pose_err) * 1000) if pose_err else None,
@@ -1672,6 +1754,9 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                                                   "sensors": sum(len(c_["sensors"]) for c_ in fl["carriers"]),
                                                   "sensors_per_carrier": {c_["id"]: len(c_["sensors"]) for c_ in fl["carriers"]}},
                       ground_separation=separation_check(path, float(cfg["ground"].get("bot_separation_min_m", 1.0))),
+                      unit_separation=unit_schedule.separation_report(
+                          path, getattr(path, "polylines", None), float(cfg["crane"]["speed_mps"]["base"]),
+                          unit_envelope(cfg, sim.known_hangar, floor_or_known(found.floor_plane, sim.known_hangar)["c"])),
                       tracker_stop_overhead_s=tracker_stop_overhead_s(cfg, scen), placeholders=placeholders(cfg),
                       sensor_ids=sink.ids)
     else:
@@ -1684,6 +1769,8 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
     score["partial_reasons"] = result.get("partial_reasons", [])
     score["n_captures"] = result.get("n_captures")
     score["safety_truth"] = result.get("safety_truth")
+    us_ = result.get("unit_separation")
+    score["unit_separation"] = {"ok": us_["ok"], "pairs": us_["pairs"], "worst": us_["worst"], "rule": us_["rule"]} if us_ else None
     cr = result.get("crop") or {}
     score["floor_crop"] = {k: cr.get(k) for k in ("floor_crop", "floor_plane", "floor_margin_m", "n_removed_floor",
                                                   "n_stitched", "n_kept")} if cr else None
