@@ -28,4 +28,32 @@ Known: test_ground_sensor_height_and_head_are_separate_config_values fails in th
 
 Not run: full test_integration.py, the small-shape table (cube, table, L-shape, pole, cave), commits for steps 1-4.
 
-STATUS: BLOCKED local b787 audit process (PID 10348, started 12:26, collision_log on a 26 h stop-and-go trajectory) still holds the one-Python-process slot; stopping it was refused by the permission classifier and needs the user's OK
+## Steps 1-4 (Codex C1, C2, H2, H3, H4, H5, M2): committed 05c5264
+
+The audit process ended on its own at 14:03:30 (no output; see docs/design/b787_medium_h_local_run_2026-12-19.md, committed with 05c5264). cloud.ply (3.2 GB, never committed) deleted.
+
+What is in 05c5264 beyond the list above:
+- unit_schedule_check.md points 1-3: dwell_s / parked / schedule / expected_units passed to schedule_units and to both separation_report calls (plan and run end); a failing verdict raises UnsafeRouteError before any capture (run_small exit 10, run_log keeps a mission_rejected event); reject_unsafe=false flies it as a failed mission. Point 4 (pose-error test): empty captures were counted; fixed.
+- integration_acceptance_gate.patch applied (truth checks use the configured 0.3 m clearance).
+- Sensed-side margins after worker B's 0.3 m default: router margin and planner heads keep clearance + half a cell + audit sampling error (0.475 m); no candidate eye whose head reaches unseen or occupied space of the search grid (fixed the cave: heads beside its unseen inner wall).
+- Simulator proximity stop: the floor is not an obstacle for a ground unit's sensor (medium.json ground4.s1 sits 0.254 m above the floor).
+
+Tests (one file at a time): test_integration 80 passed; test_coverage_planner 27; test_boundaries 327; test_truth_independence 3; test_unit_schedule 17; test_collision_log 14, test_floor_crop 6, test_playback_export 2, test_battery 10 (run on the tree before the last margin edits).
+
+Repros from docs/design/unit_schedule_check.md on lshape_yaw-20.stl (scratch copies of medium_h.json): crowded (min_center_m 3.0, max_ground_rounds 0) exit 10 "mission rejected", unresolved ground2, ground4; boxed in (min_center_m 12.0) exit 10, untracked crane0, ground1, ground2, ground4.
+
+Small shapes, small.json, stop_and_go, seed 11, --max-rays 3000, second search on:
+
+| case | c3 | c100 | unplanned contacts object / hangar / unit | views planned / kept / dropped by routing / captured | grounded (views lost) | separation (plan, run end, worst pair centre) | truth evaluation |
+|---|---|---|---|---|---|---|---|
+| cube | 0.085 | 0.939 | 0 / 0 / 0 | 31 / 31 / 0 / 31 | none (0) | ok, ok, ground0-ground1 1.35 m | legs 0/68, eyes 0/31 |
+| table | 0.064 | 0.886 | 0 / 0 / 0 | 44 / 44 / 0 / 44 | none (0) | ok, ok, ground2-ground3 1.34 m | legs 0/94, eyes 0/44 |
+| L-shape | 0.090 | 0.858 | 0 / 0 / 0 | 44 / 44 / 1 / 43 | none (0) | ok, ok, ground2-ground3 1.47 m | legs 0/92, eyes 0/43 |
+| pole | 0.091 | 0.789 | 0 / 0 / 0 | 50 / 50 / 0 / 50 | none (0) | ok, ok, ground2-ground3 1.33 m | legs 0/106, eyes 0/50 |
+| cave | 0.053 | 0.645 | 0 / 0 / 0 | 47 / 47 / 0 / 47 | none (0) | ok, ok, crane0-crane1 1.45 m | legs 0/98, eyes 0/47 |
+
+Against step 5 (e04f176, oracle in the loop): table c100 0.963 -> 0.886 and cave 0.755 -> 0.645. The old oracle dropped unsafe views silently; the sensed-only plan now keeps the larger margins and stays out of unseen space.
+
+Open: staging legs are straight chords (checked on sensed cells and the envelope, not routed around the object); collision_log has no dwell model (arrival points make the timing explicit for every consumer). Step 5 not started: registration_cloudsink_report.patch, crane head footprint (stash), per-unit route stats, underside/flat-plate verification, worker B's scorer patch.
+
+STATUS: DONE steps 1-4
