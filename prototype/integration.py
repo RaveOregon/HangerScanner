@@ -461,7 +461,7 @@ def placeholders(cfg: dict) -> dict:
                              "unmodeled": ["mast/deck geometry", "payload", "crosstalk"]}}
 
 
-def separation_check(path, min_sep_m: float, dt: float = 0.5) -> dict:
+def separation_check(path, min_sep_m: float, dt: float = 0.5, polylines=None, speed_mps=None) -> dict:
     """Pairwise ground-bot separation over time. Positions are linear between each bot's path points (all units start
     at t=0; a bot waits at its last point). shortcut: routed detour waypoints between path points are not timed, so
     a detour leg is checked as its straight chord. Reports the minimum and the time steps below `min_sep_m`."""
@@ -475,10 +475,19 @@ def separation_check(path, min_sep_m: float, dt: float = 0.5) -> dict:
     T = max(t for v in by.values() for t, _ in v)
     ts = np.arange(0.0, T + dt, dt)
     pos = {}
-    for b in ids:
-        tt = np.array([t for t, _ in sorted(by[b], key=lambda x: x[0])])
-        pp = np.array([p for _, p in sorted(by[b], key=lambda x: x[0])])
-        pos[b] = np.stack([np.interp(ts, tt, pp[:, k]) for k in range(2)], 1)
+    if speed_mps:   # the audit's timing model (wait, then move along the routed polyline): what collision_log checks
+        polys = {k: np.asarray(v, float) for k, v in (polylines or {}).items()}
+        for b in ids:
+            qs = [q for q in path if q.sensor_id.split(".")[0] == b]
+            poly = polys.get(qs[0].sensor_id)
+            if poly is None:
+                poly = next((v for k, v in polys.items() if k.split(".")[0] == b), None)
+            pos[b] = unit_schedule.UnitTrack(b, qs, poly, speed_mps).pos(ts)[:, :2]
+    else:
+        for b in ids:
+            tt = np.array([t for t, _ in sorted(by[b], key=lambda x: x[0])])
+            pp = np.array([p for _, p in sorted(by[b], key=lambda x: x[0])])
+            pos[b] = np.stack([np.interp(ts, tt, pp[:, k]) for k in range(2)], 1)
     mins, viol, worst = [], 0, None
     for i in range(len(ids)):
         for j in range(i + 1, len(ids)):
@@ -490,7 +499,8 @@ def separation_check(path, min_sep_m: float, dt: float = 0.5) -> dict:
                 worst = (float(d[k]), ids[i], ids[j], float(ts[k]))
     return {"n_bots": len(ids), "min_separation_m": min(mins), "min_required_m": min_sep_m,
             "n_violations": viol, "dt_s": dt, "worst": {"d_m": worst[0], "pair": [worst[1], worst[2]], "t_s": worst[3]},
-            "ok": viol == 0, "note": "xy distance between carrier origins; footprint not subtracted"}
+            "ok": viol == 0, "timing": "audit (wait, then move along polyline)" if speed_mps else "linear between points",
+            "note": "xy distance between carrier origins; footprint not subtracted"}
 
 
 def head_kwargs(cfg: dict, rule: dict | None = None) -> dict:
@@ -1775,9 +1785,10 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                                                   "ground_bots": fl["n_ground"],
                                                   "sensors": sum(len(c_["sensors"]) for c_ in fl["carriers"]),
                                                   "sensors_per_carrier": {c_["id"]: len(c_["sensors"]) for c_ in fl["carriers"]}},
-                      ground_separation=separation_check(path, float(cfg["ground"].get("bot_separation_min_m", 1.0))),
+                      ground_separation=separation_check(path, float(cfg["ground"].get("bot_separation_min_m", 1.0)),
+                                                         polylines=polylines, speed_mps=float(cfg["crane"]["speed_mps"]["base"])),
                       unit_separation=unit_schedule.separation_report(
-                          path, getattr(path, "polylines", None), float(cfg["crane"]["speed_mps"]["base"]),
+                          path, polylines, float(cfg["crane"]["speed_mps"]["base"]),
                           unit_envelope(cfg, sim.known_hangar, floor_or_known(found.floor_plane, sim.known_hangar)["c"])),
                       tracker_stop_overhead_s=tracker_stop_overhead_s(cfg, scen), placeholders=placeholders(cfg),
                       sensor_ids=sink.ids)

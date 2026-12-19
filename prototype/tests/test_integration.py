@@ -920,3 +920,18 @@ def test_every_fleet_unit_is_in_the_mission_and_idle_ones_are_parked(cube_run):
     assert us["check"]["ok"] and us["schedule"]["n_unresolved"] == 0
     cs = next(e for e in log if e["event"] == "capture_summary")
     assert cs["n_planned_crane"] + cs["n_planned_ground"] == cs["n_planned_path_points"]   # parked poses are not captures
+
+
+def test_result_separation_check_uses_the_routed_polylines(cube_run):
+    """The run-end separation check must use the same motion model as the plan and the audit (routed polylines,
+    wait-then-move), or it reports violations on chords the units never drive."""
+    r, out = cube_run
+    log = json.loads((out / "run_log.json").read_text())
+    plan_ck = next(e for e in log if e["event"] == "plan")["unit_separation"]["check"]
+    res = r["unit_separation"]
+    assert res["ok"] and plan_ck["ok"]
+    for k, v in plan_ck["pairs"].items():
+        assert abs(res["pairs"][k]["min_center_m"] - v["min_center_m"]) < 0.15, k
+    assert r["ground_separation"]["timing"].startswith("audit") and r["ground_separation"]["ok"]
+    sc = json.loads((out / "score.json").read_text())
+    assert sc["unit_separation"]["ok"]
