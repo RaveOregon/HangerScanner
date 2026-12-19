@@ -16,4 +16,5 @@ embreex==4.4.0.post1
 psutil
 reportlab
 pytest
+websockets
 # embreex = ray-tracing accelerator (pyembree replacement); optional, trimesh falls back to slower rtree/numpy

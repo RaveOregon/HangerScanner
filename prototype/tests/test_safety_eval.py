@@ -17,12 +17,21 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from prototype.safety_eval import TruthSafety  # noqa: E402
 
-OUT = ROOT / "prototype" / "experiments" / "results" / "safety_eval_tests.json"
 REPORT = {"module": "prototype/safety_eval.py",
           "head_default_m": {"radius": 0.5, "up": 0.6, "down": 0.3},
           "note": "head dimensions are placeholders, not hardware numbers; truth mesh used for evaluation only",
           "tests": {}}
 TOL = 0.011  # cube cases are axis aligned: sampling error is far below sample_m/2
+
+
+def _evidence_path(name):
+    """Evidence goes to SMALL_TEST_EVIDENCE_DIR or the system temp dir, never experiments/results."""
+    import os, tempfile
+    d = Path(os.environ.get("SMALL_TEST_EVIDENCE_DIR") or Path(tempfile.gettempdir()) / "small_test_evidence")
+    d.mkdir(parents=True, exist_ok=True)
+    return d / name
+
+OUT = _evidence_path("safety_eval_tests.json")
 
 
 @pytest.fixture(scope="module")

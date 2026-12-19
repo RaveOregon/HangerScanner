@@ -154,5 +154,14 @@ def test_real_small_stl_through_web(serve, tmp_path):
 
 
 def teardown_module(_):
-    p = ROOT / "prototype" / "experiments" / "results" / "web_stl_tests.json"
-    p.write_text(json.dumps({"tests": RESULTS}, indent=2, default=str))
+    p = _evidence_path("web_stl_tests.json")
+    p.write_text(json.dumps({"tests": RESULTS}, indent=2, default=str))
+
+
+def _evidence_path(name):
+    """Evidence goes to SMALL_TEST_EVIDENCE_DIR or the system temp dir, never experiments/results."""
+    import os, tempfile
+    d = Path(os.environ.get("SMALL_TEST_EVIDENCE_DIR") or Path(tempfile.gettempdir()) / "small_test_evidence")
+    d.mkdir(parents=True, exist_ok=True)
+    return d / name
+

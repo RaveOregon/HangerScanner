@@ -8,6 +8,15 @@ from prototype.web.tests.test_web_shell import job_id, make_server, req, stl_bin
 RESULTS = []
 
 
+
+
+def _evidence_path(name):
+    """Evidence goes to SMALL_TEST_EVIDENCE_DIR or the system temp dir, never experiments/results."""
+    import os, tempfile
+    d = Path(os.environ.get("SMALL_TEST_EVIDENCE_DIR") or Path(tempfile.gettempdir()) / "small_test_evidence")
+    d.mkdir(parents=True, exist_ok=True)
+    return d / name
+
 def rec(name, **kw):
     RESULTS.append({"test": name, "passed": True, **kw})
 
@@ -75,7 +84,7 @@ def test_viewer_mounted(make_server):
 
 
 def test_zz_write_evidence():
-    out = Path(__file__).resolve().parents[2] / "experiments" / "results" / "web_ui_tests.json"
+    out = _evidence_path("web_ui_tests.json")
     doc = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",

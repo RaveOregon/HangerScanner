@@ -162,7 +162,7 @@ def test_no_shell_interpolation(make_server, tmp_path):
 
 
 def test_zz_write_evidence():
-    out = Path(__file__).resolve().parents[2] / "experiments" / "results" / "web_shell_tests.json"
+    out = _evidence_path("web_shell_tests.json")
     doc = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
@@ -180,4 +180,13 @@ def test_zz_write_evidence():
     out.write_text(json.dumps(doc, indent=2))
     assert out.stat().st_size > 500
 
+
+
+
+def _evidence_path(name):
+    """Evidence goes to SMALL_TEST_EVIDENCE_DIR or the system temp dir, never experiments/results."""
+    import os, tempfile
+    d = Path(os.environ.get("SMALL_TEST_EVIDENCE_DIR") or Path(tempfile.gettempdir()) / "small_test_evidence")
+    d.mkdir(parents=True, exist_ok=True)
+    return d / name
 
