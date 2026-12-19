@@ -1,0 +1,41 @@
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -1207,7 +1207,7 @@
+             leg_of += [k] * (len(leg) - 1)
+         wp = np.vstack(wp)
+         if len(wp) > 1:
+-            r = ts.check_path(wp)
++            r = ts.check_path(wp, mc)  # required clearance from config, not 0
+             n_legs += len(tr.legs)
+             bad = sorted({leg_of[j] for j in r["colliding_segments"] if j < len(leg_of)})
+             n_col += len(bad)
+@@ -1264,7 +1264,8 @@
+         return [v for v, k in zip(views, keep) if k]
+ 
+     def leg_ok(self, wp, unit):
+-        return self._pick(unit)[0].check_path(np.array(wp))["n_colliding"] == 0
++        ts, mc = self._pick(unit)
++        return ts.check_path(np.array(wp), mc)["n_colliding"] == 0
+ 
+     def check(self, polylines):
+         segs = n_col = 0
+@@ -1273,7 +1274,8 @@
+         for sid, poly in polylines.items():
+             if len(poly) < 2:
+                 continue
+-            r = self._pick("ground" if sid.startswith("ground") else "crane")[0].check_path(np.array(poly))
++            ts, mc = self._pick("ground" if sid.startswith("ground") else "crane")
++            r = ts.check_path(np.array(poly), mc)  # required clearance from config, not 0
+             segs += r["n_segments"]
+             n_col += r["n_colliding"]
+             if r["min_clearance_m"] is not None:
+@@ -1537,8 +1539,7 @@
+     cloud = np.asarray(cloud, float).reshape(-1, 3)
+     tol = cfg["noise"]["tolerances_mm"]["coverage_distance"] / 1000
+     samples = estimation.sample_surface(obj_mesh, n_samples, rng)
+-    if exclude_floor_contact:
+-        samples = samples[samples[:, 2] > obj_mesh.bounds[0, 2] + 0.1]
++    # no pre-filter: score every sample (floor-contact exclusion is the separate score_run.score_population figure)
+     out = {"n_points": int(len(cloud)), "n_samples": int(len(samples)), "tolerance_mm": tol * 1000}
+     if len(cloud) == 0:
+         return {**out, "coverage_3mm": 0.0, "coverage_100mm": 0.0, "rms_mm": None, "p95_mm": None,

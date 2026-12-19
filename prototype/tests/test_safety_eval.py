@@ -94,7 +94,7 @@ def test_path_around_cube_is_clear(cube):
 
 def test_graze_threshold(cube):
     hit = cube.check_path([[-4, 1.4, 0], [4, 1.4, 0]])   # head edge y=0.9 < 1: intersects
-    miss = cube.check_path([[-4, 1.6, 0], [4, 1.6, 0]])  # head edge y=1.1: 0.1 gap
+    miss = cube.check_path([[-4, 1.6, 0], [4, 1.6, 0]], min_clearance_m=0.0)  # head edge y=1.1: 0.1 gap, contact-only test
     need = cube.check_path([[-4, 1.6, 0], [4, 1.6, 0]], min_clearance_m=0.3)
     assert hit["n_colliding"] == 1 and miss["n_colliding"] == 0 and need["n_colliding"] == 1
     assert miss["min_clearance_m"] == pytest.approx(0.1, abs=TOL)
@@ -152,9 +152,21 @@ def test_b787_eyes(b787):
             assert min(brute, ts.search_m) == pytest.approx(float(ts.head_clearance(eyes[i:i + 1])[0]), abs=1e-9)
         # collisions reported for a segment must be reproducible at its endpoints' clearance
         for i in path_rep["colliding_segments"][:5]:
-            assert ts.segment_clearance(eyes[i], eyes[i + 1]) <= 0.0
+            assert ts.segment_clearance(eyes[i], eyes[i + 1]) < ts.min_clearance_m
     REPORT["tests"]["b787_planned_crane_eyes"] = {
         "source": "regenerated: planner_rule_fix.setup(seed 11) + plan_coverage_views; eyes not stored in planner_rule_fix.json",
         "reference_planner_rule_fix_json": {"head_default_crane_views": 4624, "head_conservative_crane_views": None},
         "results": res, "total_seconds": round(time.time() - t0, 1),
         "pass": True, "gate_result_note": "pass above means the checks ran; see results.*.eyes.pass and results.*.path_in_planner_order.pass for the safety verdict"}
+
+
+def test_check_path_defaults_to_required_clearance_not_zero():
+    """A leg 0.2 m from the cube passes a zero requirement but fails the default 0.3 m one."""
+    ts = TruthSafety(trimesh.creation.box(extents=(2, 2, 2)), path_search_m=3.0)
+    assert ts.min_clearance_m == 0.3
+    eyes = np.array([[-3.0, -1.7, 1.0], [3.0, -1.7, 1.0]])   # head radius 0.5 -> 0.2 m from the x=... face at y=-1
+    assert ts.check_path(eyes, min_clearance_m=0.0)["pass"]
+    r = ts.check_path(eyes)
+    assert not r["pass"] and r["min_required_m"] == 0.3
+    assert TruthSafety(trimesh.creation.box(extents=(2, 2, 2)), path_search_m=3.0, min_clearance_m=0.1).check_path(eyes)["pass"]
+    assert ts.eye_report(eyes)["min_required_m"] == 0.3

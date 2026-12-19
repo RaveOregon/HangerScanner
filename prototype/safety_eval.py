@@ -23,6 +23,7 @@ import trimesh
 from scipy.spatial import cKDTree
 
 DEFAULT_HEAD = {"radius": 0.5, "up": 0.6, "down": 0.3}
+DEFAULT_MIN_CLEARANCE_M = 0.3  # = config crane.min_clearance_m; the default is never 0
 
 
 def _cyl_dist(p, c, radius, up, down):
@@ -33,7 +34,8 @@ def _cyl_dist(p, c, radius, up, down):
 
 
 class TruthSafety:
-    def __init__(self, mesh: trimesh.Trimesh, radius=0.5, up=0.6, down=0.3, sample_m=0.1, search_m=2.0, path_search_m=0.5, check_inside=False):
+    def __init__(self, mesh: trimesh.Trimesh, radius=0.5, up=0.6, down=0.3, sample_m=0.1, search_m=2.0, path_search_m=0.5, check_inside=False, min_clearance_m=DEFAULT_MIN_CLEARANCE_M):
+        self.min_clearance_m = float(min_clearance_m)  # required clearance; check_path and eye_report default to it
         self.radius, self.up, self.down = float(radius), float(up), float(down)
         self.sample_m, self.search_m = float(sample_m), float(search_m)
         # check_inside: also treat an eye inside the mesh solid as 0 clearance (ray parity). Off by default: the official 787 mesh has
@@ -69,7 +71,8 @@ class TruthSafety:
         eyes = np.atleast_2d(np.asarray(eyes, float))
         return self.mesh.contains(eyes) if self._watertight and len(eyes) else np.zeros(len(eyes), bool)
 
-    def eye_report(self, eyes, min_clearance_m=0.3) -> dict:
+    def eye_report(self, eyes, min_clearance_m=None) -> dict:
+        min_clearance_m = self.min_clearance_m if min_clearance_m is None else min_clearance_m
         d = self.head_clearance(eyes)
         lb = np.maximum(d - self.err_m, 0.0)
         worst = int(d.argmin()) if len(d) else None
@@ -119,14 +122,15 @@ class TruthSafety:
         dz = np.maximum(np.maximum((c[:, 2] - self.down) - P[:, 2], P[:, 2] - (c[:, 2] + self.up)), 0.0)
         return np.hypot(dr, dz)
 
-    def check_path(self, eyes, min_clearance_m=0.0) -> dict:
+    def check_path(self, eyes, min_clearance_m=None) -> dict:
         """Segments eye[i] -> eye[i+1] whose swept head volume is within min_clearance_m of the mesh
-        (default 0 = intersects). Segment i is reported by its start index."""
+        (default self.min_clearance_m, the configured requirement, 0.3 m). Segment i is reported by its start index."""
+        min_clearance_m = self.min_clearance_m if min_clearance_m is None else float(min_clearance_m)
         eyes = np.atleast_2d(np.asarray(eyes, float))
         d = np.array([self.segment_clearance(eyes[i], eyes[i + 1]) for i in range(len(eyes) - 1)])
-        bad = np.flatnonzero(d <= min_clearance_m)
+        bad = np.flatnonzero(d < min_clearance_m if min_clearance_m > 0 else d <= 0)
         return {"n_segments": int(len(d)), "min_clearance_m": float(d.min()) if len(d) else None,
                 "min_clearance_lb_m": float(max(d.min() - self.err_m, 0.0)) if len(d) else None,
                 "n_colliding": int(len(bad)), "colliding_segments": [int(i) for i in bad],
-                "colliding_clearance_m": [float(d[i]) for i in bad], "search_cap_m": self.path_search_m,
+                "colliding_clearance_m": [float(d[i]) for i in bad], "min_required_m": min_clearance_m, "search_cap_m": self.path_search_m,
                 "pass": bool(len(bad) == 0)}

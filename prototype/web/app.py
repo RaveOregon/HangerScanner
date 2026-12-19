@@ -33,13 +33,13 @@ VIEWER_DIR = ROOT / "prototype" / "viewer"
 JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 ARTIFACTS = {"ply": "cloud.ply", "score": "score.json", "run_log": "run_log.json",
              "collision_log": "collision_log.json", "playback": "playback.json",
-             "regions": "regions.json", "heatmap": "heatmap.json"}
+             "regions": "regions.json", "heatmap": "heatmap.json", "acceptance": "acceptance.json"}
 # The web path runs the full mission on the upload: no --max-views cap, seed and config fixed by Settings.
 DEFAULT_CMD = ["{python}", str(ROOT / "prototype" / "run_small.py"), "--stl", "{stl}", "--output-dir", "{out}",
                "--seed", "{seed}", "--config", "{config}", "--mode", "continuous"]
 # Safety bypasses: never allowed in a web runner command, whoever configures it.
 FORBIDDEN_FLAGS = ("--no-truth-gate", "--no-routing")
-EXIT_REASONS = {2: "target not found", 10: "unsafe route", 4: "runner error"}  # run_small.py exit codes
+EXIT_REASONS = {2: "target not found", 10: "unsafe route", 4: "runner error", 11: "not qualifying"}  # run_small.py exit codes
 
 
 class Settings:
@@ -316,6 +316,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         out = job_dir(jid) / "out"
         j["links"] = {k: f"/jobs/{jid}/files/{k}" for k, fn in ARTIFACTS.items() if (out / fn).is_file()}
         j["links"]["log"] = f"/jobs/{jid}/files/log"
+        ac = out / ARTIFACTS["acceptance"]  # acceptance gate written by run_small.py (audit + separation)
+        if ac.is_file():
+            try:
+                g = json.loads(ac.read_text(encoding="utf-8-sig"))
+                j["qualifying"], j["not_qualifying_reasons"] = bool(g.get("qualifying")), g.get("reasons", [])
+            except (OSError, ValueError, AttributeError):
+                j["qualifying"] = None
         cl = out / ARTIFACTS["collision_log"]
         if cl.is_file():
             try:

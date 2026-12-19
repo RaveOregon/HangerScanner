@@ -66,10 +66,14 @@ def point_to_mesh_rms_mm(mesh, pts, batch=5000):
     return float(np.sqrt(np.mean(d ** 2)) * 1000)
 
 
-def floor_contact_faces(mesh, floor_z=0.0, tol_m=0.005):
-    """Faces lying on the floor plane z=floor_z (every vertex within tol_m of it): unscannable contact surface."""
-    return (np.abs(np.asarray(mesh.triangles)[:, :, 2] - floor_z) <= tol_m).all(axis=1)
-
+def floor_contact_faces(mesh, floor_z=None, tol_m=0.005, down_nz=-0.5):
+    """Faces that rest on the floor: every vertex within tol_m of the floor plane AND a downward normal (nz < down_nz).
+    floor_z=None uses the mesh's lowest elevation. Vertical or curved faces that merely reach the floor are NOT contact:
+    they stay in both coverage figures."""
+    mesh_tri = np.asarray(mesh.triangles)
+    fz = float(mesh.bounds[0, 2]) if floor_z is None else float(floor_z)
+    flat = (np.abs(mesh_tri[:, :, 2] - fz) <= tol_m).all(axis=1)
+    return flat & (np.asarray(mesh.face_normals)[:, 2] < down_nz)
 
 def sample_surface_faces(mesh, n, rng):
     """Same draw as estimation.sample_surface (identical rng stream) plus the face index of every sample."""
@@ -94,6 +98,12 @@ def floor_split_coverage(d, contact, tol=0.003, reach=0.1):
             "n_samples": int(len(d)), "n_floor_contact_samples": int(contact.sum()),
             "floor_contact_area_frac": float(contact.mean()) if len(d) else None}
 
+
+def score_population(mesh, fid, d, tol=0.003, reach=0.1):
+    """Both coverage figures from ONE sample population (no pre-filtering of samples): `fid` = face index of every
+    sample, `d` = its min distance to the cloud. The floor-contact-excluded figure drops only samples on identified
+    floor-contact faces. integration.py calls this instead of dropping samples near the lowest elevation."""
+    return floor_split_coverage(np.asarray(d), floor_contact_faces(mesh)[np.asarray(fid)], tol, reach)
 
 def score_saved(cloud, object_stl, samples=200_000, seed=0, chunk=1_000_000, mesh_points=20_000):
     import trimesh

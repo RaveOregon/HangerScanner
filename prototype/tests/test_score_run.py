@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -61,3 +62,21 @@ def test_point_to_mesh_rms_known_offset(tmp_path):
     assert r["rms_sample_to_cloud_mm"] is not None and r["rms_sample_to_cloud_mm"] != r["rms_point_to_mesh_mm"]
     main(args)
     assert json.loads(out.read_text())["rms_point_to_mesh_mm"] == r["rms_point_to_mesh_mm"]
+
+
+def test_floor_contact_is_downward_faces_only_and_full_population():
+    """A cube on the floor: only its bottom face is contact; vertical faces touching the floor stay in both figures."""
+    import trimesh
+    from prototype.score_run import floor_contact_faces, sample_surface_faces, score_population
+    m = trimesh.creation.box((1, 1, 1))
+    m.apply_translation([0, 0, 0.5 + 0.2])   # lowest elevation 0.2, not z=0
+    c = floor_contact_faces(m)
+    assert int(c.sum()) == 2 and (np.asarray(m.face_normals)[c][:, 2] < -0.5).all()
+    s, fid = sample_surface_faces(m, 6000, np.random.default_rng(1))
+    d = np.where(s[:, 2] > 0.25, 0.0, np.inf)   # cloud covers everything except the points near the floor
+    r = score_population(m, fid, d)
+    assert r["n_samples"] == 6000                                   # nothing pre-filtered
+    assert r["coverage_3mm_excl_floor_contact"] > r["coverage_3mm"]
+    assert r["n_floor_contact_samples"] == int(c[fid].sum())
+    keep = ~c[fid]
+    assert r["coverage_3mm_excl_floor_contact"] == pytest.approx(float(np.mean(d[keep] <= 0.003)))

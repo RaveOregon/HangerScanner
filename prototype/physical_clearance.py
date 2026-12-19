@@ -172,7 +172,9 @@ def audit_plan(plan: dict, object_mesh: trimesh.Trimesh, ceiling_z: float, floor
     seg = {"crane_head_swept": _Acc(P["crane_head"]["source"], contact_tol_m),
            "ground_chassis_swept": _Acc(P["ground_chassis"]["source"], contact_tol_m),
            "ground_wheels_swept": _Acc(P["ground_wheels"]["source"], contact_tol_m),
-           "ground_head_swept": _Acc("config ground.head_clearance (placeholder)", contact_tol_m)}
+           "ground_head_swept": _Acc("config ground.head_clearance (placeholder)", contact_tol_m),
+           "crane_cable_swept": _Acc(P["crane_cable"]["source"], contact_tol_m),
+           "ground_mast_swept": _Acc(P["ground_mast"]["source"], contact_tol_m)}
     gh = P.get("ground_head", {"radius_m": 0.5, "up_m": 0.6, "down_m": 0.3})
     for sid, poly in (plan.get("polylines") or {}).items():
         poly = np.asarray(poly, float)
@@ -186,10 +188,16 @@ def audit_plan(plan: dict, object_mesh: trimesh.Trimesh, ceiling_z: float, floor
                 if sid.startswith("crane"):
                     h = P["crane_head"]
                     ds["crane_head_swept"] = min(ds.get("crane_head_swept", cap_m), d(cylinder_points(q, h["radius_m"], q[2] - h["down_m"], q[2] + h["up_m"], max(step_m, 0.08))))
+                    c = P["crane_cable"]  # cable column from the head up to the ceiling, swept along the leg
+                    ds["crane_cable_swept"] = min(ds.get("crane_cable_swept", cap_m), d(line_points(q, [q[0], q[1], ceiling_z], max(step_m, 0.08))) - c["radius_m"])
                 else:
                     T = _chassis_T(q[:2], yaw, floor_z, P["ground_chassis"]["sensor_offset_xy_m"])
                     ds["ground_chassis_swept"] = min(ds.get("ground_chassis_swept", cap_m), d(box_points(T, P["ground_chassis"]["lo"], P["ground_chassis"]["hi"], max(step_m, 0.08))))
                     ds["ground_wheels_swept"] = min(ds.get("ground_wheels_swept", cap_m), d(box_points(T, P["ground_wheels"]["lo"], P["ground_wheels"]["hi"], max(step_m, 0.08))))
+                    z0 = floor_z + P["ground_chassis"]["hi"][2]  # mast starts on top of the chassis (as collision_log.py)
+                    if q[2] > z0:
+                        m = P["ground_mast"]
+                        ds["ground_mast_swept"] = min(ds.get("ground_mast_swept", cap_m), d(line_points([q[0], q[1], z0], q, max(step_m, 0.08))) - m["radius_m"])
                     ds["ground_head_swept"] = min(ds.get("ground_head_swept", cap_m), d(cylinder_points(q, gh["radius_m"], q[2] - gh["down_m"], q[2] + gh["up_m"], max(step_m, 0.08))))
             for name, v in ds.items():
                 seg[name].add(v, {"unit": sid, "leg": k, "a": a.tolist(), "b": b.tolist()}, margins)

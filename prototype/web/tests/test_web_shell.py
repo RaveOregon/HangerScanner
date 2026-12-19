@@ -190,3 +190,18 @@ def _evidence_path(name):
     d.mkdir(parents=True, exist_ok=True)
     return d / name
 
+
+
+def test_not_qualifying_job_is_failed_but_downloadable(make_server):
+    base, _ = make_server("notqual")
+    j = wait(base, job_id(upload(base, "wing.stl", stl_bin(2))))
+    assert j["status"] == "failed" and j["error_code"] == "not_qualifying"
+    assert j["qualifying"] is False and "unplanned" in j["not_qualifying_reasons"][0]
+    assert {"ply", "score", "acceptance"} <= set(j["links"])
+    assert req(base, "GET", j["links"]["ply"])[0] == 200
+
+
+def test_diagnostic_run_is_done_but_flagged_not_qualifying(make_server):
+    base, _ = make_server("diag")
+    j = wait(base, job_id(upload(base, "wing.stl", stl_bin(2))))
+    assert j["status"] == "done" and j["qualifying"] is False

@@ -19,6 +19,10 @@ if mode == "sleep":  # spawn a grandchild, record its pid, then hang
     time.sleep(120)
     sys.exit(0)
 out.mkdir(parents=True, exist_ok=True)
+if mode in ("notqual", "diag"):  # run_small.py acceptance gate: exit 11, or exit 0 for --allow-non-qualifying
+    (out / "acceptance.json").write_text(json.dumps({"qualifying": False, "reasons": ["collision audit: 2 unplanned contact(s)"]}))
 (out / "cloud.ply").write_text("ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nend_header\n0 0 0\n1 0 0\n0 1 0\n")
 (out / "score.json").write_text(json.dumps({"stl_bytes": stl.stat().st_size}))
 (out / "run_log.json").write_text("{}")
+if mode == "notqual":
+    sys.exit(11)

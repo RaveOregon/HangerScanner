@@ -7,7 +7,7 @@
 --stl <path>: use this STL as the object (read only by the simulator and scorer, as with --object).
 It works by writing config_used.json into the output dir with paths.object_stl set to the file and an
 `uploaded_stl` object entry (copy of the b787_10 entry), then running integration.main on that config.
-integration.py is not changed. After the mission a truth-side audit (collision_log.py, rule 17) writes\ncollision_log.json next to cloud.ply: one event per contact (time, unit, part, other body, clearance, position) and a\ncollision_summary event is appended to run_log.json. A failure of the audit never fails the run.\nExit codes: 0 ok, 2 target not found, 10 unsafe route, 4 other error.
+integration.py is not changed. After the mission a truth-side audit (collision_log.py, rule 17) writes\ncollision_log.json next to cloud.ply: one event per contact (time, unit, part, other body, clearance, position) and a\ncollision_summary event is appended to run_log.json. ACCEPTANCE GATE: the run is QUALIFYING only if the audit ran, reports no unplanned contact, and the ground and unit\nseparation reports are ok. Otherwise it exits 11 and run_log.json / acceptance.json say NOT QUALIFYING.\n--allow-non-qualifying keeps exit 0 for a diagnostic run; its outputs stay labelled NOT QUALIFYING.\nExit codes: 0 ok, 2 target not found, 10 unsafe route, 4 other error, 11 not qualifying.
 """
 import json
 import sys
@@ -19,6 +19,8 @@ from prototype.integration import DEFAULT_CONFIG, UnsafeRouteError, main  # noqa
 
 EXIT_UNSAFE_ROUTE = 10
 EXIT_ERROR = 4
+EXIT_NOT_QUALIFYING = 11
+ALLOW_FLAG = "--allow-non-qualifying"
 UPLOAD_ID = "uploaded_stl"
 
 
@@ -71,7 +73,7 @@ def prepare(argv):
 def _collision_hooks(argv):
     """Capture the Simulator and the planned path of this run (no edit to integration.py) and, when integration.run
     returns, write collision_log.json into its output dir. Returns an undo function."""
-    seen = {}
+    seen = {"audit": None, "audit_error": None}
     orig_sim, orig_plan, orig_run = integration.Simulator, integration.plan, integration.run
 
     class _Sim(orig_sim):
@@ -88,8 +90,13 @@ def _collision_hooks(argv):
         res = orig_run(*a, **k)
         try:
             _write_collision_log(res, seen, k)
-        except Exception as e:  # the audit must never fail a finished run
-            print(f"collision_log: {type(e).__name__}: {e}", file=sys.stderr)
+        except Exception as e:  # an audit that cannot run is a failed gate, not a pass
+            seen["audit_error"] = f"{type(e).__name__}: {e}"
+            print(f"collision_log: {seen['audit_error']}", file=sys.stderr)
+        try:
+            seen["gate"] = write_gate(res, seen, allow=seen.get("allow", False))
+        except Exception as e:
+            seen["gate"] = {"qualifying": False, "reasons": [f"gate: {type(e).__name__}: {e}"]}
         try:
             _write_regions(res, k)
         except Exception as e:  # truth-side extra; never fails a finished run
@@ -100,7 +107,7 @@ def _collision_hooks(argv):
 
     def undo():
         integration.Simulator, integration.plan, integration.run = orig_sim, orig_plan, orig_run
-    return undo
+    return undo, seen
 
 
 def _write_collision_log(res, seen, kw):
@@ -108,9 +115,10 @@ def _write_collision_log(res, seen, kw):
     sim, path = seen.get("sim"), seen.get("path")
     if sim is None or path is None:  # object not found, or no plan: still leave a log, so every run has one
         collision_log.write_collision_log(out, {"events": [], "summary": {"n_events": 0, "n_unplanned": 0, "note": "no trajectory (object not found or no plan)"}})
+        seen["audit_error"] = "no trajectory to audit" if res.get("found") else None
         return
     cfg = integration.load_config(kw.get("config_path", DEFAULT_CONFIG))
-    r = collision_log.audit_trajectory(
+    r = seen["audit"] = collision_log.audit_trajectory(
         list(path), sim.object_mesh, sim.known_hangar, polylines=getattr(path, "polylines", None),
         speed_mps=cfg["crane"]["speed_mps"]["base"], mission_time_cap_s=kw.get("mission_time_cap_s"),
         hangar_mesh=sim.hangar_mesh)  # real hangar STL (truth side), not only its bounding box
@@ -131,6 +139,37 @@ def _write_collision_log(res, seen, kw):
                     **{k: r["summary"][k] for k in ("n_events", "n_unplanned", "n_planned", "n_object", "n_hangar", "n_unit_unit")}})
         log_f.write_text(json.dumps(log, indent=1), encoding="utf-8")
 
+
+def gate_reasons(res, seen):
+    """Why this run does not qualify (empty list = qualifies). Object not found is exit 2, handled by integration.main."""
+    why = []
+    if seen.get("audit_error"):
+        why.append(f"collision audit failed: {seen['audit_error']}")
+    elif seen.get("audit") is None:
+        why.append("collision audit did not run")
+    else:
+        n = seen["audit"]["summary"].get("n_unplanned", 0)
+        if n:
+            why.append(f"collision audit: {n} unplanned contact(s)")
+    for key in ("ground_separation", "unit_separation"):
+        rep = res.get(key)
+        if rep is not None and not rep.get("ok", False):
+            why.append(f"{key} not ok")
+    return why
+
+
+def write_gate(res, seen, allow=False):
+    """Record the acceptance gate in run_log.json and acceptance.json (the web job status reads the latter)."""
+    out = Path(res["output_dir"])
+    why = [] if not res.get("found") else gate_reasons(res, seen)
+    g = {"qualifying": not why, "label": "QUALIFYING" if not why else "NOT QUALIFYING", "reasons": why, "diagnostic_run": bool(allow and why)}
+    (out / "acceptance.json").write_text(json.dumps(g, indent=1), encoding="utf-8")
+    log_f = out / "run_log.json"
+    if log_f.is_file():
+        log = json.loads(log_f.read_text(encoding="utf-8"))
+        log.append({"event": "acceptance_gate", **g})
+        log_f.write_text(json.dumps(log, indent=1), encoding="utf-8")
+    return g
 
 def _write_regions(res, kw):
     """Truth side: per-region coverage (regions.json) and a sampled heatmap (heatmap.json) next to cloud.ply."""
@@ -153,9 +192,17 @@ def run(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if any(a in ("-h", "--help") for a in argv):
         return _help()
-    undo = _collision_hooks(argv)
+    allow = ALLOW_FLAG in argv
+    argv = [a for a in argv if a != ALLOW_FLAG]
+    undo, seen = _collision_hooks(argv)
+    seen["allow"] = allow
     try:
-        return main(prepare(argv))
+        code = main(prepare(argv))
+        g = seen.get("gate")
+        if code == 0 and g and not g["qualifying"]:
+            print("NOT QUALIFYING: " + "; ".join(g["reasons"]), file=sys.stderr)
+            return 0 if allow else EXIT_NOT_QUALIFYING
+        return code
     except UnsafeRouteError as e:
         print(f"UNSAFE_ROUTE: {e}", file=sys.stderr)
         return EXIT_UNSAFE_ROUTE
@@ -171,6 +218,7 @@ def _help() -> int:
     ap.prog = "run_small.py"
     ap.add_argument("--stl", default=None, metavar="PATH",
                     help="use this STL as the object instead of --object (needs --output-dir; read only by the simulator and scorer)")
+    print("\nrun_small.py: --stl PATH (above); --allow-non-qualifying: exit 0 on audit/separation failure, output stays labelled NOT QUALIFYING")
     ap.print_help()
     return 0
 

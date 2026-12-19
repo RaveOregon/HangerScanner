@@ -36,3 +36,34 @@ def test_write_regions_writes_both_files(tmp_path):
 def test_write_regions_skips_without_cloud(tmp_path):
     run_small._write_regions({"output_dir": str(tmp_path), "object": "x"}, {})
     assert not (tmp_path / "regions.json").exists()
+
+
+def _res(tmp_path, **kw):
+    (tmp_path / "run_log.json").write_text("[]", encoding="utf-8")
+    return {"output_dir": str(tmp_path), "found": True, "ground_separation": {"ok": True}, "unit_separation": {"ok": True}, **kw}
+
+
+def test_gate_qualifies_only_with_clean_audit_and_separation(tmp_path):
+    clean = {"audit": {"summary": {"n_unplanned": 0}}}
+    assert run_small.write_gate(_res(tmp_path), clean)["qualifying"]
+    bad = [({"audit": {"summary": {"n_unplanned": 2}}}, {}), ({"audit": None, "audit_error": "OSError: x"}, {}),
+           ({"audit": None}, {}), (clean, {"ground_separation": {"ok": False}}), (clean, {"unit_separation": {"ok": False}})]
+    for seen, kw in bad:
+        g = run_small.write_gate(_res(tmp_path, **kw), seen)
+        assert not g["qualifying"] and g["label"] == "NOT QUALIFYING" and g["reasons"], (seen, kw)
+    assert json.loads((tmp_path / "acceptance.json").read_text(encoding="utf-8"))["qualifying"] is False
+    log = json.loads((tmp_path / "run_log.json").read_text(encoding="utf-8"))
+    assert log[-1]["event"] == "acceptance_gate" and log[-1]["label"] == "NOT QUALIFYING"
+    assert run_small.write_gate(_res(tmp_path), {"audit": None}, allow=True)["diagnostic_run"] is True
+
+
+def test_run_exit_code_follows_gate(monkeypatch):
+    """integration.main succeeding is not enough: a failed gate exits 11, or 0 with --allow-non-qualifying."""
+    def fake_main(argv):
+        run_small_seen["gate"] = {"qualifying": False, "reasons": ["x"]}
+        return 0
+    run_small_seen = {}
+    monkeypatch.setattr(run_small, "main", fake_main)
+    monkeypatch.setattr(run_small, "_collision_hooks", lambda argv: (lambda: None, run_small_seen))
+    assert run_small.run(["--object", "x"]) == run_small.EXIT_NOT_QUALIFYING == 11
+    assert run_small.run(["--object", "x", "--allow-non-qualifying"]) == 0

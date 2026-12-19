@@ -99,3 +99,16 @@ def test_b787_saved_plan_reaudit():
                         leg_step_m=0.1, parts={"crane_head": {"radius_m": 0.5, "up_m": 0.6, "down_m": 0.3}})
     assert res["parts"]["crane_cable"]["n_collisions"] >= 40     # audit found 54 of 533 under 0 m
     assert res["segments"]["ground_head_swept"]["min_distance_m"] == pytest.approx(0.0959, abs=0.02)
+
+
+def test_segments_check_swept_cable_and_mast():
+    """Travel legs sample the cable column (crane) and the mast (ground), as collision_log.py does."""
+    plan = {"views": [], "polylines": {"ground0": np.array([[-3, -1.4, 1.2], [3, -1.4, 1.2]]),
+                                        "crane0": np.array([[-3, 1.5, 1.0], [3, 1.5, 1.0]])}}
+    r = PC.audit_plan(plan, _cube(), 8.0)["segments"]
+    mast_r, cable_r = PC.DEFAULT_PARTS["ground_mast"]["radius_m"], PC.DEFAULT_PARTS["crane_cable"]["radius_m"]
+    assert r["ground_mast_swept"]["min_distance_m"] == pytest.approx(0.4 - mast_r, abs=0.06)
+    assert r["crane_cable_swept"]["min_distance_m"] == pytest.approx(0.5 - cable_r, abs=0.06)
+    # a cable leg that passes through the cube is a collision
+    hit = PC.audit_plan({"views": [], "polylines": {"crane0": np.array([[-3, 0.0, 1.0], [3, 0.0, 1.0]])}}, _cube(), 8.0)["segments"]
+    assert hit["crane_cable_swept"]["n_collisions"] > 0
