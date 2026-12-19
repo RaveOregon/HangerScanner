@@ -3,7 +3,7 @@
     "note": "every pair of units (crane-crane, ground-ground, crane-ground) keeps its keep-out cylinders gap_m apart and its reference points min_center_m apart at all times (unit_schedule). Cylinders: crane head radius from eye-down to the roof; ground max(head radius, chassis half-diagonal) from the floor to eye+head up. staging: each unit starts and ends at its own point staging_extra_m outside the sensed bbox, so a waiting unit is not parked in the work zone. The scheduler only adds waits."},
   "coverage_planner": {
     "standoffs_m": [1.0, 1.25, 1.5], "ground_head_rule": true, "ground_head_margin_m": 0.15, "overhang_probe_m": 2.5, "overhang_band_m": 0.3, "occlusion_aware_normals": true,
-    "ground_body_rule": true, "crane_cable_rule": true, "alt_angles_deg": [25, 45],
+    "ground_body_rule": true, "crane_cable_rule": true, "alt_angles_deg": [25, 45], "gain_per_second": {"enabled": true, "rate_stop_frac": {"crane": 0.1, "ground": 0.1}, "note": "cbc4081 gain-per-second pick + rate stop at 10% of each unit's best first-pick rate (docs/design/crane_sweep_lines.md)"},
     "envelope": {"ground_chassis": {"lo": [-0.404, -0.29, 0.034], "hi": [0.395, 0.29, 0.30]}, "ground_wheels": {"lo": [-0.404, -0.29, 0.0], "hi": [0.395, 0.29, 0.10]}, "ground_mast": {"radius_m": 0.05}, "crane_cable": {"radius_m": 0.05}, "source": "copy of physical_clearance.DEFAULT_PARTS (planner may not import it; test_coverage_planner checks they match)"},
     "envelope_note": "ground_body_rule: the chassis+wheels box (yawed along the view) and the mast from the floor to the eye, inflated by ground.head_clearance.min_clearance_m + ground_head_margin_m, must hold no sensed cell; the chassis must fit inside the walls. crane_cable_rule: no sensed cell above a crane eye within cable radius + crane.min_clearance_m + ground_head_margin_m. alt_angles_deg: a normal view whose every stand-off fails is retried tilted by these angles (4 bearings each).",
     "note": "same planner-side safety block as small.json (see its note)"
@@ -150,7 +150,7 @@
   "note": "each unit's route gets one extrapolated capture point before the first and after the last view so end views have a two-sided velocity; the report counts views missed"
  },
  "routing": {
-  "enabled": true,
+  "enabled": true, "unseen_space_legs": true,
   "placeholder": true,
   "margin_m": 0.3,
   "unknown_top_margins_m": [
