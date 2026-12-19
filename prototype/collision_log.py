@@ -32,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
+from scipy import ndimage
 from scipy.spatial import cKDTree
 
 from prototype import physical_clearance as PC
@@ -201,7 +202,9 @@ class HangarNear:
         i1 = np.floor((self.thi - self.o) / self.vs).astype(int)
         for a, b in zip(i0, i1):
             self.grid[a[0]:b[0] + 1, a[1]:b[1] + 1, a[2]:b[2] + 1] = True
-        self.side = {}  # unflagged voxel -> inside the solid?
+        self.label = ndimage.label(~self.grid)[0]  # blocks of face-connected unflagged voxels
+        self.side = {}  # block label -> inside the solid?
+        self._tri, self._cache, self._block = tri, {}, {}  # triangle corners, voxel / 8-voxel block -> candidate triangle ids
 
     def _vox(self, pts):
         v = np.floor((pts - self.o) / self.vs).astype(int)
@@ -213,23 +216,57 @@ class HangarNear:
         v, out = self._vox(pts)
         return self.grid[v[:, 0], v[:, 1], v[:, 2]] & ~out
 
+    def _cand(self, key):
+        """Triangles whose grown box touches voxel `key` (cached; two levels, an 8-voxel block first, so a miss does
+        not scan every triangle). Any point of the voxel nearer than `margin` to a triangle lies in that triangle's
+        grown box, so the nearest triangle is in this set."""
+        c = self._cache.get(key)
+        if c is None:
+            bk = tuple(k // 8 for k in key)
+            blk = self._block.get(bk)
+            if blk is None:
+                lo = self.o + np.array(bk) * (8 * self.vs)
+                ids = np.flatnonzero(((self.tlo <= lo + 8 * self.vs) & (self.thi >= lo)).all(1))
+                blk = self._block[bk] = (ids, self.tlo[ids], self.thi[ids])
+            ids, tlo, thi = blk
+            lo = self.o + np.array(key) * self.vs
+            c = self._cache[key] = ids[((tlo <= lo + self.vs) & (thi >= lo)).all(1)]
+        return c
+
     def exact(self, pts):
-        """Exact distances for flagged points (valid wherever the true distance is below margin)."""
-        sel = np.flatnonzero(((self.tlo <= pts.max(0)) & (self.thi >= pts.min(0))).all(1))
-        if not len(sel):
-            return np.full(len(pts), np.inf)
-        sub = trimesh.Trimesh(self.mesh.vertices, self.mesh.faces[sel], process=False)
-        return PC.closest_point(sub, pts)[1]
+        """Exact distances for flagged points (valid wherever the true distance is below margin). One batched
+        point-to-triangle pass over the cached per-voxel candidate triangles (no per-call rtree/KD build)."""
+        v, _ = self._vox(pts)
+        uv, inv = np.unique(v, axis=0, return_inverse=True)
+        ucand = [self._cand(tuple(r)) for r in uv]
+        cands = [ucand[i] for i in np.ravel(inv)]
+        n = np.array([len(c) for c in cands])
+        out = np.full(len(pts), np.inf)
+        if not n.any():
+            return out
+        idx = np.repeat(np.arange(len(pts)), n)
+        q = pts[idx]
+        d = np.linalg.norm(q - trimesh.triangles.closest_point(self._tri[np.concatenate(cands)], q), axis=1)
+        starts = np.r_[0, np.cumsum(n)[:-1]]
+        ok = n > 0
+        out[ok] = np.minimum.reduceat(d, starts[ok])
+        return out
 
     def unflagged_inside(self, pts):
-        """True if any unflagged point lies inside the solid (decided once per voxel by one contains() call)."""
+        """True if any unflagged point lies inside the solid. Two unflagged voxels that share a face have no surface
+        between them, so a connected block of unflagged voxels is all inside or all outside: one contains() call per
+        block (cached), not per voxel."""
         v, out = self._vox(pts)
-        keys = {tuple(r) for r in v[~out]}
-        new = [k for k in keys if k not in self.side]
+        v = v[~out]
+        if not len(v):
+            return False
+        lab = self.label[v[:, 0], v[:, 1], v[:, 2]]
+        ids, first = np.unique(lab, return_index=True)
+        new = [(i, f) for i, f in zip(ids, first) if i > 0 and i not in self.side]
         if new:
-            c = self.o + (np.array(new) + 0.5) * self.vs
-            self.side.update(zip(new, (bool(x) for x in self.mesh.contains(c))))
-        return any(self.side[k] for k in keys)
+            c = self.o + (v[[f for _, f in new]] + 0.5) * self.vs
+            self.side.update(zip((i for i, _ in new), (bool(x) for x in self.mesh.contains(c))))
+        return any(self.side.get(i, False) for i in ids)
 
 
 def _hangar_mesh_check(hn, get_md, mesh, watertight, pts, cap):
@@ -271,7 +308,11 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
     if mission_time_cap_s:
         path = [q for q in path if q.t <= mission_time_cap_s]
     trs = build_trajectories(path, polylines, speed_mps, ds_m)
-    md = mesh_dist or PC.MeshDistance(object_mesh)
+    _omd = []  # exact full-mesh distance (slow to build on the 787): only the penetration fallback needs it
+    def get_md():
+        if not _omd:
+            _omd.append(mesh_dist or PC.MeshDistance(object_mesh))
+        return _omd[0]
     wt = bool(object_mesh.is_watertight)
     ev = _Events()
     # a non-watertight object has no inside test: flag "nearest surface closer than the threshold" instead
@@ -285,6 +326,8 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
 
     hwt = bool(hangar_mesh.is_watertight) if hangar_mesh is not None else True
     hthr = contact_tol_m if hwt else max(contact_tol_m, nonwatertight_clearance_m)
+    rmax = max(float(p.get("radius_m", 0.0)) for p in P.values())
+    on = HangarNear(object_mesh, obj_thr + rmax + 0.05)  # object broad phase, same exact prefilter as the hangar mesh
     hn = None if hangar_mesh is None else HangarNear(hangar_mesh, hthr + max(float(p.get("radius_m", 0.0)) for p in P.values()) + 0.05)
 
     # ---- each unit against the object and the hangar, along its own samples
@@ -292,7 +335,7 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
         for idx, t in enumerate(tr.t):
             parts_t, pos = unit_parts(tr, t, P, ceiling_z, floor_z, step_m)
             for name, (pts, rad) in parts_t.items():
-                c, pt = _mesh_check(md, object_mesh, wt, pts, cap_m)
+                c, pt = _hangar_mesh_check(on, get_md, object_mesh, wt, pts, cap_m)
                 c -= rad if c > 0 else 0.0
                 if c < obj_thr:
                     ev.add((uid, name, "object", None), idx, float(t), float(c), pos.tolist(),

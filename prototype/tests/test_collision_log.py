@@ -200,3 +200,44 @@ def test_hangar_near_prefilter_matches_full_mesh_check():
                 assert c1 == c0 and np.array_equal(p1, p0)
             else:
                 assert c1 >= 0.2
+
+
+def _open_box():
+    m = _box((2, 2, 2), (0, 0, 1))
+    keep = m.triangles_center[:, 2] < 1.9  # drop the two top triangles: not watertight, like the 787
+    return trimesh.Trimesh(m.vertices, m.faces[keep], process=False)
+
+
+def test_near_prefilter_nonwatertight_matches_full_mesh_check():
+    from prototype import physical_clearance as PC
+    mesh = _open_box()
+    assert not mesh.is_watertight
+    md = PC.MeshDistance(mesh)
+    hn = CL.HangarNear(mesh, 0.3)
+    rng = np.random.default_rng(5)
+    n_contact = 0
+    for scale in (0.1, 0.5, 2.0):
+        for _ in range(40):
+            pts = rng.normal(0, scale, (50, 3)) + [0, 0, 1] + rng.normal(0, 1.2, 3)
+            c0, p0 = CL._mesh_check(md, mesh, False, pts, 2.0)
+            c1, p1 = CL._hangar_mesh_check(hn, lambda: md, mesh, False, pts, 2.0)
+            if c0 < 0.3:
+                n_contact += 1
+                assert c1 == c0 and np.array_equal(p1, p0)
+            else:
+                assert c1 >= 0.3
+    assert n_contact > 10
+
+
+def test_audit_object_events_equal_full_mesh_reference(monkeypatch):
+    """Object broad phase vs the old per-sample full-mesh check: the same events (a contact is never dropped)."""
+    path = [_pt(0.0, (5, 0.3, 1.2), "crane"), _pt(6.0, (0.5, 0.3, 1.2), "crane"),
+            _pt(0.0, (-6, -5, 1.0), "ground"), _pt(9.0, (-1.4, -0.2, 1.0), "ground")]
+    for obj in (_box((2, 2, 2), (0, 0, 1)), _open_box()):
+        kw = dict(speed_mps=1.0, ds_m=0.1, step_m=0.1)
+        new = CL.audit_trajectory(path, obj, HANGAR, **kw)
+        with monkeypatch.context() as mp:
+            mp.setattr(CL, "_hangar_mesh_check", lambda hn, get_md, mesh, wt, pts, cap: CL._mesh_check(get_md(), mesh, wt, pts, cap))
+            ref = CL.audit_trajectory(path, obj, HANGAR, **kw)
+        assert any(e["other"] == "object" for e in new["events"])
+        assert json.dumps(new["events"], default=str) == json.dumps(ref["events"], default=str)
