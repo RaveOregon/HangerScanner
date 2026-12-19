@@ -33,6 +33,13 @@
     "limit": 20,
     "note": "Whether the tracker's active 6DoF target (T-Mac) counts is an open organizer question. Counts below show it as 0 or 1."
   },
+  "passive_targets": {
+    "note": "Passive fixtures, not sensors. count_toward_20 is 0. Used by layout H (medium) and by Small TLS world anchoring. Row names match docs/submission/bom_h_draft.md section 3.",
+    "items": [
+      {"id": "survey_nests_spheres", "kind": "tls_tracker_target", "bom_row": "Surveyed targets: 1.5 in magnetic nests and spheres", "quantity_low": 12, "quantity_high": 24, "count_toward_20": 0, "price_usd": {"each_low": 150, "each_high": 200, "status": "estimate [E], BOM section 3"}},
+      {"id": "fiducial_tags", "kind": "apriltag_style_plate", "bom_row": "Printed fiducial tags and mounts", "quantity": 40, "count_toward_20": 0, "price_usd": {"each_low": 5, "each_high": 15, "status": "estimate [E], BOM section 3"}}
+    ]
+  },
   "small": {
     "layout": "Small, 7 sensors, 4 AMRs plus 1 crane head",
     "count_total": 7,

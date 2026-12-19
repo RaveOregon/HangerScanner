@@ -13,7 +13,7 @@
           "ground_fine": 4
         }
       },
-      "layout_total_sensors_field": 8,
+      "layout_total_sensors_field": 7,
       "draft_models": [
         {
           "id": "small_tls",
@@ -36,7 +36,7 @@
       ],
       "draft_count": 7,
       "draft_count_with_active_target": 7,
-      "json_vs_draft_agree": false
+      "json_vs_draft_agree": true
     },
     "medium_h": {
       "config_layout": {
@@ -174,9 +174,27 @@
       "group": "Tracker",
       "qty": 40,
       "name": "Printed fiducial tags and mounts",
-      "config_mentions_it": false
+      "config_mentions_it": true
     }
   ],
+  "passive_targets": {
+    "medium_h": {
+      "items": [
+        "survey_nests_spheres",
+        "fiducial_tags"
+      ],
+      "counted": 0,
+      "bom_row_missing": []
+    },
+    "draft": {
+      "items": [
+        "survey_nests_spheres",
+        "fiducial_tags"
+      ],
+      "counted": 0,
+      "bom_row_missing": []
+    }
+  },
   "ground_carriers": {
     "bom_qty": 5,
     "medium_h_ground_bots": 5

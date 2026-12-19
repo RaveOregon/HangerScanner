@@ -23,10 +23,10 @@
     "ground_fine": 4,
     "ground_bots": 4,
     "crane_tracker_candidate": 1,
-    "total_sensors": 8,
-    "total_if_active_target_counts": 9,
+    "total_sensors": 7,
+    "total_if_active_target_counts": 8,
     "ground_min_pose_height_m": 0.4,
-    "note": "Follows prototype/README.md. docs/design/time_model uses a different S (2 search, 3 crane, 2 ground bots) so its absolute minutes are not comparable. Re-run its formula with these counts in T3."
+    "note": "total_sensors 7 = tls_search 1 + crane_fine 2 + ground_fine 4; ground_bots are carriers, crane_tracker_candidate is the optional 6DoF target (7+1=8). Follows prototype/README.md. docs/design/time_model uses a different S (2 search, 3 crane, 2 ground bots) so its absolute minutes are not comparable. Re-run its formula with these counts in T3."
   },
 
   "objects": [

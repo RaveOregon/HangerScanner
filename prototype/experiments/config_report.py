@@ -69,6 +69,14 @@ def parse_bom(text: str) -> dict:
     return {"sensors": sensors, "others": others}
 
 
+def passive_check(items: list, bom_others: list) -> dict:
+    """Passive targets must count 0 toward the limit and name an existing BOM row."""
+    names = {r["name"] for r in bom_others}
+    return {"items": [i["id"] for i in items],
+            "counted": sum(i.get("count_toward_20", 1) for i in items),
+            "bom_row_missing": [i["bom_row"] for i in items if i["bom_row"] not in names]}
+
+
 def build_report(root: Path = ROOT) -> dict:
     load = lambda p: json.loads((root / p).read_text(encoding="utf-8-sig"))
     small, med = load("prototype/config/small.json"), load("prototype/config/medium_h.json")
@@ -97,12 +105,15 @@ def build_report(root: Path = ROOT) -> dict:
     cfg_text = json.dumps([small, med, draft]).lower()
     marker_rows = [{**r, "config_mentions_it": "fiducial" in cfg_text if "fiducial" in r["name"].lower() else None}
                    for r in markers]
+    passive = {"medium_h": passive_check(med.get("passive_targets", {}).get("items", []), bom["others"]),
+               "draft": passive_check(draft.get("passive_targets", {}).get("items", []), bom["others"])}
     sim_cam = med["sensor_modes"]["motioncam_like"]["base_model"]
     report = {
         "limit": LIMIT, "counts": counts,
         "bom_layout_h": {"sensor_rows": bom["sensors"], "sensor_qty_total": bom_total,
                          "under_limit": bom_total <= LIMIT, "compare_to_sensor_config_draft_medium": cmp_},
         "marker_rows_not_in_sensor_table": marker_rows,
+        "passive_targets": passive,
         "ground_carriers": {"bom_qty": next((r["qty"] for r in bom["others"] if "ranger" in r["name"].lower()), None),
                             "medium_h_ground_bots": med["ground"]["bots"]},
         "camera_model_mismatch": {
@@ -110,7 +121,9 @@ def build_report(root: Path = ROOT) -> dict:
             "bom_crane": "MotionCam-3D Color S+", "bom_ground": "MotionCam-3D Color M",
             "note": "Sim uses M+ class; BOM names S+ (crane) and M (ground). Owner has not chosen. Reported only, nothing changed."},
     }
-    report["flags"] = [f"{n}: sensor count {v['config_layout']['total']} over {LIMIT}"
+    report["flags"] = [f"{k}: passive targets {v}" for k, v in passive.items()
+                       if not v["items"] or v["counted"] or v["bom_row_missing"]]
+    report["flags"] += [f"{n}: sensor count {v['config_layout']['total']} over {LIMIT}"
                        for n, v in counts.items() if v["config_layout"]["over_limit"]]
     return report
 

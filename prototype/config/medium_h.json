@@ -38,6 +38,13 @@
   "derive": "sub_seed = sha256(f'{master}:{seed}:{test_id}:{cell_id}') mod 2**32; one numpy Generator per (test, cell, seed). Never share a generator across cells.",
   "active": "medium_set"
  },
+ "passive_targets": {
+  "note": "Passive fixtures, not sensors. count_toward_20 is 0 for every row (FAQ F10: fiducials and survey targets are not sensors, but must be shown and priced). Row names match docs/submission/bom_h_draft.md section 3.",
+  "items": [
+   {"id": "survey_nests_spheres", "kind": "tls_tracker_target", "bom_row": "Surveyed targets: 1.5 in magnetic nests and spheres", "quantity_low": 12, "quantity_high": 24, "count_toward_20": 0, "used_by": "TLS and laser tracker registration, world frame", "position_status": "not defined in config or run_log"},
+   {"id": "fiducial_tags", "kind": "apriltag_style_plate", "bom_row": "Printed fiducial tags and mounts", "quantity": 40, "count_toward_20": 0, "used_by": "camera / pose registration aids", "position_status": "not defined in config or run_log"}
+  ]
+ },
  "layout": {
   "tls_search": 1,
   "safety_lidar": 1,
