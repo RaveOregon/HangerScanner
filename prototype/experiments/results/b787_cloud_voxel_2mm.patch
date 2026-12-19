@@ -1,0 +1,13 @@
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 7afc73e..487afac 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -1739,7 +1739,7 @@ def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=
+ # ----------------------------------------------------------------- driver
+ def run(object_id="b787_10", mode="continuous", seed=11, sensor_mode="motioncam", max_views=None,
+         output_dir=None, pose_scenario=None, max_rays=20000, tls_rays=150000,
+-        score_samples=200000, voxel=0.001, snap=True, config_path=DEFAULT_CONFIG, planner="coverage", time_budget_s=None,
++        score_samples=200000, voxel=0.002, snap=True, config_path=DEFAULT_CONFIG, planner="coverage", time_budget_s=None,
+         mission_time_cap_s=None, balance=True, rule=None, second_search=None,
+         search_ray_budget=None, routing=None, truth_gate=True) -> dict:
+     """time_budget_s: wall-clock cap on the capture loop. mission_time_cap_s: only path points with
