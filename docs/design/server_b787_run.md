@@ -1,0 +1,76 @@
+# Server b787 runs (2026-12-19)
+
+Server: GCP project haangerscannerdemo, VM hangar-small (e2-standard-2, 7.76 GiB visible to the container), http://34.122.83.14/. Every image was built by `deploy/gcp/02-build.ps1` from a clean `git worktree` of HEAD with `data/official/Hangar_model.stl` copied in, then `gcloud compute instances reset`. Nothing was deleted. Peak RAM is `docker stats` sampled every ~3 min (raw samples in `docs/design/server_b787_*mem_samples.txt`) plus `score.json peak_working_set_mb`.
+
+## Config and web-path changes (mine)
+
+| Commit | Change |
+|---|---|
+| e3f9941 | `prototype/web/app.py` default config `small.json` -> `medium_h.json` (+ test_web_stl.py). 5 web test files pass one at a time. |
+| d58bf54 | web command adds `--mode stop_and_go` (medium_h P2 tracker rejects continuous). Superseded. |
+| 3061430 | patch `prototype/experiments/results/h_p5_continuous_config.patch` (P5 scenario + crane_head P5). |
+| 58e6c7e | patch applied to medium_h.json; web command `--mode continuous`. |
+| 719028e | `cloud_crop.register: true` (medium_h_register_on.patch). |
+| f2671bf | `routing.unseen_space_legs: true`, `coverage_planner.gain_per_second` on with `rate_stop_frac` 0.1. |
+| 1b97515 | rate stop off again: with frac 0.1 the 2 m cube gave exit 3 (truth_violation, ground3 eye 0.321 m at 3.9 s). Gain-only and gain-off both exit 0 with identical c3/c100 on the cube. |
+
+Continuous-mode error before the fix: `ValueError: P2 tracker pose needs a stop per capture: continuous mode is rejected for a P2 carrier`, raised in `integration.py` `_run` when `mode == "continuous"` and a carrier's pose scenario is `P2_tracker_stop_and_go` (medium_h `pose_assignment.crane_head`). medium_h had no `P5_tracker_continuous` block, so a CLI flag alone could not fix it; the config needed the new scenario.
+
+Cube smoke on the live link: 386 s before the speed fixes; 51 s at d58bf54; 140 s at f3f272e (continuous, register on, rc 0); 96 s at 2d90657 (rc 11, 2 unplanned crane_cable vs hangar:mesh at roof z 30.47 m, the known cable-roof false positive, fixed later in 2d55340).
+
+## Run 1: job d4396479 (image d58bf54). PRE-REVIEW, TRUTH ORACLE ON, NOT QUALIFYING, STOP-AND-GO
+
+Stop-and-go with the P2 tracker is not H's design. Its mission time is not H's time.
+
+| Item | Value |
+|---|---|
+| Wall | 10,775 s, cancelled by hand in the collision audit (not the 4 h limit, but on track to hit it) |
+| Mission + score | done after ~18 min |
+| Peak RAM | 3.13 GiB container; score peak_working_set_mb 2941.7 |
+| c3 / c100 | 41.8 % / 54.5 % (floor-excluded same) |
+| RMS | sample-to-cloud 17.96 mm, point-to-mesh 0.58 mm |
+| Simulated path time | 64,862 s (18.0 h) + 300 s serial |
+| Views | in 3474; rejected head clearance 271, unroutable 249, truth collision 44 (truth oracle); routed and captured 2910 |
+| Points / captures | 162.8 M / 10,003 |
+| Collision log | not produced (audit cancelled) |
+
+## Run 2: job 72303288 (image f3f272e = 847cd1d code, P5 continuous, register on). NOT QUALIFYING
+
+| Item | Value |
+|---|---|
+| Wall | 4,640 s, cancelled in the collision audit after ~31 min (pre-cb85da7 audit code) |
+| Mission + score | done after 46 min |
+| Exit path | mission failed (would exit 3), stopped at t = 98.7 s |
+| failure_reasons | search_move_unsafe (480/480 second-search sweep poses bad), truth_violation, simulator_collision_stop |
+| truth_violation | crane0 first at 809 s; 44 legs colliding, 61 eyes too close |
+| Views | planned 3864, captured 195, not attempted 3669 |
+| c3 / c100 | 0.86 % / 1.18 % |
+| Planned path time | 11,052 s + second-search sweep 1,100 s + 300 s serial |
+| Peak RAM | 1.12 GiB container; peak_working_set_mb 2166.9 |
+| Separation | ok (min crane-ground gap 1.92 m, ground-ground 0.33 m) |
+
+## Run 3: job 4ad69f24 (image 2d90657 = 4ae4c76 + docs). DIAGNOSTIC, NOT QUALIFYING
+
+Config at that image: P5 continuous, register on. unseen_space_legs and gain/s were NOT in this image (committed after).
+
+| Item | Value |
+|---|---|
+| Wall | 7,998 s, cancelled 18:56 EST in the collision audit (audit ran ~90 min with cb85da7 code, did not finish) |
+| Mission + score | done after ~45 min |
+| failure_reasons | search_move_unsafe (16/480 sweep poses bad, down from 480), truth_violation, simulator_collision_stop at t = 98.7 s |
+| truth_violation | crane0 only. First at 2,691.8 s (leg 5221). 55 legs below min clearance, 66 eyes too close. Closest true clearance 0.052 m (leg 5221 / eye at 2,692.6 s). First 20 logged events: 11 leg, 9 eye, all crane0, 2,691.8 s onward. |
+| Position | not in run_log (events carry no xyz; playback/collision_log are written after the audit, which was cancelled). The planner chat located the cause from the map: hangar roof beams at z 21.49 m near x -13 and -11; the sweep lines and crane cable crossed them. |
+| Views | planned 3483, captured 122 |
+| c3 / c100 | 0.10 % / 0.19 % |
+| Planned path time | 11,675 s + sweep 1,100 s + 300 s serial |
+| Peak RAM | 1.10 GiB container; peak_working_set_mb 2167.4 |
+
+Fix: d530ca3 (crane reach region from the hangar map: cable never through the 21.5 m beams; eyes, legs, sweep, staging).
+
+## Finding: the collision audit is the long pole
+
+In all three 787 jobs mission + scoring took 18-46 min, then the truth-side collision audit ran 31-160 min without finishing. A 787 judge upload risks the 4 h web limit (SMALL_WEB_TIMEOUT_S 14400) on the audit alone.
+
+## Run 4: QUALIFYING candidate
+
+See below (filled when the run ends).
