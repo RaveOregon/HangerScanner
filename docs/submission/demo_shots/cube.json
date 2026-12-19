@@ -1,0 +1,87 @@
+{
+ "run": "prototype/outputs/hangar_wiring/cube",
+ "shots": [
+  {
+   "file": "docs/submission/demo_shots/cube_t3.0.png",
+   "name": "t3.0",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 0.0 / 12.2 s\nground0 (ground) -1.49, -0.22, 0.94\nground1 (ground) -1.22, 1.34, 1.00\nground2 (ground) 1.08, 1.21, 0.40\nground3 (ground) 1.27, -1.30, 1.00\nground0 (ground) -1.49, -0.22, 0.94\nground1 (ground) -1.22, 1.34, 1.00\nground2 (ground) 1.08, 1.21, 0.40\nground3 (ground) 1.27, -1.30, 1.00\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, n",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_t6.0.png",
+   "name": "t6.0",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_t10.0.png",
+   "name": "t10.0",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 10.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.93\nground2 (ground) 1.08, -1.21, 0.40\nground3 (ground) 1.32, 1.05, 0.40\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.93\nground2 (ground) 1.08, -1.21, 0.40\nground3 (ground) 1.32, 1.05, 0.40\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "10"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_off_models.png",
+   "name": "off_models",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_off_paths.png",
+   "name": "off_paths",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_off_fov.png",
+   "name": "off_fov",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_off_fiducials.png",
+   "name": "off_fiducials",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_off_heatmap.png",
+   "name": "off_heatmap",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  },
+  {
+   "file": "docs/submission/demo_shots/cube_off_collisions.png",
+   "name": "off_collisions",
+   "stats": "tls0 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls1 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\ntls2 is 51 m from the origin, outside the default view (poses stay within 2.1 m): press Frame all\nt = 6.0 / 12.2 s\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\nground0 (ground) -1.26, -1.38, 0.40\nground1 (ground) -0.23, 1.49, 0.58\nground2 (ground) 1.39, -0.79, 0.40\nground3 (ground) 1.49, -0.24, 0.96  CAPTURING (FOV on)\n\nMODEL GAPS / NOT SHOWN:\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker: not used in this run\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel ",
+   "msg": "",
+   "col": "9 / 4",
+   "hm": "200000 of 200000 samples; 3 mm 3.9 %, 100 mm 62.1 %",
+   "t": "6"
+  }
+ ],
+ "dataset": "{\"heatmap\":\"200000\",\"regions\":\"6\",\"r16\":\"ready\"}"
+}
