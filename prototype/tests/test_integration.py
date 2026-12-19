@@ -993,3 +993,19 @@ def test_ray_changes_flags_a_thin_plate_on_the_floor_that_the_distance_rule_miss
     from scipy.spatial import cKDTree
     assert not (cKDTree(ref).query(live)[0] > 0.25).any()              # the old rule sees nothing
     assert ch[on_plate].mean() > 0.9 and not ch[~on_plate].any()
+
+
+def test_crop_box_follows_the_tls_bbox_not_added_second_search_points():
+    """57ff9e0: second-search points (here a hangar block the survey missed) must not widen the crop box."""
+    from prototype import planner as P
+    hangar = {"bounds_min": np.array([-40.0, -40, -0.5]), "bounds_max": np.array([40.0, 40, 30.0])}
+    tls = np.array([[0.0, 0, 1.0], [1, 1, 2]])
+    block = np.array([[36.0, 30.0, 2.0]])
+    found = P.SearchResult(np.vstack([tls, block]), tls.min(0), tls.max(0))
+    lo, hi = I.crop_box(found, hangar)
+    assert hi[0] == pytest.approx(1.5) and hi[1] == pytest.approx(1.5) and lo[0] == pytest.approx(-0.5)
+
+
+def test_cloud_export_voxel_default_is_2mm():
+    import inspect
+    assert inspect.signature(I.run).parameters["voxel"].default == 0.002     # 491921a

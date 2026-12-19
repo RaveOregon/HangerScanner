@@ -1590,8 +1590,9 @@ def crop_box(found, hangar, wall_margin=0.15, m=0.5):
     """Estimated crop box. xy and floor follow the (merged) search bbox +/- m. The top of an object is unknown
     (TLS stands at ~1.5 m), so z is bounded only by the known hangar ceiling; the hangar shell guard is the
     inset of all faces by `wall_margin`. Estimated data and known bounds only."""
-    lo = np.minimum(found.bbox_min, found.points.min(0)) - m
-    hi = np.maximum(found.bbox_max, found.points.max(0)) + m
+    # xy/floor follow the TLS search bbox only: second-search points can include hangar structure the empty-hangar survey missed
+    lo = found.bbox_min - m
+    hi = found.bbox_max + m
     hlo, hhi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
     lo = np.maximum(lo, hlo + wall_margin)
     hi = np.minimum(np.array([hi[0], hi[1], hhi[2]]), hhi - wall_margin)
@@ -1739,7 +1740,7 @@ def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=
 # ----------------------------------------------------------------- driver
 def run(object_id="b787_10", mode="continuous", seed=11, sensor_mode="motioncam", max_views=None,
         output_dir=None, pose_scenario=None, max_rays=20000, tls_rays=150000,
-        score_samples=200000, voxel=0.001, snap=True, config_path=DEFAULT_CONFIG, planner="coverage", time_budget_s=None,
+        score_samples=200000, voxel=0.002, snap=True, config_path=DEFAULT_CONFIG, planner="coverage", time_budget_s=None,
         mission_time_cap_s=None, balance=True, rule=None, second_search=None,
         search_ray_budget=None, routing=None, truth_gate=True) -> dict:
     """time_budget_s: wall-clock cap on the capture loop. mission_time_cap_s: only path points with
