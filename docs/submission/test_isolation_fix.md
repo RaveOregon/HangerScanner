@@ -26,6 +26,7 @@ Also committed: `requirements.txt` gains `websockets`, and a `.gitignore` line.
 - `git status` after the runs: no files under `prototype/experiments/results/` changed.
 
 ## Commit
-Local only, branch master, not pushed. SHA: COMMIT_SHA
+Local only, branch master, not pushed. SHA: 1aa760b (this doc was committed in it; sha recorded after)
 
 Not checked: the b787 test in test_safety_eval.py was not run, so its new output path is untested.
+
