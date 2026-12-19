@@ -264,3 +264,8 @@ def test_zz_write_evidence():
     }
     out.write_text(json.dumps(doc, indent=2))
     assert out.stat().st_size > 500
+
+
+def test_exit_reasons_label_3():
+    from prototype.web.app import EXIT_REASONS
+    assert EXIT_REASONS[3] == "mission failed"

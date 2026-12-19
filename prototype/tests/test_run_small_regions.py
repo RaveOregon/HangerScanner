@@ -67,3 +67,12 @@ def test_run_exit_code_follows_gate(monkeypatch):
     monkeypatch.setattr(run_small, "_collision_hooks", lambda argv: (lambda: None, run_small_seen))
     assert run_small.run(["--object", "x"]) == run_small.EXIT_NOT_QUALIFYING == 11
     assert run_small.run(["--object", "x", "--allow-non-qualifying"]) == 0
+
+
+def test_exit_3_mission_failed_passes_through(monkeypatch):
+    """integration.main returning 3 stays 3, even with --allow-non-qualifying."""
+    monkeypatch.setattr(run_small, "main", lambda argv: 3)
+    monkeypatch.setattr(run_small, "_collision_hooks", lambda argv: (lambda: None, {}))
+    assert run_small.EXIT_MISSION_FAILED == 3
+    assert run_small.run(["--object", "x"]) == 3
+    assert run_small.run(["--object", "x", "--allow-non-qualifying"]) == 3

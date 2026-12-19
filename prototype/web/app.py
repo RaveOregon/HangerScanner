@@ -39,7 +39,7 @@ DEFAULT_CMD = ["{python}", str(ROOT / "prototype" / "run_small.py"), "--stl", "{
                "--seed", "{seed}", "--config", "{config}", "--mode", "continuous"]
 # Safety bypasses: never allowed in a web runner command, whoever configures it.
 FORBIDDEN_FLAGS = ("--no-truth-gate", "--no-routing")
-EXIT_REASONS = {2: "target not found", 10: "unsafe route", 4: "runner error", 11: "not qualifying"}  # run_small.py exit codes
+EXIT_REASONS = {2: "target not found", 3: "mission failed", 10: "unsafe route", 4: "runner error", 11: "not qualifying"}  # run_small.py exit codes
 
 
 class Settings:

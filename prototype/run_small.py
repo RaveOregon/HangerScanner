@@ -7,7 +7,7 @@
 --stl <path>: use this STL as the object (read only by the simulator and scorer, as with --object).
 It works by writing config_used.json into the output dir with paths.object_stl set to the file and an
 `uploaded_stl` object entry (copy of the b787_10 entry), then running integration.main on that config.
-integration.py is not changed. After the mission a truth-side audit (collision_log.py, rule 17) writes\ncollision_log.json next to cloud.ply: one event per contact (time, unit, part, other body, clearance, position) and a\ncollision_summary event is appended to run_log.json. ACCEPTANCE GATE: the run is QUALIFYING only if the audit ran, reports no unplanned contact, and the ground and unit\nseparation reports are ok. Otherwise it exits 11 and run_log.json / acceptance.json say NOT QUALIFYING.\n--allow-non-qualifying keeps exit 0 for a diagnostic run; its outputs stay labelled NOT QUALIFYING.\nExit codes: 0 ok, 2 target not found, 10 unsafe route, 4 other error, 11 not qualifying.
+integration.py is not changed. After the mission a truth-side audit (collision_log.py, rule 17) writes\ncollision_log.json next to cloud.ply: one event per contact (time, unit, part, other body, clearance, position) and a\ncollision_summary event is appended to run_log.json. ACCEPTANCE GATE: the run is QUALIFYING only if the audit ran, reports no unplanned contact, and the ground and unit\nseparation reports are ok. Otherwise it exits 11 and run_log.json / acceptance.json say NOT QUALIFYING.\n--allow-non-qualifying keeps exit 0 for a diagnostic run; its outputs stay labelled NOT QUALIFYING.\nExit codes: 0 ok, 2 target not found, 3 mission failed (rejected before or during flight; NOT QUALIFYING),\n10 unsafe route, 4 other error, 11 not qualifying. Code 3 passes through unchanged; --allow-non-qualifying does not change it.
 """
 import json
 import sys
@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from prototype import battery_report, collision_log, integration, playback_export  # noqa: E402
 from prototype.integration import DEFAULT_CONFIG, UnsafeRouteError, main  # noqa: E402
 
+EXIT_MISSION_FAILED = 3
 EXIT_UNSAFE_ROUTE = 10
 EXIT_ERROR = 4
 EXIT_NOT_QUALIFYING = 11
