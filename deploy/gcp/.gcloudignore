@@ -1,0 +1,10 @@
+﻿# Used by 02-build.ps1 (--ignore-file). It replaces .gitignore for the upload,
+# so data/official/Hangar_model.stl IS uploaded. Docker then trims it again via deploy/Dockerfile.dockerignore.
+.git/
+.venv/
+**/__pycache__/
+prototype/outputs/
+prototype/experiments/
+data/official/b787_10.stl
+data/official/*.ply
+*.ply
