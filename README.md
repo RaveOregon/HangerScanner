@@ -126,9 +126,12 @@ The test covers `estimation/` and `planner/`. The top-level planner files are no
 ## 8. Known limits
 
 - This is a design prototype. Hardware is not final and the BOM is a draft.
-- No full 787 score at the final settings is on record. The only full-787 score on file is 0.28% at 3 mm, from 59 views at coarse rays. The cube smoke run scored 68.3% / 85.5%. **[TODO: replace with the real baseline.]**
-- Wall time and peak memory of a full uncapped run are not measured. Four parallel 787 runs gave `MemoryError`. A timeout gives no partial PLY.
-- Pose error is injected noise from a pose scenario. It is not a real SLAM or tracker.
+- **787 results — Layout H is NO-GO.** The stop-and-go run in `prototype/outputs/step5_b787_medium_h/` used the object mesh to reject views and routes (`oracle: true`). Section 6 describes the required boundary. This run crossed it. Its sampled coverage of **60.6% at 3 mm and 75.2% at 100 mm** does not qualify. The scorer reported zero floor-contact samples, so the coverage denominator still needs verification.
+- The earlier Small 787 attempt (59 coarse views, 0.28% at 3 mm) was incomplete. The separate cube smoke scores (68.3% / 85.5%) apply only to that cube.
+- Pending qualifying 787 coverage within 3 mm [[787_QUALIFYING: coverage_3mm]] and within 100 mm [[787_QUALIFYING: coverage_100mm]].
+- H modeled 26.1 h of travel and stops, 26.3 h with overhead. The earlier 37–47 min continuous and roughly 170 min stop-and-go figures were estimates. See the [timing breakdown](docs/design/b787_time_breakdown.md). Qualifying modeled mission duration [[787_QUALIFYING: mission_time]], local wall time [[787_QUALIFYING: wall_time]], peak RAM [[787_QUALIFYING: peak_ram]]. Four parallel 787 attempts hit `MemoryError`. A timeout gives no partial PLY.
+- H placed scans with noisy pose estimates. Registration was off. This supplies no measured tracker or SLAM accuracy.
+- After mesh filtering, sampled object checks detected zero hits on 18,054 segments. The sampled separation check cannot establish continuous clearance. Unit separation, cable travel and the full collision audit remain open.
 - No battery or charge model (rule R3).
 - No real robot model files (URDF, MJCF, USD). The crane head is a placeholder cylinder. The viewer shows point clouds, not robots.
 - The STL has no unit or placement check. A file in mm, or one not sitting on the floor, can make the search fail.

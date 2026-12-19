@@ -1,7 +1,7 @@
 
 # System Write-up (DRAFT) - Candidate Layout H
 
-Status: DRAFT for the end of the BOM PDF. No hardware is frozen by the owner, so every product below is a **candidate**. Prices and times are estimates unless marked. **No full Boeing 787 mission has run.** Every time and coverage number here comes from arithmetic or from small partial runs, and none is a measured 787 result.
+**Draft for the BOM PDF. Layout H on the 787 is NO-GO.** All products remain candidates. The saved stop-and-go simulation used the object mesh to select views and routes. Its results are diagnostic only. No qualifying 787 baseline is available.
 
 Labels: [V] vendor page or datasheet, [HC] catalog price not re-checked, [Q] quote only, [E] our estimate. **In progress** = being built now, not in the code yet. **Planned** = design only, no code.
 
@@ -12,8 +12,8 @@ Labels: [V] vendor page or datasheet, [HC] catalog price not re-checked, [Q] quo
 | Role | Candidate | Qty | Job |
 |---|---|---|---|
 | Search / anchor | Leica RTC360 laser scanner (TLS) | 1 | Finds the aircraft. Gives the fixed anchor points for the ground robots. |
-| Safety | Hesai XT32 lidar | 1 | Watches for obstacles near the crane head. |
-| World pose | Leica AT960 laser tracker + T-Mac 6DoF target | 1 + 1 | Tells us where the crane head is in the hangar frame. |
+| Safety | Hesai XT32 lidar | 1 | Proposed obstacle detection near the crane head. H simulated no lidar rays or exclusion zone. |
+| World pose | Leica AT960 laser tracker + T-Mac 6DoF target | 1 + 1 | Proposed source of hangar-frame crane poses. H modeled pose noise and tracker stops. |
 | Crane fine scan | Photoneo MotionCam-3D Color M+ (provisional, pending spec check) | 4 | Detailed scan of tops and sides, on one rigid head. |
 | Ground fine scan | Photoneo MotionCam-3D Color M+ (provisional, pending spec check) | 6 | Detailed scan of low areas and undersides, on 5 robots (one carries 2). |
 | Ground carrier | AgileX Ranger Mini 3.0 | 5 | Drives the ground sensors. |
@@ -23,19 +23,19 @@ Products are class examples. The sensor config marks every product as not select
 
 **Software stack.** Python 3.12. A simulator replays the sensors with their range, field of view and noise. A planner picks views. A stitcher places each scan using its pose estimate, thins the points and writes the PLY. A FastAPI web service takes an STL upload and returns a PLY. A browser viewer shows the units, paths, sensor fields of view and collisions. Real product models are shown where a robot description exists.
 
-**Truth boundary.** The object STL is used by the **simulator only**, to make the sensor readings. The autonomy code (search, planner, pose, registration) must never read it. It sees only what the simulated sensors return. A test (`tests/test_boundaries.py`) checks the main autonomy modules for STL imports. It does not yet cover every module (see section 6). A separate truth-side checker may use the STL to score coverage and log collisions. If a reference check removes or changes a view, we label the result "filtered using ground truth".
+**Truth boundary.** The simulator may use the object STL to generate returns. Independent collision and scoring checks may inspect a frozen plan and its output. Autonomy must choose views, routes and poses from observations, estimates and the known hangar map. The saved H run (`prototype/outputs/step5_b787_medium_h/run_log.json`) records `oracle: true`. Mesh checks rejected 480 views for head clearance and one for a route collision. Those decisions changed the plan, so the run does not qualify. The import checks in `tests/test_boundaries.py` cannot establish runtime independence.
 
 ## 2. Scan strategy
 
-1. **Search.** The TLS scans the hangar first. A sensed occupancy grid marks where the object is. The planner uses this sensed grid, not the STL.
-2. **Coverage planner.** It builds candidate views over the sensed surface and picks views that add new area. Each view is checked for reach before it is kept.
-3. **Crane and ground split.** The crane sees tops and sides from above. The ground robots go in low (sensor about 0.4 m high in the planner; 0.36 m with deck and camera [E]) for undersides and low areas. Crane and ground views overlap, so the merge can tie them together.
-4. **Continuous capture.** MotionCam sensors capture while moving, so the crane need not stop. This is simulated. The crane speed is capped at **0.5 m/s** in the config. Continuous capture on the crane needs the tracker target to give a timed 6DoF pose (section 3). Arithmetic estimate for H on the 787: **37-47 min continuous** (dark to 750 lux). With stop-and-go and the tracker overhead the same model gives about 170 min. These are estimates from our time models, not measurements, and no 787 run backs them.
-5. **Safety checks.** Before a route is used, a check tests head clearance (0.3 m goal), swept paths, the crane cable column above the head, the ground-robot body outline and leg margins. Views whose route fails are dropped or re-aimed. Every collision is logged with time, unit, part, other body, clearance and position. "Planned contact" means ground-robot wheels on the floor only; everything else is unplanned.
+1. **Search.** The TLS scans the hangar first. Its returns populate an occupancy grid for finding the object. H also used mesh information later in planning.
+2. **Coverage planner.** Generate candidate views over the sensed surface and rank them by added area and reach. Of 8,721 proposed views, H retained 8,235 after filtering, including the mesh checks above. The log records 8,231 captured views and four skipped for collision checks. Its 83.9% post-filter figure is a planner upper bound on sensed-cell coverage. It does not measure aircraft surface coverage.
+3. **Crane and ground split.** The crane sees tops and sides from above. The ground robots go in low (sensor about 0.4 m high in the planner; 0.36 m with deck and camera [E]) for undersides and low areas. The design calls for overlap to tie the two sets of views together. Their alignment error on the 787 remains unverified.
+4. **Capture mode.** MotionCam supports moving capture. The proposed 0.5 m/s cap assumes timed 6DoF tracking and hardware sync (section 3). The earlier model estimated **37–47 min continuous** and **about 170 min stop-and-go** [E]. The saved H run used stop-and-go. It modeled **93,972 s (26.1 h) on the path** and **94,815 s (26.3 h) including overhead**. Neither is computer wall time. A separate [forecast for moving along that same view list](../design/b787_time_breakdown.md) gives 170–174 min [E]. It does not predict the resulting coverage.
+5. **Clearance checks.** The design checks head clearance (0.30 m target), travel legs, the cable column and robot bodies, then drops or re-aims infeasible views. After truth filtering, the sampled object-only check found 0 mesh hits on 18,054 segments using five rays per segment. The minimum sampled clearance at 3,374 crane viewpoints was 0.309 m for a proxy cylinder. Neither check covers the entire assembly throughout travel. The saved H folder lacks a full `collision_log.json` with event times, parts, clearances and positions.
 
-**Planned contact.** By plan, only the ground-robot wheels touch the floor. Nothing touches the object. The crane head, its cable, the sensors, the tracker, the TLS and their stands stay clear of the object and of each other. Any other contact is a collision and is logged.
+**Planned contact.** Only wheel contact with the floor is intentional. Any other contact, including contact with the aircraft, counts as a collision. The available checks cannot establish that all equipment stayed clear.
 
-Not yet modeled: robot arms, tracker and TLS stands, ground robot vs ground robot, crane vs ground robot. A battery model exists (`prototype/battery.py`) but is not validated.
+**Separation remains open.** At 0.25 s intervals the scheduler reported zero sampled violations and a minimum crane-to-ground envelope gap of 0.999 m. This is a proxy check. Verify simultaneous unit trajectories between samples and cable clearance along every travel leg, including between viewpoints. Robot arms and tracker and TLS stands remain outside this check. The battery model (`prototype/battery.py`) is unvalidated.
 
 ## 3. Pose estimation
 
@@ -48,27 +48,27 @@ Not yet modeled: robot arms, tracker and TLS stands, ground robot vs ground robo
 
 ## 4. Registration and merge
 
-**Status.** `prototype/estimation/registration.py` is built and tested on synthetic scenes. It is **not yet wired into the run**: the hook in `integration.py` is a pending patch. Today the stitcher still places each scan with its pose estimate alone, crops the floor, thins the cloud and writes one PLY. No 787 result here depends on registration.
+**Status.** Registration was **off in the reviewed H run**. The stitcher placed scans using estimated poses, cropped the floor, thinned the cloud and wrote one PLY. The synthetic tests of `prototype/estimation/registration.py` below demonstrate the algorithm on separate data. They establish no registration gain on the 787.
 
 1. **Pose prior.** Each capture carries a pose estimate and its sigma (translation in metres, rotation in radians). In the simulation this is the planned pose plus random noise sized to the tracker or TLS error model (section 3). Real tracker and TLS-target measurement is **planned**.
-2. **Point-to-plane ICP (built, not wired in).** Blocks are registered one after another. Each block starts at its prior pose and is matched against the merged cloud of earlier blocks and the known floor plane. Matches use nearest neighbours within 3 cm and a normal-angle gate (cos > 0.8). The solve carries a Gaussian prior of 1/sigma^2 per axis on the pose, so directions the geometry cannot see (a flat patch slides) stay at the prior.
+2. **Point-to-plane ICP (tested separately, off in H).** Blocks are registered one after another. Each block starts at its prior pose and is matched against the merged cloud of earlier blocks and the known floor plane. Matches use nearest neighbours within 3 cm and a normal-angle gate (cos > 0.8). The solve carries a Gaussian prior of 1/sigma^2 per axis on the pose, so directions the geometry cannot see (a flat patch slides) stay at the prior.
 3. **3-sigma gate.** A refinement is rejected, and the prior pose kept, if it moves any axis by more than 3 sigma, if overlap with the merged cloud is under 15 percent, or if there are fewer than 50 matches.
-4. **Joint pose graph (built, not wired in).** After the sequential pass, one Gauss-Newton solve covers all overlapping block pairs (point-to-plane residuals) plus one prior edge per block, set to the original estimate and its sigma. Floor residuals are included. It relinearises 3 times. Any block that ends past the gate is reverted to its sequential pose, or to the prior. The module reads no true poses and no mesh. The floor plane is passed in by the caller (hangar survey or a sensed fit).
+4. **Joint pose graph (tested separately, off in H).** After the sequential pass, one Gauss-Newton solve covers all overlapping block pairs (point-to-plane residuals) plus one prior edge per block, set to the original estimate and its sigma. Floor residuals are included. It relinearises 3 times. Any block that ends past the gate is reverted to its sequential pose, or to the prior. The solver is designed to use estimated poses and observed geometry. The floor plane is passed in by the caller (hangar survey or a sensed fit).
 5. **Libraries.** numpy and scipy only. Open3D is not installed in the project environment. Known limit: no robust kernel, so heavy outliers in real scans would need one.
 6. **Synthetic test results (not 787 results).** Scene: floor, box, sphere and wall. 12 blocks per run, 3 seeds, 0.5 mm sensor noise, prior pose noise 3.0 mm and 0.2 degrees per axis. Mean point RMS against truth, scored in the test only: 10.7 mm before, 8.3 mm after the sequential ICP, 4.8 mm after the graph. The sequential pass alone is not reliably better. In seed 3 (no floor plane) it went from 10.5 to 10.7 mm, and in seed 1 the translation RMS rose from 5.0 to 6.3 mm. The graph pass brought every seed down (to 5.5, 4.5 and 4.3 mm). Between 2 and 8 of 12 blocks per run kept their prior. These do not show real-scan accuracy. Report: `prototype/experiments/results/registration_report.json`.
-7. **Floor crop.** A floor plane is fitted **from sensed points only**, using live TLS returns that match the empty-hangar survey. Points on and below the floor are removed. The crop is applied only when the TLS floor fit succeeds.
+7. **Floor crop.** Fit the floor from sensed TLS returns matched to the empty-hangar survey. H applied a 10 mm crop margin and removed 87,329,345 points. This changes the output cloud. Separately, the scorer reported zero floor-contact samples and identical inclusive and floor-excluded scores. Validate the floor classification and the coverage denominator before quoting a qualifying score.
 8. **Voxel downsample.** The cloud is thinned on a voxel grid (default 1 mm) so the file is a size a judge can open. The runner thins per batch. A global streaming downsampler (`streaming.py`) exists as a separate tool and the runner does not use it yet. A raw 3 mm cloud on the 787 is estimated at about 700 M points [E], which cannot be held whole.
 9. **Output.** One `cloud.ply` per run.
 
-The stitcher is not allowed to read true poses. The test `test_stitching_ignores_actual_pose` in `tests/test_boundaries.py` covers this. Floor crop is built but not yet confirmed on a full 787 cloud. Registration has not been run on the 787.
+The stitcher must use estimated poses. `test_stitching_ignores_actual_pose` checks that specific behavior. It cannot rule out mesh access in the planner. The saved H score records the floor crop. Registration and crane-to-ground alignment still need separate evidence.
 
 ## 5. Notes-column justifications (candidate products)
 
-**Leica RTC360 (TLS), $38k-$87k.** It is the only candidate with a published accuracy of 1.9 mm at 10 m and 5.3 mm at 40 m [V]. It both finds the aircraft and anchors the ground robots, so one unit does two jobs. If the anchor needs less accuracy, a Leica BLK360 G2 or FARO Focus could cost less. We have not tested that.
+**Leica RTC360 (TLS), $38k-$87k.** It is the only candidate with a published accuracy of 1.9 mm at 10 m and 5.3 mm at 40 m [V]. It supports search and could also anchor ground poses once TLS target measurement is implemented. If the anchor needs less accuracy, a Leica BLK360 G2 or FARO Focus could cost less. We have not tested that.
 
-**Leica AT960 + T-Mac (tracker), $36.9k-$114.9k.** Only a laser tracker is expected to give the crane pose accuracy (about 1 mm) at 20 m. It also lets the crane scan while moving, which the model says cuts time from about 170 min to 37-47 min (estimate). It is the largest price spread: the T-Mac price is [Q] and our range is [E]. A TLS-target-only crane pose is cheaper but fails the budget at 30-60 m (1.5-2.8 mm, estimate).
+**Leica AT960 + T-Mac (tracker), $36.9k-$114.9k.** Only a laser tracker is expected to give the crane pose accuracy (about 1 mm) at 20 m. It could support moving capture with verified timing and line of sight. The earlier 37–47 min moving and roughly 170 min stopped estimates do not describe the saved H path (section 2). It is the largest price spread: the T-Mac price is [Q] and our range is [E]. A TLS-target-only crane pose is cheaper but fails the budget at 30-60 m (1.5-2.8 mm, estimate).
 
-**Photoneo MotionCam-3D Color M+ (crane 4, ground 6), $17.6k-$19.4k each; provisional, pending spec check.** It captures a whole scene in one shot while moving, so the crane does not stop to settle. It is the only fine sensor in our set with a public price [V], and one model for both roles. Range is 0.63-1.574 m. Overlap of 3 or more projectors on the crane head is unverified (Photoneo shows 2); we plan a Red/Blue mix or sequential triggers. A Zivid 2+ MR130 may have lower noise but has no public price and needs the head to stop.
+**Photoneo MotionCam-3D Color M+ (crane 4, ground 6), $17.6k-$19.4k each; provisional, pending spec check.** It supports moving scans if the pose and exposure timing are adequate. H stopped for tracker measurements and settling. It is the only fine sensor in our set with a public price [V], and one model for both roles. Range is 0.63-1.574 m. Overlap of 3 or more projectors on the crane head is unverified (Photoneo shows 2); we plan a Red/Blue mix or sequential triggers. A Zivid 2+ MR130 may have lower noise but has no public price and needs the head to stop.
 
 **Ground use of the same M+.** Six units give the low and underside views. A faster sensor does not help a view the robot cannot reach, so this price is worth it only if the reach checks keep enough views. We have not shown that on the 787.
 
@@ -82,7 +82,7 @@ The stitcher is not allowed to read true poses. The test `test_stitching_ignores
 - Prices in USD, no discounts. Low uses used or lowest resale. High uses dealer prices. A sum of Lows is not a quote.
 - Structure prices are all [E]. The crane head allowance of $38k is [E], copied from the sample BOM.
 - The organizer has not said how a tracker target counts toward the 20-sensor limit.
-- The Boeing 787 file is approximate sample geometry. The autonomy code must never read it at test time.
+- The Boeing 787 file is approximate sample geometry. Autonomy must never use it to guide decisions. The reviewed H run violated that rule (section 1).
 
 **Hangar triangle count mismatch.** The Environment page says the hangar mesh has **35,794** triangles. The file `Hangar_model.stl` has **34,156** when we read the binary header (1,638 fewer). We use the file as the source of truth. We have not asked the organizer.
 
@@ -93,7 +93,9 @@ The stitcher is not allowed to read true poses. The test `test_stitching_ignores
 - A second tracker station (about $17k-$75k).
 - Battery and charging model: the model exists but is not validated, and no battery hardware is in the BOM totals.
 
-**Results we do not have.** No full 787 run. No measured coverage, time or crane-vs-ground overlap error for layout H. The older incomplete Small run scored 0.28% at 3 mm and 0.52% at 100 mm, and is not a valid baseline. The 37-47 min figure holds only with hardware sync and a working moving tracker.
+**787 evidence.** The H scorer sampled 199,694 surface points and reported **60.6% within 3 mm and 75.2% within 100 mm**. Both are **not qualifying** because the planner used the truth oracle. Floor-contact treatment is also unresolved. The older incomplete Small attempt (0.28% and 0.52% respectively) supplies no baseline either.
+
+**Qualifying H results pending.** Coverage within 3 mm [[787_QUALIFYING: coverage_3mm]] and within 100 mm [[787_QUALIFYING: coverage_100mm]]. Surface sample counts and floor rule [[787_QUALIFYING: floor_denominator]]. Point-to-mesh RMS [[787_QUALIFYING: rms_mm]]. Modeled mission duration including overhead [[787_QUALIFYING: mission_time]]. Crane-to-ground overlap error [[787_QUALIFYING: overlap_error]].
 
 **Estimated totals (candidate, from the BOM draft).** H without compute: $350k-$583k. With compute: $360k-$609k. Many lines are [E].
 
