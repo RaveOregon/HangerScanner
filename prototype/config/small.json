@@ -54,6 +54,8 @@
     "standoffs_m": [1.0, 1.25, 1.5], "ground_head_rule": true, "ground_head_margin_m": 0.15, "overhang_probe_m": 2.5, "overhang_band_m": 0.3, "occlusion_aware_normals": true,
     "note": "planner-side safety on SENSED cells (coverage_planner.ground_head_check): ground eyes keep the ground head cylinder, inflated by ground.head_clearance.min_clearance_m, free of sensed cells and stay below the estimated underside when sensed structure surrounds them from above. Extra stand-offs give the greedy safe alternatives instead of leaving cells to views the truth gate drops. ground_head_rule=false restores the old point-clearance rule (diagnostic). ground_head_margin_m: extra planner margin on top of the clearance, because 0.25 m sensed-cell centroids sit up to ~0.1 m inside the true skin and the truth gate subtracts its own 0.05 m sampling error. occlusion_aware_normals (fallback when search points carry no station id): only TLS stations with a sensed line of sight to a cell vote on its normal sign; without it stations on both sides of a face tie and normals flip inward, which put eyes INSIDE the object."
   },
+  "cloud_crop": {"floor": true, "floor_margin_m": 0.01,
+    "note": "drop output points at or below the floor plane + margin; plane fitted to live TLS returns that match the empty-hangar survey (sensor data, never truth). 10 mm: on fix1 clouds 5/10/20 mm all cut point-to-mesh RMS to ~1 mm and cost <= 0.002 coverage_3mm"},
   "routing": {
     "enabled": true, "placeholder": true,
     "margin_m": 0.25, "unknown_top_margins_m": [1.0, 2.0, 4.0], "retreat_m": [0.5, 1.0, 1.5, 2.0, 3.0], "grid_m": 0.25,

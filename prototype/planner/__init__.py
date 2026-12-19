@@ -72,6 +72,7 @@ class SearchResult:
     bbox_max: np.ndarray
     station_ids: np.ndarray | None = None   # per point: index of the TLS station whose scan measured it (sensor data)
     station_pos: np.ndarray | None = None   # (S,3) estimated station positions those indices refer to
+    floor_plane: dict | None = None         # z = a*x + b*y + c fitted to live TLS floor returns (sensor data)
 
     @property
     def found(self) -> bool:

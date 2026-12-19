@@ -334,6 +334,9 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     Values beyond range_m[1] are ignored.
     ground_head: optional dict(radius_m, up_m, down_m), the ground sensor head already inflated by its clearance;
     ground candidates must pass `ground_head_check` (sensed cells only). None keeps the old point-clearance rule only.
+    point_station / station_pos: per search point, the index of the TLS station whose scan measured it, and the station
+    positions (sensor data). When given (same length as `points`) normals face the measuring station; otherwise
+    occlusion_aware_normals=True uses line-of-sight voting (`station_visibility`), else the old largest-dot rule.
     crane_column_rule=False drops the crane rule altogether (diagnostic only); diagnose=True is diagnostic.
     diagnose=True also credits every in-bounds candidate once and reports, per sensed cell, whether it is
     coverable under the baseline rules, without the crane column rule, without the clearance rule, or neither

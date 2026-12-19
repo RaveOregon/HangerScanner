@@ -14,3 +14,4 @@ data/official/
 *.pkl
 prototype/outputs/
 *_patched*
+prototype/experiments/results/region_heatmap_sample.json

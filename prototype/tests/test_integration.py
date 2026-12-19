@@ -833,3 +833,59 @@ def test_planner_coverage_is_reported_after_gates_and_normals_use_the_measuring_
     cov = plan_ev["coverage"]
     assert cov["normal_sign_source"] == "measuring_station"      # TLS points carry the station that scanned them
     assert cov["ground_head"] is not None and cov["standoffs_m"] == [1.0, 1.25, 1.5]
+
+
+# ----------------------------------------------------------------- floor crop (sensed floor plane)
+_HANGAR = {"bounds_min": np.array([-40.5, -36.5, -0.5]), "bounds_max": np.array([40.5, 36.5, 31.5])}
+
+
+def _floor_scene(rng, slope=(0.0, 0.0), c=0.0, n=4000):
+    xy = rng.uniform(-10, 10, (n, 2))
+    floor = np.c_[xy, xy @ np.array(slope) + c + rng.normal(0, 0.002, n)]
+    wall = np.c_[np.full(800, 40.0), rng.uniform(-30, 30, 800), rng.uniform(0, 20, 800)]   # hangar wall returns
+    clutter = np.c_[rng.uniform(-2, 2, (300, 2)), rng.uniform(0.2, 0.9, 300)]               # low structure, not floor
+    return np.vstack([floor, wall, clutter])
+
+
+def test_floor_plane_fit_level_and_sloped_from_background_points():
+    rng = np.random.default_rng(3)
+    f = I.fit_floor_plane(_floor_scene(rng), _HANGAR)
+    assert f is not None and abs(f["c"]) < 0.002 and abs(f["a"]) < 1e-3 and abs(f["b"]) < 1e-3
+    assert f["rms_mm"] < 4 and f["n"] > 3500
+    f = I.fit_floor_plane(_floor_scene(rng, slope=(0.002, -0.001), c=0.03), _HANGAR)  # 0.2 % drainage slope
+    assert abs(f["a"] - 0.002) < 3e-4 and abs(f["b"] + 0.001) < 3e-4 and abs(f["c"] - 0.03) < 0.003
+    assert I.fit_floor_plane(np.zeros((0, 3)), _HANGAR) is None
+    assert I.fit_floor_plane(_floor_scene(rng)[4000:], _HANGAR) is None     # walls/clutter only: no plane, no crop
+
+
+def test_cloud_sink_drops_points_at_or_below_the_floor_plane(tmp_path):
+    from types import SimpleNamespace
+    rng = np.random.default_rng(4)
+    floor_pts = np.c_[rng.uniform(-1, 1, (500, 2)), rng.normal(0, 0.002, 500)]
+    obj_pts = np.c_[rng.uniform(-0.2, 0.2, (500, 2)), rng.uniform(0.02, 0.5, 500)]
+    cap = SimpleNamespace(sensor_id="crane0_cam", points_sensor=np.vstack([floor_pts, obj_pts]), pose=np.eye(4))
+    crop = (np.array([-5.0, -5, -0.5]), np.array([5.0, 5, 5]))
+    plane = {"a": 0.0, "b": 0.0, "c": 0.0, "n": 1000, "rms_mm": 2.0}
+    kept = {}
+    for name, fl in (("on", plane), ("off", None)):
+        s = I._CloudSink(tmp_path / name, 0.0001, crop, crop, floor=fl, floor_margin_m=0.01)
+        s.add(cap)
+        n = s.finish(tmp_path / f"{name}.ply")
+        pts, _ = estimation.read_ply(tmp_path / f"{name}.ply")
+        kept[name] = (n, pts, s.report())
+    n_on, pts_on, rep_on = kept["on"]
+    assert pts_on[:, 2].min() > 0.01 and n_on == 500 and rep_on["n_removed_floor"] == 500
+    assert rep_on["floor_crop"] == "applied" and rep_on["floor_margin_m"] == 0.01
+    assert kept["off"][0] == 1000 and kept["off"][2]["floor_crop"] == "off_or_no_plane"
+
+
+def test_floor_is_cropped_from_the_output_cloud(cube_run):
+    r, out = cube_run
+    score = json.loads((out / "score.json").read_text())
+    fc = score["floor_crop"]
+    assert fc["floor_crop"] == "applied" and fc["n_removed_floor"] > 0
+    assert abs(fc["floor_plane"]["c"]) < 0.005            # the sim floor is z = 0 (checked here, never given to the run)
+    pts, _ = estimation.read_ply(out / "cloud.ply")
+    pl = fc["floor_plane"]
+    assert (pts[:, 2] > pts[:, 0] * pl["a"] + pts[:, 1] * pl["b"] + pl["c"] + fc["floor_margin_m"]).all()
+    assert score["rms_mm"] < 5                             # floor returns were what inflated point-to-mesh RMS

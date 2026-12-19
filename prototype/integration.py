@@ -221,6 +221,33 @@ def _dirs(n, axis=None, half_angle=math.pi):
     return d @ np.stack([x, np.cross(z, x), z])
 
 
+def fit_floor_plane(bg, hangar, band_m=0.05, below_top_m=1.0, max_iter=3):
+    """Floor plane z = a*x + b*y + c from LIVE TLS returns that matched the empty-hangar survey (background). Sensor
+    data only. Seed = histogram mode of the background points in the lowest `below_top_m` above the hangar bottom;
+    then least squares on points within `band_m` of the current plane, refit `max_iter` times.
+    shortcut: one plane over the scanned area (a sloped or warped floor larger than the band needs a local fit).
+    Returns dict(a, b, c, n, rms_mm) or None when fewer than 50 floor returns are found."""
+    if bg is None or len(bg) == 0:
+        return None
+    z0 = float(np.asarray(hangar["bounds_min"], float)[2])
+    low = bg[bg[:, 2] < z0 + below_top_m]
+    if len(low) < 50:
+        return None
+    h, e = np.histogram(low[:, 2], bins=np.arange(low[:, 2].min(), low[:, 2].max() + 0.02, 0.01))
+    coef = np.array([0.0, 0.0, float(e[int(np.argmax(h))]) + 0.005])
+    sel = np.zeros(len(low), bool)
+    for _ in range(max_iter):
+        r = low[:, 2] - (low[:, 0] * coef[0] + low[:, 1] * coef[1] + coef[2])
+        sel = np.abs(r) < band_m
+        if sel.sum() < 50:
+            return None
+        A = np.c_[low[sel, :2], np.ones(sel.sum())]
+        coef = np.linalg.lstsq(A, low[sel, 2], rcond=None)[0]
+    r = low[sel, 2] - np.c_[low[sel, :2], np.ones(sel.sum())] @ coef
+    return {"a": float(coef[0]), "b": float(coef[1]), "c": float(coef[2]), "n": int(sel.sum()),
+            "rms_mm": float(np.sqrt(np.mean(r ** 2)) * 1000)}
+
+
 def _foreground(sim, stations, dirs_for, rng, sigma, planner):
     live = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M) for s in stations]
     ref = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M, empty=True) for s in stations]
@@ -228,6 +255,7 @@ def _foreground(sim, stations, dirs_for, rng, sigma, planner):
     live, ref = np.vstack(live), np.vstack(ref)
     d, _ = cKDTree(ref).query(live)
     fg, fg_sid = live[d > 0.25], sid[d > 0.25]  # shortcut: 0.25 m background tolerance; objects within it of walls are lost
+    floor = fit_floor_plane(live[d <= 0.25], sim.known_hangar)  # live floor returns this run measured
     cap = {"sensor_id": "tls0", "points_sensor": fg, "pose": np.eye(4), "timestamp": 0.0,
            "sensor_type": "tls"}
     found = planner.extract_foreground([cap])
@@ -236,6 +264,8 @@ def _foreground(sim, stations, dirs_for, rng, sigma, planner):
         if np.all(dd < 1e-9):
             found.station_ids = fg_sid[j]
             found.station_pos = np.asarray(stations, float).reshape(-1, 3)
+    if found.found:
+        found.floor_plane = floor
     return fg, len(live), found
 
 
@@ -1173,10 +1203,14 @@ class _CloudSink:
     points; harmless for coverage, larger file."""
     MAX_BATCH_POINTS = 4_000_000
 
-    def __init__(self, out, voxel, crop, old_crop):
+    def __init__(self, out, voxel, crop, old_crop, floor=None, floor_margin_m=0.01):
+        """floor: plane dict from `fit_floor_plane` (sensed) or None = no floor crop. Points with
+        z <= plane + floor_margin_m are dropped (floor returns, and object surface within the margin of the floor)."""
         self.dir = Path(out) / "_parts"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.voxel, self.crop, self.old = voxel, crop, old_crop
+        self.floor, self.floor_margin = floor, float(floor_margin_m)
+        self.n_removed_floor = 0
         self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
         self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
         self.n_above_old_top_kept = self.n_batches = 0
@@ -1200,6 +1234,11 @@ class _CloudSink:
         self.n_stitched += len(pts)
         lo, hi = self.crop
         keep = ((pts >= lo) & (pts <= hi)).all(1)
+        if self.floor is not None and len(pts):
+            f = self.floor
+            above = pts[:, 2] > pts[:, 0] * f["a"] + pts[:, 1] * f["b"] + f["c"] + self.floor_margin
+            self.n_removed_floor += int((keep & ~above).sum())
+            keep &= above
         olo, ohi = self.old
         old_keep = ((pts >= olo) & (pts <= ohi)).all(1)
         above = pts[:, 2] > ohi[2]
@@ -1232,7 +1271,10 @@ class _CloudSink:
                 "old_box_lo": self.old[0].tolist(), "old_box_hi": self.old[1].tolist(),
                 "n_stitched": self.n_stitched, "n_kept": self.n_kept, "n_removed": self.n_removed,
                 "n_removed_if_old_box": self.n_removed_old, "n_above_old_top": self.n_above_old_top,
-                "n_above_old_top_kept": self.n_above_old_top_kept, "n_batches": self.n_batches}
+                "n_above_old_top_kept": self.n_above_old_top_kept, "n_batches": self.n_batches,
+                "floor_plane": self.floor, "floor_margin_m": self.floor_margin if self.floor is not None else None,
+                "n_removed_floor": self.n_removed_floor,
+                "floor_crop": "applied" if self.floor is not None else "off_or_no_plane"}
 
 
 def crop_box(found, hangar, wall_margin=0.15, m=0.5):
@@ -1467,8 +1509,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         rng_cap = derive_rng(cfg, seed, cell, "capture")
         sens = {}
         skipped = n_cap = n_cap_crane = n_cap_ground = 0
+        cc = cfg.get("cloud_crop", {})
         sink = _CloudSink(out, voxel, crop_box(found, sim.known_hangar, 0.15),
-                          (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5))
+                          (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5),
+                          floor=found.floor_plane if cc.get("floor", False) else None,
+                          floor_margin_m=cc.get("floor_margin_m", 0.01))
         if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
             order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
         attempted, truncated, t_cap = 0, False, time.perf_counter()
@@ -1567,6 +1612,9 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
     score["partial_reasons"] = result.get("partial_reasons", [])
     score["n_captures"] = result.get("n_captures")
     score["safety_truth"] = result.get("safety_truth")
+    cr = result.get("crop") or {}
+    score["floor_crop"] = {k: cr.get(k) for k in ("floor_crop", "floor_plane", "floor_margin_m", "n_removed_floor",
+                                                  "n_stitched", "n_kept")} if cr else None
     # planner self-estimate on SENSED cells, after routing/gates dropped views (the pre-gate number is kept, labelled):
     # an upper bound on what the planner knows about, never a coverage score
     pe = next((e for e in log if e["event"] == "plan" and e.get("coverage")), None)
