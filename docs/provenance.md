@@ -4,14 +4,13 @@ This records which AI tools helped build the project, and what was not copied.
 
 ## AI tools used
 
-| Tool | Models | Used for |
+| Use | Tools | Details |
 |---|---|---|
-| Kiro (Kiro Crew agents) | Amazon Ergo, and Claude models | Main build chat and parallel worker agents: prototype code under `prototype/`, tests, run scripts, the viewer, the web app, design notes in `docs/design/`, audits, and drafts of the README and BOM. |
-| Claude Code | Claude | Code fixes and reviews in this repo, such as clearance and boundary changes, run by the owner. |
-| ChatGPT (deep research) | OpenAI models | Side research and write-up help: hardware catalog, scanning and registration background, BOM text. Output was read and checked by the owner. |
-| Claude (research reports) | Claude | Three research reports: continuous vs stop-and-go scanning, world-frame registration, commercial hardware. Saved in `docs/design/external_reports/`. |
+| Research | Claude and ChatGPT deep research | Reports on the hardware catalog, continuous vs stop-and-go scanning, and world-frame registration. Saved in `docs/design/external_reports/`. |
+| Build | Kiro Crew, with a mix of three models: Amazon Ergo, Claude Opus and Astra | Ergo drove the Kiro Crew build at first. The owner then switched to Claude Opus to drive Kiro Crew (the main conductor chat and the parallel worker agents). Ergo underperformed on this work despite strong benchmarks and low cost. |
+| Side tools | Claude Code and Codex, running Opus and Astra | Code fixes and reviews. |
 
-The owner (Steve Burns) set the goals, reviewed the work and made the design decisions. AI output was not accepted without tests or review. Code is checked by the tests under `prototype/tests/`.
+The owner (Steve Burns) set the goals, reviewed the work and made the design decisions. AI output was accepted only after tests or review.
 
 ## Public repositories
 

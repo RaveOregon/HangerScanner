@@ -97,4 +97,4 @@ The stitcher is not allowed to read true poses. The test `test_stitching_ignores
 
 **Estimated totals (candidate, from the BOM draft).** H without compute: $350k-$583k. With compute: $360k-$609k. Many lines are [E].
 
-**AI tools used.** TODO (owner): list the AI tools used for this project and what each did (rule R14). Not filled in by the drafting agents.
+**AI tools used.** Research: Claude and ChatGPT deep-research reports (hardware catalog, continuous vs stop-and-go scanning, world-frame registration), saved in docs/design/external_reports/. Build: a mix of three models, Amazon Ergo, Claude Opus and Astra. Ergo drove the Kiro Crew build at first. The owner switched to Claude Opus to drive Kiro Crew (main conductor chat and parallel worker agents), because Ergo underperformed on this work despite strong benchmarks and low cost. Side tools: Claude Code and Codex, running Opus and Astra, for code fixes and reviews. The owner (Steve Burns) set the goals, reviewed the work and made the design decisions. AI output was accepted only after tests or review.
