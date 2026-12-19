@@ -1164,3 +1164,13 @@ def test_unseparated_mission_is_rejected_as_unsafe_before_it_flies(tmp_path, mon
     p.write_text(json.dumps(cfg))
     r = I.run(output_dir=tmp_path / "b", config_path=p, **kw)
     assert r["mission_failed"] and "unsafe_mission:unresolved_conflicts" in r["failure_reasons"]
+
+
+def test_unit_route_stats_counts_views_length_turns_and_time():
+    import types
+    q = lambda sid, t, cap: types.SimpleNamespace(sensor_id=sid, t=t, capturing=cap)
+    path = [q("crane0", 0.0, True), q("crane0", 4.0, True), q("crane0", 9.0, True), q("ground0", 3.0, True)]
+    polys = {"crane0": [[0, 0, 5], [3, 0, 5], [3, 4, 5], [3, 4, 5], [6, 4, 5]], "ground0": [[0, 0, 0], [1, 0, 0]]}
+    st = I.unit_route_stats(path, polys, {})
+    assert st["crane0"] == {"n_views": 3, "routed_length_m": 10.0, "n_turns": 2, "time_s": 9.0}
+    assert st["ground0"]["n_turns"] == 0 and st["ground0"]["routed_length_m"] == 1.0

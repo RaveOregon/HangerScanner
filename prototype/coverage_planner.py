@@ -200,6 +200,24 @@ def _credit(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc):
     return out
 
 
+def _credit_heads(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc, multi=None, heads=None):
+    """_credit, but a candidate flagged in `multi` is a rigid head carrying one sensor per transform in `heads`
+    (sensor pose = head pose @ T): it covers the union of those sensors' footprints."""
+    if heads is None or multi is None or not np.any(multi):
+        return _credit(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc)
+    multi = np.asarray(multi, bool)
+    out = list(_credit(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc)) if (~multi).any() else \
+        [np.zeros(0, np.int32)] * len(eyes)
+    mi = np.flatnonzero(multi)
+    parts = []
+    for T in heads:
+        pk = poses[mi] @ np.asarray(T, float)
+        parts.append(_credit(tree, cells, normals, pk[:, :3, 3], pk, fov_tan, rng_m, cos_inc))
+    for j, i in enumerate(mi):
+        out[i] = np.unique(np.concatenate([pt[j] for pt in parts])).astype(np.int32)
+    return out
+
+
 def _lazy_greedy(sets, n_cells, min_gain, max_views):
     covered = np.zeros(n_cells, bool)
     heap = [(-len(s), i) for i, s in enumerate(sets) if len(s)]
@@ -376,7 +394,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                         frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
                         overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
                         point_station=None, station_pos=None, ground_body=None, crane_cable=None,
-                        alt_angles_deg=(), targets=None, space_ok=None) -> CoveragePlan:
+                        alt_angles_deg=(), targets=None, space_ok=None, crane_head=None) -> CoveragePlan:
     """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
       "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
         [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
@@ -400,6 +418,9 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     (the cable column from the head to the roof).
     alt_angles_deg: when every stand-off of a cell's normal view fails a rule, also try directions tilted by these angles
     (`alternative_dirs`) at every stand-off; the mildest feasible tilt, then the nearest stand-off, replaces the view.
+    crane_head: optional list of 4x4 sensor-in-head transforms (+z boresight). A crane candidate is then a rigid head
+    and is credited with the union of its sensors' footprints (sensor pose = head pose @ T), as the capture does.
+    None: one footprint per crane pose (old behaviour).
     targets: optional dict(points (M,3), normals (M,3), eye_ok=None): hypothesis surface the search could NOT see (e.g.
     second-search frontier: unknown voxels next to occupied ones with free space on one face, normal = that face).
     Each target gets a normal-view eye per stand-off and, unless it faces up, ground-ring eyes at the pose heights;
@@ -605,10 +626,11 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
         _, first = np.unique(grp[o], return_index=True)
         sel = np.sort(o[first])
     if diagnose:  # credit every in-bounds candidate once; each variant is a union over a mask
-        all_sets = _credit(cr_tree, cr_cells, cr_normals, eyes, poses_all, fov_tan, range_m, cos_inc)
+        all_sets = _credit_heads(cr_tree, cr_cells, cr_normals, eyes, poses_all, fov_tan, range_m, cos_inc, is_crane, crane_head)
         sets = [all_sets[i] for i in sel]
     else:
-        sets = _credit(cr_tree, cr_cells, cr_normals, eyes[sel], poses_all[sel], fov_tan, range_m, cos_inc)
+        sets = _credit_heads(cr_tree, cr_cells, cr_normals, eyes[sel], poses_all[sel], fov_tan, range_m, cos_inc,
+                             is_crane[sel], crane_head)
     n_feas = len(sel)
     eyes, poses, sof, grp_sel, prf_sel = eyes[sel], poses_all[sel], sof[sel], grp[sel], prf[sel]
     chosen, covered_all = _lazy_greedy(sets, len(cr_cells), min_gain, max_views)
@@ -678,7 +700,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     if diagnose:
         stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
     out = CoveragePlan(routed, stats, cells[~covered], diag)
-    out.credit_args = (tree, cells, normals, fov_tan, range_m, cos_inc)
+    out.credit_args = (tree, cells, normals, fov_tan, range_m, cos_inc, crane_head)
     out.target_args = (cr_tree, cr_cells, cr_normals, nc) if n_tg else None
     return out
 
@@ -690,11 +712,13 @@ def targets_covered_of(plan: CoveragePlan, views) -> int:
     if ta is None or ca is None or not views:
         return 0
     cr_tree, cr_cells, cr_normals, nc = ta
-    _, _, _, fov_tan, rng_m, cos_inc = ca
+    fov_tan, rng_m, cos_inc = ca[3:6]
+    head = ca[6] if len(ca) > 6 else None
     eyes = np.array([v.pose[:3, 3] for v in views])
     poses = np.array([v.pose for v in views])
     cov = np.zeros(len(cr_cells), bool)
-    for st in _credit(cr_tree, cr_cells, cr_normals, eyes, poses, fov_tan, rng_m, cos_inc):
+    multi = np.array([v.unit == "crane" for v in views])
+    for st in _credit_heads(cr_tree, cr_cells, cr_normals, eyes, poses, fov_tan, rng_m, cos_inc, multi, head):
         cov[st] = True
     return int(cov[nc:].sum())
 
@@ -705,7 +729,8 @@ def covered_frac_of(plan: CoveragePlan, views) -> float:
     args = getattr(plan, "credit_args", None)
     if args is None:
         return 0.0
-    tree, cells, normals, fov_tan, rng_m, cos_inc = args
+    tree, cells, normals, fov_tan, rng_m, cos_inc = args[:6]
+    head = args[6] if len(args) > 6 else None
     if not len(cells):
         return 0.0
     if not views:
@@ -713,6 +738,7 @@ def covered_frac_of(plan: CoveragePlan, views) -> float:
     eyes = np.array([v.pose[:3, 3] for v in views])
     poses = np.array([v.pose for v in views])
     cov = np.zeros(len(cells), bool)
-    for s in _credit(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc):
+    multi = np.array([v.unit == "crane" for v in views])
+    for s in _credit_heads(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc, multi, head):
         cov[s] = True
     return float(cov.mean())

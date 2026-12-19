@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from prototype import coverage_planner as C  # noqa: E402
@@ -358,3 +359,47 @@ def test_underside_targets_get_ground_eyes_below_and_respect_eye_ok():
     veto = C.plan_coverage_views(top, HANGAR, targets={**under, "eye_ok": lambda e: np.zeros(len(e), bool)}, **kw)
     assert veto.stats["n_target_eyes_rejected_not_free"] > 0                           # only target-made eyes are vetoed
     assert veto.stats["n_targets_covered_down"] <= on.stats["n_targets_covered_down"]
+
+
+def _head_T():
+    """The medium_h crane head: 4 sensors at (+-0.25, +-0.2) m, splayed 12 deg in roll and pitch."""
+    import math
+    out = []
+    for (x, y, r, p) in ((-0.25, -0.2, -12, 12), (0.25, -0.2, -12, -12), (-0.25, 0.2, 12, 12), (0.25, 0.2, 12, -12)):
+        r, p = math.radians(r), math.radians(p)
+        Rx = np.array([[1, 0, 0], [0, math.cos(r), -math.sin(r)], [0, math.sin(r), math.cos(r)]])
+        Ry = np.array([[math.cos(p), 0, math.sin(p)], [0, 1, 0], [-math.sin(p), 0, math.cos(p)]])
+        T = np.eye(4)
+        T[:3, :3], T[:3, 3] = Ry @ Rx, (x, y, 0.0)
+        out.append(T)
+    return out
+
+
+def test_full_crane_head_footprint_cuts_crane_poses_without_losing_coverage():
+    x, y = np.meshgrid(np.arange(-3.0, 3.0, 0.1), np.arange(-3.0, 3.0, 0.1))
+    roof = np.c_[x.ravel(), y.ravel(), np.full(x.size, 3.0)]                 # a 6 x 6 m top only cranes see
+    kw = dict(KW, n_crane=1, n_ground=1, viewpoints=[[0.0, 0.0, 10.0]], ground_z=(0.4, 1.0), pose_heights=(0.4, 1.0))
+    one = C.plan_coverage_views(roof, HANGAR, **kw)
+    head = C.plan_coverage_views(roof, HANGAR, crane_head=_head_T(), **kw)
+    assert one.stats["n_crane"] >= 2 * head.stats["n_crane"]                  # >= 2x fewer crane poses
+    assert head.stats["covered_frac"] >= one.stats["covered_frac"] - 0.02
+    assert C.covered_frac_of(head, head.views) == pytest.approx(head.stats["covered_frac"], abs=1e-9)
+
+
+def test_crane_head_splay_footprint_gain_and_central_gap():
+    """At 1 m the four 12 deg splayed sensors overlap: the union is ~1.4x one sensor (not 4x) and has no hole in the
+    central +-0.2 x +-0.15 m. The planner's head gain is therefore bounded by this overlap (see docs/design/crane_speed_fix.md)."""
+    from scipy.spatial import cKDTree
+    import math
+    x, y = np.meshgrid(np.arange(-0.6, 0.61, 0.02), np.arange(-0.5, 0.51, 0.02))
+    cells = np.c_[x.ravel(), y.ravel(), np.zeros(x.size)]
+    normals = np.tile([0, 0, 1.0], (len(cells), 1))
+    pose = np.eye(4); pose[:3, :3] = np.diag([1.0, -1.0, -1.0]); pose[2, 3] = 1.0  # looking straight down
+    ft = (math.tan(math.radians(44.7 / 2)) * 0.7, math.tan(math.radians(33.1 / 2)) * 0.7)
+    args = (cKDTree(cells), cells, normals, pose[None, :3, 3], pose[None], ft, (0.5, 1.6), math.cos(math.radians(60)))
+    one = C._credit(*args)[0]
+    s = C._credit_heads(*args, np.array([True]), _head_T())[0]
+    assert 1.3 <= len(s) / len(one) <= 1.6
+    central = (np.abs(cells[:, 0]) <= 0.2) & (np.abs(cells[:, 1]) <= 0.15)
+    got = np.zeros(len(cells), bool); got[s] = True
+    assert got[central].all()

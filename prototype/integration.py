@@ -648,6 +648,18 @@ def grid_frontier_targets(grid, cfg: dict, cell: float = 0.25, floor_z: float = 
             "n_by_face": n_by, "grid_shape": shape.tolist()}
 
 
+def planner_crane_head(cfg: dict):
+    """Sensor-in-head transforms of the crane head (config crane.heads / crane.head_offsets, the same transforms the
+    capture uses), so the planner credits the whole head footprint per pose. None when a crane carries one sensor or
+    coverage_planner.credit_full_head is false."""
+    if not cfg.get("coverage_planner", {}).get("credit_full_head", True):
+        return None
+    cr = [c for c in fleet(cfg)["carriers"] if c["kind"] == "crane"]
+    if not cr or len(cr[0]["sensors"]) < 2:
+        return None
+    return [s_["T"] for s_ in cr[0]["sensors"]]
+
+
 def frontier_targets(frontier, cfg: dict, cell: float = 0.25):
     """Hypothesis surface for the planner from the second search (estimated data only). With the search grid in
     `frontier["grid"]`: every face (grid_frontier_targets). Without it: each top-frontier voxel (unknown, touching an
@@ -887,7 +899,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
             point_station=getattr(found, "station_ids", None), station_pos=getattr(found, "station_pos", None),
             ground_body=planner_ground_body(cfg, floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]),
             crane_cable=planner_crane_cable(cfg), alt_angles_deg=tuple(cpc.get("alt_angles_deg", ())),
-            targets=frontier_targets(frontier, cfg),
+            targets=frontier_targets(frontier, cfg), crane_head=planner_crane_head(cfg),
             space_ok=(grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)))
                       if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None),
             **planner_head(cfg, rule))
@@ -952,7 +964,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                 "n_ground_views": sum(v.unit == "ground" for v in views), "balanced": before is not None,
                 "unit_time_s_before": before, "unit_time_s": _unit_times(path),
                 "frontier_in": 0 if frontier is None else int(len(frontier["eyes"])), "routing": route_stats,
-                "unit_separation": sep_rep, "plan_digest": plan_digest(path)})
+                "unit_separation": sep_rep, "plan_digest": plan_digest(path),
+                "units": unit_route_stats(path, polylines, cfg)})
     return path, total
 
 
@@ -1560,6 +1573,27 @@ def _pad_routes(path, pad_m, speed):
     return out
 
 
+def unit_route_stats(path, polylines, cfg=None, turn_deg: float = 20.0) -> dict:
+    """Per sensor unit: captures, routed length (planned polyline, m), turns (heading change > turn_deg) and modelled
+    busy time (s, the unit's last path time). Reporting only."""
+    times = _unit_times(path)
+    cap = {}
+    for q in path:
+        if getattr(q, "capturing", True):
+            cap[q.sensor_id] = cap.get(q.sensor_id, 0) + 1
+    out = {}
+    for sid in sorted(set(cap) | set(times)):
+        poly = np.asarray((polylines or {}).get(sid, np.zeros((0, 3))), float).reshape(-1, 3)
+        seg = np.diff(poly, axis=0)
+        ln = np.linalg.norm(seg, axis=1)
+        seg, ln = seg[ln > 1e-6], ln[ln > 1e-6]
+        cosang = np.einsum("ij,ij->i", seg[:-1], seg[1:]) / (ln[:-1] * ln[1:]) if len(seg) > 1 else np.zeros(0)
+        out[sid] = {"n_views": int(cap.get(sid, 0)), "routed_length_m": round(float(ln.sum()), 3),
+                    "n_turns": int((cosang < math.cos(math.radians(turn_deg))).sum()),
+                    "time_s": round(float(times.get(sid, 0.0)), 3)}
+    return out
+
+
 def _unit_times(path) -> dict:
     """Busy time per sensor unit (last path time; every unit starts at t=0). A unit with no capture point (parked idle)
     is not busy and is left out."""
@@ -1714,6 +1748,7 @@ class _CloudSink:
         # register: None = trust estimated poses; {"floor": plane or None} = refine each batch (Rule 9)
         # shortcut: registration runs inside one batch (memory bound), not across batches; upgrade = keep a thinned global target
         self.register, self.sigmas, self.n_reg_blocks, self.n_reg_refined = register, [], 0, 0
+        self.n_reg_failed = self.n_reg_final_refined = self.n_reg_graph_failed = self.n_reg_graph_pairs = 0
         self.n_removed_floor = 0
         self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
         self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
@@ -1738,6 +1773,10 @@ class _CloudSink:
                  for c, s in zip(self.buf, self.sigmas)], floor=self.register.get("floor"))
             self.n_reg_blocks += len(self.buf)
             self.n_reg_refined += rep["n_refined_sequential"]
+            self.n_reg_failed += rep.get("n_failed", 0)
+            self.n_reg_final_refined += rep.get("n_final_refined", rep["n_refined_sequential"])
+            self.n_reg_graph_failed += int(rep.get("graph_failed", False))
+            self.n_reg_graph_pairs += rep["graph_pairs"]
         for c, pose in zip(self.buf, poses):
             st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": pose})
         pts, sid = st.cloud()
@@ -1786,6 +1825,7 @@ class _CloudSink:
                 "n_above_old_top_kept": self.n_above_old_top_kept, "n_batches": self.n_batches,
                 "floor_plane": self.floor, "floor_margin_m": self.floor_margin if self.floor is not None else None,
                 "n_removed_floor": self.n_removed_floor,
+                "registration": None if self.register is None else {"blocks": self.n_reg_blocks, "refined_sequential": self.n_reg_refined, "final_refined": self.n_reg_final_refined, "failed": self.n_reg_failed, "graph_failed_batches": self.n_reg_graph_failed, "graph_pairs": self.n_reg_graph_pairs},
                 "floor_crop": "applied" if self.floor is not None else "off_or_no_plane"}
 
 
