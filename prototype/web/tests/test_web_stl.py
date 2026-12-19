@@ -54,7 +54,7 @@ def test_default_cmd_shape():
     for f in ("--seed", "--config", "--output-dir"):
         assert f in DEFAULT_CMD
     st = Settings(jobs_dir=ROOT / "prototype" / "outputs" / "web_jobs_unused", seed=7)
-    assert st.seed == 7 and st.config.endswith("small.json")
+    assert st.seed == 7 and st.config.endswith("medium_h.json")
     rec("default_cmd_shape", cmd=DEFAULT_CMD)
 
 

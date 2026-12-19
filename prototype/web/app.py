@@ -52,7 +52,7 @@ class Settings:
         if bad:
             raise ValueError(f"runner command may not contain {bad}")
         self.seed = int(seed if seed is not None else os.environ.get("SMALL_WEB_SEED") or 11)
-        self.config = str(config or os.environ.get("SMALL_WEB_CONFIG") or ROOT / "prototype" / "config" / "small.json")
+        self.config = str(config or os.environ.get("SMALL_WEB_CONFIG") or ROOT / "prototype" / "config" / "medium_h.json")
         self.max_upload_bytes = int(max_upload_bytes or os.environ.get("SMALL_WEB_MAX_BYTES") or 50_000_000)
         self.timeout_s = float(timeout_s or os.environ.get("SMALL_WEB_TIMEOUT_S") or 3600)
         self.token = token if token is not None else os.environ.get("SMALL_WEB_TOKEN") or None  # never hard-coded
