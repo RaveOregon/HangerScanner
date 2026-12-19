@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from prototype import collision_log, integration, playback_export  # noqa: E402
+from prototype import battery_report, collision_log, integration, playback_export  # noqa: E402
 from prototype.integration import DEFAULT_CONFIG, UnsafeRouteError, main  # noqa: E402
 
 EXIT_UNSAFE_ROUTE = 10
@@ -120,6 +120,10 @@ def _write_collision_log(res, seen, kw):
                                        speed_mps=cfg["crane"]["speed_mps"]["base"])
     except Exception as e:
         print(f"playback_export: {type(e).__name__}: {e}", file=sys.stderr)
+    try:  # rule 3 battery report; never fails a finished run
+        battery_report.write_battery_report(out, list(path), cfg)
+    except Exception as e:
+        print(f"battery_report: {type(e).__name__}: {e}", file=sys.stderr)
     log_f = out / "run_log.json"
     if log_f.is_file():
         log = json.loads(log_f.read_text(encoding="utf-8"))

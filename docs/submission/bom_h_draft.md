@@ -72,6 +72,14 @@ Vendor pages for these parts did not load when the estimate was made. No structu
 |---|---|---|
 | **Structures subtotal (compute outside)** | **19,900** | **80,400** |
 
+Battery rows below are not priced. The packs ship inside the AMR and the crane head runs on hangar power, so they add no line cost. Spare packs would be extra.
+
+| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| Battery | 5 | AMR traction pack, 48 V 24 Ah LiFePO4 (1,152 Wh), inside the AMR price | 0 | 0 | [E] unpriced, included in the AMR | https://www.robotlab.com/store/ranger-mini-for-research/ | 0 | 0 | Rule 3. battery_report.json flags any unit that passes its 20% reserve. |
+| Battery | 0 to 5 | Spare AMR pack for a swap (not bought in the base plan) | 0 | 0 | [E] unpriced; no swap option found, so the AMR returns to its dock | none | 0 | 0 | Charge about 1.5 h, linear [E]. |
+| Battery | 1 | Crane head power: mains via festoon or cable reel (no battery) | 0 | 0 | [E] unpriced; cabling is in the Network group | none | 0 | 0 | Assumes a powered trolley. Not checked against a hangar document. |
+
 Compute is listed apart because the BOM excludes it by default (all [E]):
 
 | Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high | Notes |
