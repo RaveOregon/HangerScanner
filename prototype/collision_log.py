@@ -14,11 +14,16 @@ Inputs: `path` = integration path points (attrs t, pose 4x4 camera->world +z bor
 shortcuts (limits, upgrade when real vehicle data exists):
   * envelopes are the physical_clearance boxes/cylinders, sampled on their surface every `step_m`: a clearance can read up to
     step_m/2 high. Unmodeled parts (arm, tracker, cable sway, bot-to-bot arms) are NOT checked and are listed in the summary.
-  * object penetration is only detected through surface distance plus mesh.contains() when the mesh is watertight; the 787
-    mesh is not (a fully buried envelope with no surface within cap_m is missed).
+  * object: watertight mesh = surface distance plus mesh.contains(). A non-watertight mesh (the 787) has no inside test, so
+    contact = nearest surface closer than `nonwatertight_clearance_m` (default 5 cm; event detection="nearest_surface";
+    clearance is never negative). A part buried deeper than cap_m from any surface is missed.
   * between two stops the sensor orientation is held at the leg's start pose; ground yaw follows the travel direction.
-  * unit-unit contact is reported when the sampled surface distance is under contact_tol + pair_step/2 (crossing surfaces\n    can slip between samples), so a clearance there can read up to ~2 cm high.\n  * pair checks run on a time grid of `dt_pair_s`; a contact shorter than that between grid steps can be missed.
-  * the hangar is its axis-aligned bounding box (no interior structure).
+  * unit-unit contact is reported when the sampled surface distance is under contact_tol + pair_step/2 (crossing surfaces
+    can slip between samples), so a clearance there can read up to ~2 cm high.
+  * crane head vs ground unit is this unit-unit check (crane_head / sensor_body / cable vs ground parts), xy range pair_range_m.
+  * pair checks run on a time grid of `dt_pair_s`; a contact shorter than that between grid steps can be missed.
+  * hangar: the axis-aligned box (walls, ceiling, floor) is always checked. With `hangar_mesh=` the real mesh is also checked
+    (other="hangar:mesh"; wheels on the floor are skipped as planned). Only what is in the STL counts; cost grows with triangles.
 """
 from __future__ import annotations
 
@@ -191,7 +196,8 @@ def _hangar_check(pts, lo, hi, floor_z, use_floor=True, use_ceiling=True):
 
 def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps=None, ceiling_z=None, floor_z=0.0,
                      parts=None, mission_time_cap_s=None, ds_m=0.25, step_m=0.08, dt_pair_s=0.5, contact_tol_m=0.01,
-                     cap_m=2.0, pair_range_m=3.0, pair_step_m=0.04, mesh_dist=None) -> dict:
+                     cap_m=2.0, pair_range_m=3.0, pair_step_m=0.04, mesh_dist=None, hangar_mesh=None,
+                     nonwatertight_clearance_m=0.05) -> dict:
     lo, hi = np.asarray(hangar_bounds["bounds_min"], float), np.asarray(hangar_bounds["bounds_max"], float)
     ceiling_z = float(hi[2] if ceiling_z is None else ceiling_z)
     P = {k: {**PC.DEFAULT_PARTS[k], **(parts or {}).get(k, {})} for k in PC.DEFAULT_PARTS}
@@ -201,6 +207,11 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
     md = mesh_dist or PC.MeshDistance(object_mesh)
     wt = bool(object_mesh.is_watertight)
     ev = _Events()
+    # a non-watertight object has no inside test: flag "nearest surface closer than the threshold" instead
+    obj_thr = contact_tol_m if wt else max(contact_tol_m, nonwatertight_clearance_m)
+    hmd = None if hangar_mesh is None else PC.MeshDistance(hangar_mesh)
+    hwt = bool(hangar_mesh.is_watertight) if hangar_mesh is not None else True
+    hthr = contact_tol_m if hwt else max(contact_tol_m, nonwatertight_clearance_m)
 
     # ---- each unit against the object and the hangar, along its own samples
     for uid, tr in trs.items():
@@ -209,11 +220,21 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
             for name, (pts, rad) in parts_t.items():
                 c, pt = _mesh_check(md, object_mesh, wt, pts, cap_m)
                 c -= rad if c > 0 else 0.0
-                if c < contact_tol_m:
+                if c < obj_thr:
                     ev.add((uid, name, "object", None), idx, float(t), float(c), pos.tolist(),
                            {"unit": uid, "part": name, "other": "object", "other_part": None, "planned": False,
+                            "detection": "inside_test" if wt else "nearest_surface",
                             "contact_point_xyz": None if pt is None else pt.tolist()})
                 wheels = name == "ground_wheels"
+                if hmd is not None:  # real hangar geometry (structure), not just the box
+                    c, pt = _mesh_check(hmd, hangar_mesh, hwt, pts, cap_m)
+                    c -= rad if c > 0 else 0.0
+                    on_floor = wheels and pt is not None and pt[2] <= floor_z + contact_tol_m + step_m
+                    if c < hthr and not on_floor:
+                        ev.add((uid, name, "hangar:mesh", None), idx, float(t), float(c), pos.tolist(),
+                               {"unit": uid, "part": name, "other": "hangar:mesh", "other_part": None, "planned": False,
+                                "detection": "inside_test" if hwt else "nearest_surface",
+                                "contact_point_xyz": None if pt is None else pt.tolist()})
                 c, wall, pt = _hangar_check(pts, lo, hi, floor_z, use_ceiling=name != "crane_cable")
                 c -= rad if c > 0 else 0.0
                 if c < contact_tol_m:
@@ -259,7 +280,7 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
                         "units": {u: {"kind": tr.kind, "n_samples": int(len(tr.t)), "t_end_s": float(tr.t[-1])} for u, tr in trs.items()},
                         "object_watertight": wt, "unmodeled_parts": UNMODELED},
             "settings": {"contact_tol_m": contact_tol_m, "ds_m": ds_m, "step_m": step_m, "dt_pair_s": dt_pair_s,
-                         "cap_m": cap_m, "pair_range_m": pair_range_m, "pair_step_m": pair_step_m, "speed_mps": speed_mps, "floor_z": floor_z,
+                         "cap_m": cap_m, "nonwatertight_clearance_m": nonwatertight_clearance_m, "hangar_mesh": hangar_mesh is not None, "pair_range_m": pair_range_m, "pair_step_m": pair_step_m, "speed_mps": speed_mps, "floor_z": floor_z,
                          "ceiling_z": ceiling_z, "mission_time_cap_s": mission_time_cap_s,
                          "hangar_bounds": {"min": lo.tolist(), "max": hi.tolist()},
                          "parts": P, "trajectory": "full planned path (not limited by --max-views)"}}

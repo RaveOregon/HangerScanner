@@ -85,3 +85,89 @@ def test_run_small_help_lists_stl():
     import subprocess
     out = subprocess.run([sys.executable, str(ROOT / "prototype" / "run_small.py"), "--help"], capture_output=True, text=True, cwd=ROOT)
     assert out.returncode == 0 and "--stl" in out.stdout
+
+
+# ---------------------------------------------------------------- deliberate collisions, one per contact type
+def _only_unplanned(r, **match):
+    out = [e for e in r["events"] if all(e.get(k) == v for k, v in match.items())]
+    assert out, f"no event {match} in {[(e['unit'], e['part'], e['other']) for e in r['events']]}"
+    for e in out:
+        assert e["planned"] is False and e["t_start"] <= e["t"] <= e["t_end"] and e["part"] and e["unit"]
+    return out
+
+
+def test_deliberate_unit_part_vs_object():
+    cube = _box((2, 2, 2), (0, 0, 1))
+    path = [_pt(0.0, (6, 0, 0.5), "ground1"), _pt(6.0, (0, 0, 0.5), "ground1")]  # ground bot drives into the cube
+    r = CL.audit_trajectory(path, cube, HANGAR, speed_mps=1.0, ds_m=0.1)
+    ev = _only_unplanned(r, unit="ground1", other="object")
+    assert {e["part"] for e in ev} & {"ground_chassis", "ground_wheels", "ground_sensor_body"}
+    assert min(e["t_start"] for e in ev) > 1.0  # not at the start, the bot is still 6 m away
+    assert r["summary"]["n_object"] == len(ev) and all(e["detection"] == "inside_test" for e in ev)
+
+
+def test_deliberate_unit_vs_hangar_mesh_structure():
+    # a pillar that exists only in the hangar MESH (the bounding box is far larger), plus a thin open wall panel
+    pillar = _box((1, 1, 8), (10, 0, 4))
+    panel = trimesh.Trimesh(vertices=[[0, 8, 0], [6, 8, 0], [6, 8, 6], [0, 8, 6]], faces=[[0, 1, 2], [0, 2, 3]])
+    hangar_mesh = trimesh.util.concatenate([pillar, panel])
+    assert not hangar_mesh.is_watertight
+    r = CL.audit_trajectory([_pt(0.0, (4, 0, 5), "crane"), _pt(6.0, (10, 0, 5), "crane")], FAR_OBJECT, HANGAR,
+                            speed_mps=1.0, ds_m=0.1, hangar_mesh=hangar_mesh)
+    ev = _only_unplanned(r, unit="crane", other="hangar:mesh")
+    assert any(e["part"] == "crane_head" for e in ev) and all(e["detection"] == "nearest_surface" for e in ev)
+    assert r["summary"]["n_hangar"] == len(r["events"])  # the box alone sees nothing here
+    box_only = CL.audit_trajectory([_pt(0.0, (4, 0, 5), "crane"), _pt(6.0, (10, 0, 5), "crane")], FAR_OBJECT, HANGAR,
+                                   speed_mps=1.0, ds_m=0.1)
+    assert box_only["events"] == []
+    # a bot touching the panel is caught too, wheels on the floor stay planned/not duplicated as mesh contacts
+    g = CL.audit_trajectory([_pt(0.0, (3, 6, 0.5), "ground1"), _pt(4.0, (3, 8, 0.5), "ground1")], FAR_OBJECT, HANGAR,
+                            speed_mps=1.0, ds_m=0.1, hangar_mesh=hangar_mesh)
+    _only_unplanned(g, unit="ground1", other="hangar:mesh")
+    assert not [e for e in g["events"] if e["other"] == "hangar:mesh" and e["part"] == "ground_wheels" and e["planned"]]
+
+
+def test_deliberate_unit_vs_hangar_wall_box_still_works():
+    r = CL.audit_trajectory([_pt(0.0, (10, 0, 5), "crane"), _pt(4.0, (19.8, 0, 5), "crane")], FAR_OBJECT, HANGAR,
+                            speed_mps=3.0, ds_m=0.1)
+    ev = _only_unplanned(r, unit="crane", other="hangar:wall_x_max")
+    assert r["summary"]["n_hangar"] == len(ev) and ev[0]["t_start"] > 0.0
+
+
+def test_deliberate_unit_vs_unit_ground_ground():
+    path = [_pt(0.0, (-4, 0, 0.5), "ground1"), _pt(4.0, (0, 0, 0.5), "ground1"),
+            _pt(0.0, (4, 0, 0.5), "ground2"), _pt(4.0, (0.6, 0, 0.5), "ground2")]  # head-on, they meet
+    r = CL.audit_trajectory(path, FAR_OBJECT, HANGAR, speed_mps=2.0, ds_m=0.1)
+    ev = _only_unplanned(r, unit="ground1", other="ground2")
+    assert all(e["other_part"] for e in ev) and 2.0 < min(e["t_start"] for e in ev) <= 4.0
+    assert r["summary"]["n_unit_unit"] == len(ev)
+
+
+def test_deliberate_crane_head_vs_ground_unit():
+    ground = [_pt(0.0, (0, 0, 0.5), "ground1"), _pt(8.0, (0, 0, 0.5), "ground1")]
+    crane = [_pt(0.0, (0, 0, 6.0), "crane"), _pt(8.0, (0, 0, 0.8), "crane")]  # head lowered onto the bot
+    r = CL.audit_trajectory(ground + crane, FAR_OBJECT, HANGAR, speed_mps=1.0, ds_m=0.1)
+    ev = _only_unplanned(r, unit="crane", other="ground1")
+    assert {"crane_head"} <= {e["part"] for e in ev} and all(e["other_part"].startswith("ground") for e in ev)
+    assert 0.0 < min(e["t_start"] for e in ev) <= 8.0
+    # same crane path with the bot parked far away: no unit-unit event
+    far = [_pt(0.0, (12, 12, 0.5), "ground1"), _pt(8.0, (12, 12, 0.5), "ground1")]
+    assert CL.audit_trajectory(far + crane, FAR_OBJECT, HANGAR, speed_mps=1.0, ds_m=0.1)["summary"]["n_unit_unit"] == 0
+
+
+def test_nonwatertight_object_uses_nearest_surface_threshold():
+    cube = _box((2, 2, 2), (0, 0, 1))
+    open_box = trimesh.Trimesh(cube.vertices, cube.faces[~np.isin(np.arange(len(cube.faces)), [i for i, n in enumerate(cube.face_normals) if n[2] > 0.5])])
+    assert not open_box.is_watertight
+    # crane eye 2 cm clear of the x=+1 face (head radius 0.5): a gap, not a penetration
+    path = [_pt(0.0, (1.52, 0, 1), "crane"), _pt(2.0, (1.52, 0, 1), "crane")]
+    r = CL.audit_trajectory(path, open_box, HANGAR, hangar_mesh=None)
+    ev = _only_unplanned(r, unit="crane", other="object", part="crane_head")
+    assert all(e["detection"] == "nearest_surface" and e["min_clearance_m"] >= 0 for e in ev)
+    assert 0.0 <= ev[0]["min_clearance_m"] < 0.05 and r["summary"]["object_watertight"] is False
+    # threshold off (contact_tol only): 2 cm gap is not a collision
+    off = CL.audit_trajectory(path, open_box, HANGAR, nonwatertight_clearance_m=0.0)
+    assert not [e for e in off["events"] if e["other"] == "object"]
+    # a farther gap (20 cm) is clear with the default threshold
+    far = CL.audit_trajectory([_pt(0.0, (1.7, 0, 1), "crane"), _pt(2.0, (1.7, 0, 1), "crane")], open_box, HANGAR)
+    assert not [e for e in far["events"] if e["other"] == "object"]
