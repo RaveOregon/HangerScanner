@@ -61,20 +61,23 @@ export function frustumSegments(fovDeg, rangeM, m) {
  * What to draw per track. products = manifest products (by name). Returns
  * {parts:[{track, role, product|null, label, note}], gaps:[strings]} -- every part without a product is a named gap.
  */
-export function planParts(pb, products) {
-  const have = new Set(products.map(p => p.product)), parts = [], gaps = [], seenHead = new Set();
+export function planParts(pb, products, layoutH = null) {
+  const H = layoutH || {}, have = new Set(products.map(p => p.product)), parts = [], gaps = [], seenHead = new Set();
   for (const [sid, tr] of Object.entries(pb.tracks || {})) {
     const sensorOk = tr.sensor_product && have.has(tr.sensor_product);
     parts.push({ track: sid, role: 'sensor', product: sensorOk ? tr.sensor_product : null, label: sid + (sensorOk ? '' : ' (no model)'), note: tr.sensor_product_note });
     if (!sensorOk) gaps.push(sid + ' sensor: ' + (tr.sensor_product ? tr.sensor_product + ' not in manifest' : tr.sensor_product_note || 'no product model'));
     if (tr.kind === 'ground') {
-      const ok = tr.base_product && have.has(tr.base_product);
-      parts.push({ track: sid, role: 'base', product: ok ? tr.base_product : null, label: sid + ' base' + (ok ? ' (stand-in ' + tr.base_product + ')' : ' (no model)'), note: tr.base_product_note });
+      const bp = (H.ground_base && have.has(H.ground_base)) ? H.ground_base : tr.base_product;
+      const ok = bp && have.has(bp);
+      parts.push({ track: sid, role: 'base', product: ok ? bp : null, label: sid + ' base' + (ok ? (H.ground_base === bp ? ' (' + bp + ')' : ' (stand-in ' + bp + ')') : ' (no model)'), note: tr.base_product_note });
       if (!ok) gaps.push(sid + ' base: no model');
     } else if (!seenHead.has(tr.unit)) {
       seenHead.add(tr.unit);
-      parts.push({ track: sid, role: 'head', product: null, label: tr.unit + ' crane head (no model)', note: tr.base_product_note });
-      gaps.push(tr.unit + ' crane head/bridge: ' + (tr.base_product_note || 'no product model'));
+      const hp = H.crane_head && have.has(H.crane_head) ? H.crane_head : null;
+      parts.push({ track: sid, role: 'head', product: hp, label: tr.unit + (hp ? ' crane head (own design)' : ' crane head (no model)'), note: tr.base_product_note });
+      if (hp && H.lidar && have.has(H.lidar)) parts.push({ track: sid, role: 'lidar', product: H.lidar, label: tr.unit + ' safety lidar (Hesai XT32)' });
+      gaps.push(tr.unit + (hp ? ' bridge/hoist/cable (not drawn): ' : ' crane head/bridge: ') + (tr.base_product_note || 'no product model'));
     }
   }
   return { parts, gaps: [...new Set(gaps)] };

@@ -5262,6 +5262,1116 @@
     "no top module or sensor mast"
    ],
    "label": "MiR250"
+  },
+  {
+   "product": "RANGER_MINI_V2",
+   "label": "AgileX Ranger Mini V2",
+   "frame_convention": "URDF, metres, z up, x forward",
+   "license": {
+    "spdx": "MIT",
+    "holder": "Toshinori Kitamura (BruceChanJianLe/ranger_mini_v2_description)",
+    "file": "ranger_mini_v2_description/LICENSE",
+    "source_repo": "https://github.com/BruceChanJianLe/ranger_mini_v2_description",
+    "commit": null,
+    "maker_official": false,
+    "note": "community port of AgileX meshes, not published by AgileX; layout H names Ranger Mini, this is the V2 body"
+   },
+   "links": [
+    {
+     "name": "base_footprint",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/ranger_mini_v2_body.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 12792,
+       "watertight": false,
+       "bytes": 639684,
+       "bounds_link_m": {
+        "min": [
+         -0.377,
+         -0.2502,
+         0.0793
+        ],
+        "max": [
+         0.3604,
+         0.2503,
+         0.349
+        ],
+        "extent": [
+         0.7374,
+         0.5005,
+         0.2697
+        ]
+       }
+      }
+     ],
+     "collision": []
+    },
+    {
+     "name": "fl_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.245075837
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.183096605
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.109006126
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/ranger_mini_v2_wheel_fl.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 998,
+       "watertight": false,
+       "bytes": 49984,
+       "bounds_link_m": {
+        "min": [
+         -0.1009,
+         -0.0488,
+         -0.1007
+        ],
+        "max": [
+         0.1009,
+         0.0488,
+         0.1007
+        ],
+        "extent": [
+         0.2018,
+         0.0977,
+         0.2014
+        ]
+       }
+      }
+     ],
+     "collision": []
+    },
+    {
+     "name": "fr_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.245388218
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.183629885
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.108886954
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/ranger_mini_v2_wheel_fr.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 996,
+       "watertight": false,
+       "bytes": 49884,
+       "bounds_link_m": {
+        "min": [
+         -0.1011,
+         -0.0493,
+         -0.1008
+        ],
+        "max": [
+         0.1011,
+         0.0493,
+         0.1008
+        ],
+        "extent": [
+         0.2023,
+         0.0986,
+         0.2017
+        ]
+       }
+      }
+     ],
+     "collision": []
+    },
+    {
+     "name": "rl_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.245143356
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.183561453
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.108818878
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/ranger_mini_v2_wheel_rl.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 998,
+       "watertight": false,
+       "bytes": 49984,
+       "bounds_link_m": {
+        "min": [
+         -0.101,
+         -0.0493,
+         -0.101
+        ],
+        "max": [
+         0.101,
+         0.0493,
+         0.101
+        ],
+        "extent": [
+         0.2021,
+         0.0986,
+         0.2019
+        ]
+       }
+      }
+     ],
+     "collision": []
+    },
+    {
+     "name": "rr_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.245163517
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.158381365
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.109507582
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/ranger_mini_v2_wheel_rr.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 998,
+       "watertight": false,
+       "bytes": 49984,
+       "bounds_link_m": {
+        "min": [
+         -0.1009,
+         -0.0743,
+         -0.1008
+        ],
+        "max": [
+         0.1009,
+         0.0743,
+         0.1008
+        ],
+        "extent": [
+         0.2017,
+         0.1487,
+         0.2017
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "base_footprint_joint",
+     "type": "fixed",
+     "parent": "base_footprint",
+     "child": "base_link",
+     "origin": {
+      "xyz": [
+       0,
+       0,
+       0
+      ],
+      "rpy": [
+       0,
+       0,
+       0
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "fl_wheel_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "fl_wheel_link",
+     "origin": {
+      "xyz": [
+       0.245076,
+       0.183097,
+       0.109006
+      ],
+      "rpy": [
+       0,
+       0,
+       0
+      ]
+     },
+     "axis": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "name": "fr_wheel_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "fr_wheel_link",
+     "origin": {
+      "xyz": [
+       0.245388,
+       -0.18363,
+       0.108887
+      ],
+      "rpy": [
+       0,
+       0,
+       0
+      ]
+     },
+     "axis": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "name": "rl_wheel_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "rl_wheel_link",
+     "origin": {
+      "xyz": [
+       -0.245143,
+       0.183561,
+       0.108819
+      ],
+      "rpy": [
+       0,
+       0,
+       0
+      ]
+     },
+     "axis": [
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "name": "rr_wheel_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "rr_wheel_link",
+     "origin": {
+      "xyz": [
+       -0.245164,
+       -0.158381,
+       0.109508
+      ],
+      "rpy": [
+       0,
+       0,
+       0
+      ]
+     },
+     "axis": [
+      0,
+      1,
+      0
+     ]
+    }
+   ],
+   "caveats": [
+    "community mesh of the Ranger Mini V2, not an AgileX release",
+    "wheel steering joints are not modelled",
+    "decimated; no sensor deck or mast"
+   ]
+  },
+  {
+   "product": "HESAI_XT32",
+   "label": "Hesai XT32",
+   "frame_convention": "URDF, metres, z up",
+   "license": {
+    "spdx": "Apache-2.0",
+    "holder": "Oxford DRS / ori-drs",
+    "file": "hesai_description/LICENSE",
+    "source_repo": "https://github.com/ori-drs/hesai_description",
+    "commit": null,
+    "maker_official": false,
+    "note": "meshes taken from Hesai CAD by the repo author (README); repo not maintained by Hesai"
+   },
+   "links": [
+    {
+     "name": "hesai_base",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/hesai_xt32.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 5000,
+       "watertight": false,
+       "bytes": 250084,
+       "bounds_link_m": {
+        "min": [
+         -0.0536,
+         -0.0515,
+         -0.0
+        ],
+        "max": [
+         0.0515,
+         0.0515,
+         0.076
+        ],
+        "extent": [
+         0.1051,
+         0.103,
+         0.076
+        ]
+       }
+      }
+     ],
+     "collision": []
+    },
+    {
+     "name": "hesai_lidar",
+     "root_from_link": [
+      [
+       0.0,
+       -1.0,
+       0.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0464
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "hesai_base_to_hesai_lidar",
+     "type": "fixed",
+     "parent": "hesai_base",
+     "child": "hesai_lidar",
+     "origin": {
+      "xyz": [
+       0,
+       0,
+       0.0464
+      ],
+      "rpy": [
+       0,
+       0,
+       1.5707963
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "caveats": [
+    "collision cylinder r 51.5 mm x 76 mm in the source URDF"
+   ]
+  },
+  {
+   "product": "CRANE_HEAD_H",
+   "label": "Crane sensor head (own design)",
+   "frame_convention": "head frame, +z = sensor boresight, metres",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "simple frame from config head_offsets; dimensions are placeholders, not a manufacturer part"
+   },
+   "links": [
+    {
+     "name": "head_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/crane_head_h.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 156,
+       "watertight": true,
+       "bytes": 7884,
+       "bounds_link_m": {
+        "min": [
+         -0.37,
+         -0.32,
+         -0.41
+        ],
+        "max": [
+         0.37,
+         0.32,
+         0.02
+        ],
+        "extent": [
+         0.74,
+         0.64,
+         0.43
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "mount_points": {
+    "lidar_top_plate_z": -0.345,
+    "sensor_pads": [
+     [
+      -0.25,
+      -0.2,
+      0.0
+     ],
+     [
+      0.25,
+      -0.2,
+      0.0
+     ],
+     [
+      -0.25,
+      0.2,
+      0.0
+     ],
+     [
+      0.25,
+      0.2,
+      0.0
+     ]
+    ]
+   },
+   "caveats": [
+    "own structure: aluminium-extrusion frame sized from medium_h head_offsets",
+    "sensor bodies, cabling and hoist hardware not modelled"
+   ]
+  },
+  {
+   "product": "FIDUCIAL_APRILTAG_PLATE",
+   "label": "AprilTag-style plate (own, 0.20 m)",
+   "frame_convention": "plate centre, +z = tag face normal",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "0.16 m tag on a 0.20 m plate; pattern not a decodable id"
+   },
+   "links": [
+    {
+     "name": "plate",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/fiducial_apriltag_plate.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 612,
+       "watertight": true,
+       "bytes": 30684,
+       "bounds_link_m": {
+        "min": [
+         -0.1,
+         -0.1,
+         -0.008
+        ],
+        "max": [
+         0.1,
+         0.1,
+         0.002
+        ],
+        "extent": [
+         0.2,
+         0.2,
+         0.01
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "caveats": [
+    "tag size and plate size are placeholders"
+   ]
   }
  ],
  "skipped": [],
@@ -5443,5 +6553,11 @@
     }
    }
   ]
+ },
+ "layout_h": {
+  "ground_base": "RANGER_MINI_V2",
+  "crane_head": "CRANE_HEAD_H",
+  "lidar": "HESAI_XT32",
+  "fiducial": "FIDUCIAL_APRILTAG_PLATE"
  }
 }

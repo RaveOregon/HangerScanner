@@ -82,7 +82,7 @@
         <input id="r16T" type="range" min="0" max="0" value="0" step="0.1"></div>
       <label><input type="checkbox" id="r16Path" checked> Paths (solid = travelled, dim = planned)</label>
       <label><input type="checkbox" id="r16Fov" checked> FOV while capturing</label>
-      <label><input type="checkbox" id="r16Fid" checked> Fiducials / anchors</label>
+      <label><input type="checkbox" id="r16Fid" checked> Fiducials / anchors</label> <button id="r16Frame" title="fit the camera to poses and fiducials">Frame all</button>
       <div id="r16Stats" style="white-space:pre-wrap;font-size:12px"></div>
     </div></div>
   <div id="pbWrap" style="display:none"><div id="pb"><button id="play">Play</button><input id="pbR" type="range" min="0" max="0" value="0"></div><div id="pbT"></div></div>
@@ -92,7 +92,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { summarize, rmsDisplay } from './summary.mjs';
-import { buildModels, translate } from './models.mjs';
+import { buildModels, translate, mul, axisAngle } from './models.mjs';
 import * as PB from './playback.mjs';
 
 const $ = id => document.getElementById(id);
@@ -531,16 +531,20 @@ async function r16Build(pb) {
     const mr = await fetch(qp.get('manifest') || './models_manifest.json'); if (!mr.ok) throw new Error('manifest HTTP ' + mr.status);
     manifest = await mr.json();
   } catch (e) { loadErr = 'models not loaded (' + e.message + ')'; }
-  const plan = PB.planParts(pb, manifest.products);
+  const plan = PB.planParts(pb, manifest.products, manifest.layout_h);
   const withModel = plan.parts.filter(p => p.product);
-  if (withModel.length) {
+  // AprilTag-style plates: one static placement per non-TLS fiducial (own-design plate, real size)
+  const fidPl = (manifest.layout_h && manifest.layout_h.fiducial && manifest.products.some(q => q.product === manifest.layout_h.fiducial))
+    ? (pb.fiducials || []).filter(f => f.kind !== 'tls_station').map(f => ({ product: manifest.layout_h.fiducial, label: f.id + ' ' + f.kind, world_from_root: translate(...f.xyz), pose: {} })) : [];
+  if (withModel.length || fidPl.length) {
     const meshBase = (qp.get('meshbase') || '../../assets/models/').replace(/\/?$/, '/');
-    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })) } },
+    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: [...withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })), ...fidPl] } },
       async p => { const r = await fetch(meshBase + p); if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.arrayBuffer(); }, labelHost);
     scene.add(r16.mh.group);
     r16.mh.setVisible('collision', false); r16.mh.setVisible('fov', false); // the sim sensor frustum below is the FOV shown
     if (r16.mh.errors.length) lines.push('model load errors: ' + r16.mh.errors.length);
   }
+  r16.fidItems = r16.mh ? r16.mh.items.slice(withModel.length) : [];
   r16.parts = plan.parts.map(p => ({ ...p, item: p.product ? r16.mh.items[withModel.indexOf(p)] : null, ph: null }));
   for (const p of r16.parts) if (!p.item) {
     p.ph = wire(new THREE.BoxGeometry(...(p.role === 'head' ? [0.8, 0.8, 0.5] : [0.25, 0.25, 0.25])), 0xffaa00);
@@ -559,11 +563,14 @@ async function r16Build(pb) {
     r16.tracks.push({ id, tr, planned, trav, fr, caps });
   });
   (pb.fiducials || []).forEach(f => {
+    if (f.kind !== 'tls_station' && fidPl.length) return; // drawn as a plate model above
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0x66ff66 }));
-    m.position.set(...f.xyz); m.userData.fid = true; r16.group.add(m); r16Label(m, f.id + ' ' + f.kind + ' (no model)', 'rgba(20,110,20,.9)');
+    m.position.set(...f.xyz); m.userData.fid = true; r16.group.add(m); r16Label(m, f.id + ' ' + f.kind + (f.kind === 'tls_station' ? ' (NO MODEL: Leica RTC360 not available)' : ' (no model)'), 'rgba(20,110,20,.9)');
   });
   r16.gaps = [...plan.gaps, ...(pb.gaps || []), ...(loadErr ? [loadErr] : [])];
   r16.lines0 = lines;
+  const pr = Math.max(2, ...r16.tracks.flatMap(x => x.tr.poses.map(q => Math.hypot(...q.p))));
+  (pb.fiducials || []).forEach(f => { const d = Math.hypot(...f.xyz); if (d > 5 * pr) lines.push(f.id + ' is ' + d.toFixed(0) + ' m from the origin, outside the default view (poses stay within ' + pr.toFixed(1) + ' m): press Frame all'); });
   const T = $('r16T'); T.max = pb.t_end_s || 0; T.value = 0; $('r16Ctl').style.display = 'block';
   if (!r16.tracks.length) lines.push('NO POSES in this playback.json (run stored no trajectory): nothing to animate.');
   const all = r16.tracks.flatMap(x => x.tr.poses.map(q => q.p));
@@ -573,6 +580,15 @@ async function r16Build(pb) {
   r16Apply(0);
   document.body.dataset.r16 = 'ready';
 }
+$('r16Frame').addEventListener('click', () => {
+  if (!r16.pb) return;
+  const pts = [...r16.tracks.flatMap(x => x.tr.poses.map(q => q.p)), ...(r16.pb.fiducials || []).map(f => f.xyz)];
+  if (!pts.length) return;
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map(q => new THREE.Vector3(...q))); g.computeBoundingSphere();
+  const r = Math.max(g.boundingSphere.radius, 2);
+  controls.target.copy(g.boundingSphere.center); camera.position.copy(g.boundingSphere.center).add(new THREE.Vector3(-r * 1.2, -r * 2, r * 1.2));
+  camera.far = Math.max(camera.far, r * 20); camera.updateProjectionMatrix(); controls.update();
+});
 function r16Apply(t) {
   r16.t = t; $('r16T').value = t;
   const lines = [...(r16.lines0 || []), 't = ' + t.toFixed(1) + ' / ' + (r16.pb.t_end_s || 0).toFixed(1) + ' s'];
@@ -589,6 +605,7 @@ function r16Apply(t) {
       let m;
       if (p.role === 'sensor') m = p.item ? PB.rootForOptical(sm, p.item.product.optical_frame.base_from_optical) : sm;
       else if (p.role === 'base') m = PB.groundBaseMatrix(s.p, s.yaw);
+      else if (p.role === 'lidar') m = mul(sm, mul(translate(0, 0, -0.345), axisAngle([1, 0, 0], Math.PI))); // on the head top plate, lidar up = head -z
       else m = sm;
       if (p.item) {
         setM4(p.item.root, m);
@@ -599,8 +616,9 @@ function r16Apply(t) {
     lines.push(k.id + ' (' + k.tr.kind + ') ' + s.p.map(v => v.toFixed(2)).join(', ') + (cap ? '  CAPTURING (FOV on)' : ''));
   }
   r16.group.children.forEach(o => { if (o.userData.fid) o.visible = $('r16Fid').checked; });
+  (r16.fidItems || []).forEach(it => { it.root.visible = $('r16Fid').checked; });
   $('r16Stats').textContent = lines.join('\n') + '\n\nMODEL GAPS / NOT SHOWN:\n- ' + (r16.gaps.length ? r16.gaps.join('\n- ') : 'none') +
-    '\n\nJOINTS: only MiR250 wheel joints move (angle = travel distance / 0.1 m). Zivid/PhoXi URDFs have only fixed joints; no joint data exists for crane, tracker, TLS.' +
+    '\n\nJOINTS: only ground-base wheel joints move (angle = travel distance / 0.1 m; Ranger Mini wheel radius ~0.1 m). Sensor URDFs have only fixed joints; no joint data exists for crane, tracker, TLS.' +
     (r16.pb.synthetic ? '\n\nSYNTHETIC DEMO PATH, not a mission.' : '');
 }
 async function r16Load(pb) { try { msg(''); await r16Build(pb); } catch (e) { msg('Playback: ' + e.message); document.body.dataset.r16 = 'error'; } }

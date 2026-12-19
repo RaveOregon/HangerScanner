@@ -42,4 +42,6 @@ const pz = JSON.parse(JSON.stringify(pb)); for (const t of Object.values(pz.trac
 ok(PB.planParts(pz, man.products).parts.filter(p => p.role === 'sensor').every(p => p.product === 'ZIVID_2_PLUS_L110'), 'zivid sensor maps to a real product');
 const stub = JSON.parse(fs.readFileSync('../outputs/collision_smoke/playback.json', 'utf8'));
 ok(PB.trackIds(stub).length === 0 && stub.gaps[0].includes('no trajectory'), 'stub states the missing trajectory');
+// layout H: manifest layout_h picks real ranger/head/lidar products
+{ const prods = ['RANGER_MINI_V2','CRANE_HEAD_H','HESAI_XT32'].map(product => ({ product })); const pr = PB.planParts(pb, prods, { ground_base: 'RANGER_MINI_V2', crane_head: 'CRANE_HEAD_H', lidar: 'HESAI_XT32' }); ok(pr.parts.some(p => p.role === 'lidar') && pr.parts.filter(p => p.role === 'base').every(p => p.product === 'RANGER_MINI_V2') && pr.parts.filter(p => p.role === 'head').every(p => p.product === 'CRANE_HEAD_H'), 'layout_h maps base, head and lidar'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
