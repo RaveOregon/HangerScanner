@@ -38,6 +38,7 @@ Records: `prototype/viewer/models_manifest.json` (license block per product) and
 |---|---|---|---|---|
 | Zivid 2+ M130, Zivid 2+ M60, Zivid 2+ L110, Zivid 3 XL250 | https://github.com/zivid/zivid-ros at `1c67a65a6230bb8cacb58d92b47a483bd4ab5d32` (`assets/models/zivid-ros/LICENSE`) | BSD-3-Clause | Zivid AS | yes |
 | PhoXi S, PhoXi M | https://github.com/photoneo/phoxi_camera at `690aa291e08d7e84431b673976c79e29e06659c4` (`assets/models/phoxi_camera/LICENSE`) | MIT | Photoneo s.r.o. | yes |
+| Photoneo MotionCam-3D Color M (visual STL) | https://github.com/photoneo-3d/PhoXi-ROS-API at `614aba7d66461ebc13c8e8a66b6cec19a0a54459` (`assets/models/h/PHOXI_ROS_API_LICENSE.txt`) | MIT | Photoneo s. r. o. | yes |
 | MiR250 | https://github.com/DFKI-NI/mir_robot at `0f32785392019e19dc8919e573f63ab3c85b5c0c` (`assets/models/mir_robot/LICENSE`) | BSD-3-Clause | DFKI GmbH and contributors | **no** |
 
 Flags:

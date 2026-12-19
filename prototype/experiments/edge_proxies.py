@@ -8,7 +8,7 @@ import websockets
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 PORT = 9335
-KEEP = ("MotionCam", "ground0 (", "ground1 (", "crane0 (", "RTC360", "AT960", "T-Mac", "proxy", "PROXY")
+KEEP = ("MotionCam", "ground0", "ground1", "crane0", "RTC360", "AT960", "T-Mac", "proxy", "PROXY")
 
 
 async def main(base, run, prefix, t):

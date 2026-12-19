@@ -9,6 +9,7 @@ docs/design/model_sourcing_h.md. Needs fast-simplification (uv pip install fast-
 from __future__ import annotations
 
 import json
+import os
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -270,17 +271,45 @@ def tmac_proxy() -> dict:
                   "metres, origin = body centre, +z = face toward the tracker (reflector side)")
 
 
+PHOXI_SRC = Path(os.environ.get("PHOXI_ROS_API_DIR", ""))   # clone of github.com/photoneo-3d/PhoXi-ROS-API (scratch, outside repo)
+PHOXI_COMMIT = "614aba7d66461ebc13c8e8a66b6cec19a0a54459"
+PHOXI_URL = "https://github.com/photoneo-3d/PhoXi-ROS-API"
+
+
+def motioncam_color_m() -> dict | None:
+    """Photoneo's own MIT visual mesh MotionCam-3D-Color-M.stl (mm, URDF scale 0.001). Native 428 x 68 x 85 mm, NOT scaled
+    to the 439 mm M+ figure. Re-framed to the proxy convention: rotate 180 deg about z (+x toward projector), front face at z=0,
+    origin x = URDF origin (8 mm from the camera cover centre), +z boresight (front = the face carrying the lens covers)."""
+    src = PHOXI_SRC / "phoxi_camera_description" / "meshes" / "visual" / "MotionCam-3D-Color-M.stl"
+    if not src.is_file():
+        return None
+    m = trimesh.load(src, process=False)
+    m.apply_scale(0.001)
+    m.apply_transform(trimesh.transformations.rotation_matrix(np.pi, [0, 0, 1]))
+    m.apply_translation((0, 0, -m.bounds[1][2]))
+    vis = _save(_shrink(m, 6000), "motioncam_3d_color_m.stl")
+    return {"product": "MOTIONCAM_3D_COLOR_M", "label": "Photoneo MotionCam-3D Color M (vendor mesh, MIT; M+ is 439 mm, mesh 428 mm)",
+            "frame_convention": "metres, +z boresight (out of the front face), +x toward projector, origin = URDF origin near the camera cover",
+            "license": _lic("MIT", "Photoneo s. r. o.", PHOXI_URL, "visual mesh phoxi_camera_description/meshes/visual/MotionCam-3D-Color-M.stl, decimated, re-framed",
+                            official=True, commit=PHOXI_COMMIT, file="assets/models/h/PHOXI_ROS_API_LICENSE.txt"),
+            "links": [_link("base_link", I4, [vis])], "joints": [],
+            "optical_frame": {"name": "optical_frame", "parent": "base_link", "origin": {"xyz": [0, 0, 0], "rpy": [0, 0, 0]},
+                              "base_from_optical": I4.tolist(), "note": "assumed = link origin, +z boresight; real optical centre not published in this repo"},
+            "caveats": ["mesh is the M/Color M housing (428 mm), the layout H part is the Color M+ (439 mm): 11 mm (2.5 %) shorter, not scaled",
+                        "front face and +x = projector side inferred from lens-cover geometry"]}
+
+
 def proxies() -> list[dict]:
     return [motioncam_proxy("MOTIONCAM_3D_M_PLUS_PROXY", "Photoneo MotionCam-3D M+ / M", 428, 350, [SRC_PHOTONEO, SRC_PHOTONEO_MP]),
             motioncam_proxy("MOTIONCAM_3D_S_PROXY", "Photoneo MotionCam-3D S / S+", 308, 230, [SRC_PHOTONEO, SRC_PHOTONEO_SP]),
             rtc360_proxy(), at960_proxy(), tmac_proxy()]
 
 def build(config=Path(__file__).resolve().parent / "config" / "medium_h.json") -> list[dict]:
-    return [ranger_mini(), hesai_xt32(), crane_head_h(config), fiducial_plate()] + proxies()
+    return [ranger_mini(), hesai_xt32(), crane_head_h(config), fiducial_plate()] + [p for p in [motioncam_color_m()] if p] + proxies()
 
 
 LAYOUT_H = {"ground_base": "RANGER_MINI_V2", "crane_head": "CRANE_HEAD_H", "lidar": "HESAI_XT32",
-            "fiducial": "FIDUCIAL_APRILTAG_PLATE", "motioncam": "MOTIONCAM_3D_M_PLUS_PROXY",
+            "fiducial": "FIDUCIAL_APRILTAG_PLATE", "motioncam": "MOTIONCAM_3D_COLOR_M", "motioncam_proxy": "MOTIONCAM_3D_M_PLUS_PROXY",
             "motioncam_s": "MOTIONCAM_3D_S_PROXY", "tls": "LEICA_RTC360_PROXY", "tracker": "LEICA_AT960_PROXY", "tmac": "LEICA_TMAC_PROXY"}
 
 

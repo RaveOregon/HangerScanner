@@ -6374,6 +6374,171 @@
    ]
   },
   {
+   "product": "MOTIONCAM_3D_COLOR_M",
+   "label": "Photoneo MotionCam-3D Color M (vendor mesh, MIT; M+ is 439 mm, mesh 428 mm)",
+   "frame_convention": "metres, +z boresight (out of the front face), +x toward projector, origin = URDF origin near the camera cover",
+   "license": {
+    "spdx": "MIT",
+    "holder": "Photoneo s. r. o.",
+    "file": "assets/models/h/PHOXI_ROS_API_LICENSE.txt",
+    "source_repo": "https://github.com/photoneo-3d/PhoXi-ROS-API",
+    "commit": "614aba7d66461ebc13c8e8a66b6cec19a0a54459",
+    "maker_official": true,
+    "note": "visual mesh phoxi_camera_description/meshes/visual/MotionCam-3D-Color-M.stl, decimated, re-framed"
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/motioncam_3d_color_m.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 6000,
+       "watertight": false,
+       "bytes": 300084,
+       "bounds_link_m": {
+        "min": [
+         -0.0501,
+         -0.0298,
+         -0.085
+        ],
+        "max": [
+         0.3779,
+         0.0381,
+         0.0
+        ],
+        "extent": [
+         0.428,
+         0.0679,
+         0.085
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0,
+      0,
+      0
+     ],
+     "rpy": [
+      0,
+      0,
+      0
+     ]
+    },
+    "base_from_optical": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "assumed = link origin, +z boresight; real optical centre not published in this repo"
+   },
+   "caveats": [
+    "mesh is the M/Color M housing (428 mm), the layout H part is the Color M+ (439 mm): 11 mm (2.5 %) shorter, not scaled",
+    "front face and +x = projector side inferred from lens-cover geometry"
+   ]
+  },
+  {
    "product": "MOTIONCAM_3D_M_PLUS_PROXY",
    "label": "Photoneo MotionCam-3D M+ / M (DIMENSION PROXY, not vendor CAD)",
    "proxy": true,
@@ -7350,7 +7515,8 @@
   "crane_head": "CRANE_HEAD_H",
   "lidar": "HESAI_XT32",
   "fiducial": "FIDUCIAL_APRILTAG_PLATE",
-  "motioncam": "MOTIONCAM_3D_M_PLUS_PROXY",
+  "motioncam": "MOTIONCAM_3D_COLOR_M",
+  "motioncam_proxy": "MOTIONCAM_3D_M_PLUS_PROXY",
   "motioncam_s": "MOTIONCAM_3D_S_PROXY",
   "tls": "LEICA_RTC360_PROXY",
   "tracker": "LEICA_AT960_PROXY",

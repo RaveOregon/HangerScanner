@@ -67,7 +67,8 @@ export function planParts(pb, products, layoutH = null) {
   const proxyOf = n => products.some(q => q.product === n && q.proxy);
   for (const [sid, tr] of Object.entries(pb.tracks || {})) {
     // Photoneo MotionCam tracks (note names Photoneo, no product) use the datasheet-sized layout H proxy when the manifest has one
-    const sp = tr.sensor_product || (H.motioncam && /photoneo|motioncam/i.test(tr.sensor_product_note || '') ? H.motioncam : null);
+    const mc = H.motioncam && have.has(H.motioncam) ? H.motioncam : (H.motioncam_proxy || H.motioncam); // real mesh first, dimension proxy as fallback
+    const sp = tr.sensor_product || (mc && /photoneo|motioncam/i.test(tr.sensor_product_note || '') ? mc : null);
     const sensorOk = sp && have.has(sp);
     parts.push({ track: sid, role: 'sensor', product: sensorOk ? sp : null, label: sid + (sensorOk ? (proxyOf(sp) ? ' (' + PROXY_LABEL + ')' : '') : ' (no model)'), note: tr.sensor_product_note });
     if (!sensorOk) gaps.push(sid + ' sensor: ' + (tr.sensor_product ? tr.sensor_product + ' not in manifest' : tr.sensor_product_note || 'no product model'));
