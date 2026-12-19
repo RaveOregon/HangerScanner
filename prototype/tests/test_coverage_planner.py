@@ -403,3 +403,17 @@ def test_crane_head_splay_footprint_gain_and_central_gap():
     central = (np.abs(cells[:, 0]) <= 0.2) & (np.abs(cells[:, 1]) <= 0.15)
     got = np.zeros(len(cells), bool); got[s] = True
     assert got[central].all()
+
+
+def test_gain_per_second_prefers_the_cheap_unit_and_rate_stop_drops_the_tail():
+    sets = [np.arange(0, 10), np.arange(0, 8), np.arange(10, 12), np.arange(12, 13)]
+    plain, _, _ = C._lazy_greedy(sets, 13, 1, None)
+    assert plain[0] == 0
+    # candidate 0 (10 cells) costs 20 s, candidate 1 (8 cells, overlapping) costs 2 s: the cheap one goes first
+    cost = np.array([20.0, 2.0, 2.0, 2.0])
+    ch, cov, info = C._lazy_greedy(sets, 13, 1, None, cost)
+    assert ch[0] == 1 and info["picks"][0][2] == pytest.approx(4.0)
+    # stop at 0.6 cells/s: candidate 3 (1 cell / 2 s = 0.5) is cut, covers nothing, and is reported with its cells
+    ch, cov, info = C._lazy_greedy(sets, 13, 1, None, cost, np.full(4, 0.6))
+    assert 3 not in ch and not cov[12]
+    assert sorted(info["dropped"]) == [(0, 2), (3, 1)] and 2 in ch

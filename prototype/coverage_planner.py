@@ -218,22 +218,67 @@ def _credit_heads(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc, mu
     return out
 
 
-def _lazy_greedy(sets, n_cells, min_gain, max_views):
+def _lazy_greedy(sets, n_cells, min_gain, max_views, cost_s=None, rate_stop=None):
+    """Lazy greedy set cover. Plain: pick by new-cell count. With `cost_s` (seconds of unit time per candidate: dwell plus
+    an assumed travel) it picks by new cells per second; a gain only falls as cells are covered, so the key (gain / cost)
+    only falls too and the lazy re-check stays exact. `rate_stop` (per candidate, cells per second, 0 = off): a candidate
+    whose rate is below its own unit's stop rate is dropped for good and covers nothing, so each unit stops at its own
+    knee. Returns (chosen, covered, info); info["picks"] = (index, gain, rate) in pick order, info["dropped"] = candidates
+    cut by the rate stop, in rate order, with the cells they would still have added (shadow pass: never part of the plan)."""
     covered = np.zeros(n_cells, bool)
-    heap = [(-len(s), i) for i, s in enumerate(sets) if len(s)]
+    timed = cost_s is not None
+    c = np.asarray(cost_s, float) if timed else None
+    key = (lambda g, i: g / c[i]) if timed else (lambda g, i: float(g))
+    heap = [(-key(len(s), i), i) for i, s in enumerate(sets) if len(s)]
     heapq.heapify(heap)
-    chosen = []
+    chosen, picks, cut = [], [], []
     while heap and (max_views is None or len(chosen) < max_views):
         neg, i = heapq.heappop(heap)
         gain = int((~covered[sets[i]]).sum())
         if gain < min_gain:
             continue
-        if gain < -neg:
-            heapq.heappush(heap, (-gain, i))
+        k = key(gain, i)
+        if k < -neg - 1e-12:
+            heapq.heappush(heap, (-k, i))
+            continue
+        if rate_stop is not None and rate_stop[i] > 0 and k < rate_stop[i]:
+            cut.append(i)
             continue
         covered[sets[i]] = True
         chosen.append(i)
-    return chosen, covered
+        picks.append((i, gain, k))
+    dropped = []
+    if cut:
+        shadow = covered.copy()
+        for i in cut:   # what the plan would still have added without the stop, in rate order
+            g = int((~shadow[sets[i]]).sum())
+            if g >= min_gain:
+                shadow[sets[i]] = True
+                dropped.append((i, g))
+    return chosen, covered, {"picks": picks, "dropped": dropped}
+
+
+def _gain_time_stats(info, isc, cost, stop, n_curve=60):
+    """Per-unit-kind gain curve (sampled to about `n_curve` points) and the tail the rate stop cut."""
+    out = {"cost_s": {"crane": float(cost[isc][0]) if isc.any() else None,
+                      "ground": float(cost[~isc][0]) if (~isc).any() else None},
+           "rate_stop": {"crane": float(stop[isc][0]) if isc.any() else 0.0,
+                         "ground": float(stop[~isc][0]) if (~isc).any() else 0.0}}
+    for name, m in (("crane", True), ("ground", False)):
+        pk = [(g, r) for i, g, r in info["picks"] if bool(isc[i]) == m]
+        dr = [g for i, g in info["dropped"] if bool(isc[i]) == m]
+        cs = float(out["cost_s"][name] or 0.0)
+        cum, curve = 0, []
+        step = max(1, len(pk) // n_curve)
+        for j, (g, r) in enumerate(pk):
+            cum += g
+            if j % step == 0 or j == len(pk) - 1:
+                curve.append([j + 1, int(g), round(float(r), 4), cum])
+        out[name] = {"n_views": len(pk), "cells_gained": int(cum), "unit_time_s": round(len(pk) * cs, 1),
+                     "last_rate_cells_per_s": round(float(pk[-1][1]), 4) if pk else None,
+                     "curve_view_gain_rate_cum": curve,
+                     "dropped_tail": {"n_views": len(dr), "cells": int(sum(dr)), "unit_time_s": round(len(dr) * cs, 1)}}
+    return out
 
 
 def _order(views, n_units, prefix, axis):
@@ -394,7 +439,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                         frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
                         overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
                         point_station=None, station_pos=None, ground_body=None, crane_cable=None,
-                        alt_angles_deg=(), targets=None, space_ok=None, crane_head=None) -> CoveragePlan:
+                        alt_angles_deg=(), targets=None, space_ok=None, crane_head=None, gain_time=None) -> CoveragePlan:
     """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
       "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
         [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
@@ -421,6 +466,11 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     crane_head: optional list of 4x4 sensor-in-head transforms (+z boresight). A crane candidate is then a rigid head
     and is credited with the union of its sensors' footprints (sensor pose = head pose @ T), as the capture does.
     None: one footprint per crane pose (old behaviour).
+    gain_time: None = pick by new-cell count (old behaviour). Else dict(cost_s={"crane": s, "ground": s}, rate_stop={"crane":
+    cells/s, "ground": cells/s}): pick by new cells per second of unit time (dwell + assumed travel), and drop a candidate
+    whose rate is under its unit's stop rate (0/missing = no stop). rate_stop_frac = the same as a fraction of that unit's best
+    first-pick rate (scale-free, for small and large objects alike). The per-view gain curve and the dropped tail go to
+    stats["gain_time"]. Decided on sensed cells only, before the plan is frozen.
     targets: optional dict(points (M,3), normals (M,3), eye_ok=None): hypothesis surface the search could NOT see (e.g.
     second-search frontier: unknown voxels next to occupied ones with free space on one face, normal = that face).
     Each target gets a normal-view eye per stand-off and, unless it faces up, ground-ring eyes at the pose heights;
@@ -633,7 +683,22 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                              is_crane[sel], crane_head)
     n_feas = len(sel)
     eyes, poses, sof, grp_sel, prf_sel = eyes[sel], poses_all[sel], sof[sel], grp[sel], prf[sel]
-    chosen, covered_all = _lazy_greedy(sets, len(cr_cells), min_gain, max_views)
+    gt = None
+    if gain_time:
+        cs, rs = gain_time["cost_s"], gain_time.get("rate_stop") or {}
+        isc = is_crane[sel]
+        cost = np.where(isc, float(cs["crane"]), float(cs["ground"]))
+        stop = np.where(isc, float(rs.get("crane") or 0.0), float(rs.get("ground") or 0.0))
+        fr = gain_time.get("rate_stop_frac") or {}   # scale-free stop: a fraction of the unit's own best first-pick rate
+        for name, m in (("crane", isc), ("ground", ~isc)):
+            if float(fr.get(name) or 0.0) > 0 and m.any():
+                best = max((len(sets[j]) / cost[j] for j in np.flatnonzero(m)), default=0.0)
+                stop[m] = np.maximum(stop[m], float(fr[name]) * best)
+        chosen, covered_all, ginfo = _lazy_greedy(sets, len(cr_cells), min_gain, max_views, cost,
+                                                  stop if stop.any() else None)
+        gt = _gain_time_stats(ginfo, isc, cost, stop)
+    else:
+        chosen, covered_all, _ = _lazy_greedy(sets, len(cr_cells), min_gain, max_views)
     covered = covered_all[:nc]
     n_tg_cov = int(covered_all[nc:].sum())
     views_on_targets = int(sum(bool((np.asarray(sets[i]) >= nc).any()) for i in chosen))
@@ -693,6 +758,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
              "n_views_saved_by_alternatives": len(saved),
              "n_views_saved_by_tilt": int(sum(prf_sel[i] > 0 for i in saved)),
              "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved)),
+             "gain_time": gt,
              "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets,
              "n_target_eyes_rejected_not_free": n_tg_eyes_rejected, "n_eyes_rejected_unseen_space": n_space,
              "n_targets_by_face": dict(targets.get("n_by_face", {})) if isinstance(targets, dict) and n_tg else {},

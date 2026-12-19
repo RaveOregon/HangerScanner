@@ -1182,3 +1182,15 @@ def test_map_cable_clear_follows_the_arched_roof_not_the_apex():
     sim = I.Simulator(cfg, "small_cube_x1")
     eyes = np.array([[0.0, 0.0, 4.0], [0.0, 10.0, 4.0], [0.0, -10.0, 4.0], [-39.9, 0.0, 4.0]])
     assert sim.map_cable_clear(eyes, 0.525).tolist() == [True, True, True, False]
+
+
+def test_planner_gain_time_is_off_by_default_and_costs_dwell_plus_travel():
+    cfg = I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json")
+    assert I.planner_gain_time(cfg, 5.0, 0.6, "stop_and_go") is None
+    cfg["coverage_planner"]["gain_per_second"] = {"enabled": True, "travel_m": {"crane": 1.0, "ground": 1.0},
+                                                   "detour_factor": 2.0, "rate_stop_frac": {"crane": 0.1}}
+    g = I.planner_gain_time(cfg, 5.0, 0.6, "stop_and_go")
+    cs, gs = cfg["crane"]["speed_mps"]["base"], cfg["ground"]["speed_mps"]["base"]
+    assert g["cost_s"] == {"crane": pytest.approx(5.0 + 2.0 / cs), "ground": pytest.approx(0.6 + 2.0 / gs)}
+    assert g["rate_stop_frac"] == {"crane": 0.1}
+    assert I.planner_gain_time(cfg, 5.0, 0.6, "continuous")["cost_s"]["crane"] == pytest.approx(2.0 / cs)

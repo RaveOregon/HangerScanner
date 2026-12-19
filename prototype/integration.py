@@ -667,6 +667,26 @@ def planner_crane_head(cfg: dict):
     return [s_["T"] for s_ in cr[0]["sensors"]]
 
 
+def planner_gain_time(cfg: dict, crane_dwell_s: float, ground_dwell_s: float, mode: str):
+    """Unit-time model for the planner's gain-per-second pick (coverage_planner.gain_per_second): seconds one view costs its
+    unit = dwell (stop_and_go only) + an assumed travel to the next view (travel_m x routed-detour factor / unit speed).
+    shortcut: travel is a per-view constant, not the real routed leg; upgrade = the route-aware cost in the ordering step.
+    rate_stop_cells_per_s: per unit kind, planner cells (0.25 m) per second below which that unit stops taking views
+    (0 = off). Default OFF (enabled false returns None = old pick by cell count): turning it on changes the
+    plan, so it is a config decision (coverage_planner.gain_per_second.enabled)."""
+    g = cfg.get("coverage_planner", {}).get("gain_per_second", {})
+    if not g.get("enabled", False):
+        return None
+    tm, det = g.get("travel_m", {}), float(g.get("detour_factor", 2.2))
+    cs = float(cfg["crane"]["speed_mps"]["base"])
+    gs = float(cfg["ground"]["speed_mps"]["base"])
+    dw = (crane_dwell_s, ground_dwell_s) if mode == "stop_and_go" else (0.0, 0.0)
+    return {"cost_s": {"crane": dw[0] + float(tm.get("crane", 1.0)) * det / cs,
+                       "ground": dw[1] + float(tm.get("ground", 1.0)) * det / gs},
+            "rate_stop": dict(g.get("rate_stop_cells_per_s", {})),
+            "rate_stop_frac": dict(g.get("rate_stop_frac", {}))}
+
+
 def frontier_targets(frontier, cfg: dict, cell: float = 0.25):
     """Hypothesis surface for the planner from the second search (estimated data only). With the search grid in
     `frontier["grid"]`: every face (grid_frontier_targets). Without it: each top-frontier voxel (unknown, touching an
@@ -907,6 +927,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
             ground_body=planner_ground_body(cfg, floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]),
             crane_cable=planner_crane_cable(cfg), alt_angles_deg=tuple(cpc.get("alt_angles_deg", ())),
             targets=frontier_targets(frontier, cfg), crane_head=planner_crane_head(cfg),
+            gain_time=planner_gain_time(cfg, p.dwell_s, p.ground_dwell_s, mode),
             space_ok=(grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)))
                       if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None),
             **planner_head(cfg, rule))
