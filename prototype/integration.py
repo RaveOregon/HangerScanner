@@ -511,6 +511,33 @@ def planner_ground_head(cfg: dict) -> dict | None:
     return {"radius_m": g["head_radius_m"] + m, "up_m": g["head_up_m"] + m, "down_m": g["head_down_m"] + m}
 
 
+def planner_ground_body(cfg: dict, floor_z: float) -> dict | None:
+    """Ground chassis+wheels box and mast the coverage planner keeps free of sensed cells (coverage_planner.envelope,
+    a copy of physical_clearance.DEFAULT_PARTS), inflated by the ground clearance + planner margin. None when
+    coverage_planner.ground_body_rule is off. floor_z: sensed floor height (or the known map floor)."""
+    cp = cfg.get("coverage_planner", {})
+    if not cp.get("ground_body_rule", False):
+        return None
+    env = cp["envelope"]
+    ch, wh = env["ground_chassis"], env["ground_wheels"]
+    lo = np.minimum(ch["lo"], wh["lo"]).tolist()
+    hi = np.maximum(ch["hi"], wh["hi"]).tolist()
+    m = cfg.get("ground", {}).get("head_clearance", {}).get("min_clearance_m", cfg["crane"]["min_clearance_m"])
+    m += float(cp.get("ground_head_margin_m", 0.0))
+    reach = float(np.hypot(max(abs(lo[0]), abs(hi[0])), max(abs(lo[1]), abs(hi[1]))))
+    return {"lo": lo, "hi": hi, "mast_radius_m": float(env["ground_mast"]["radius_m"]), "clearance_m": m,
+            "floor_z": float(floor_z), "wall_inset_m": reach}
+
+
+def planner_crane_cable(cfg: dict) -> dict | None:
+    """Crane cable column radius (envelope crane_cable + crane.min_clearance_m + planner margin), or None if off."""
+    cp = cfg.get("coverage_planner", {})
+    if not cp.get("crane_cable_rule", False):
+        return None
+    return {"radius_m": float(cp["envelope"]["crane_cable"]["radius_m"]) + cfg["crane"]["min_clearance_m"]
+            + float(cp.get("ground_head_margin_m", 0.0))}
+
+
 def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
          planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
          oracle=None, routing: bool | None = None):
@@ -538,6 +565,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
             overhang_band_m=float(cpc.get("overhang_band_m", 0.3)),
             occlusion_aware_normals=bool(cpc.get("occlusion_aware_normals", False)),
             point_station=getattr(found, "station_ids", None), station_pos=getattr(found, "station_pos", None),
+            ground_body=planner_ground_body(cfg, floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]),
+            crane_cable=planner_crane_cable(cfg), alt_angles_deg=tuple(cpc.get("alt_angles_deg", ())),
             **planner_head(cfg, rule))
         views = cov.views
     else:

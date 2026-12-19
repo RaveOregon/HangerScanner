@@ -18,7 +18,7 @@ def test_derive_rng_is_deterministic_and_separated():
     assert not np.array_equal(a, I.derive_rng(CFG, 23, "cell").random(3))
 
 
-@pytest.mark.parametrize("mode,rng", [("motioncam", (0.5, 1.6)), ("zivid", (0.7, 1.7))])
+@pytest.mark.parametrize("mode,rng", [("motioncam", (0.63, 1.574)), ("zivid", (0.7, 1.7))])  # MotionCam-3D Color M+ (32ff439)
 def test_build_spec_from_config(mode, rng):
     s = I.build_spec(CFG, mode, 5000)
     assert s.range_m == rng
@@ -537,8 +537,13 @@ def test_routed_run_has_zero_colliding_segments_and_straight_run_does_not(tmp_pa
     assert r["safety_truth"]["safe"] or r["safety_truth"]["n_eyes_below_min_clearance"] > 0
     assert r["n_views_not_attempted"] == 0
     if mode == "stop_and_go":
-        s = I.run(output_dir=tmp_path / "straight", routing=False, truth_gate=False, **kw)
-        assert s["safety_truth"]["n_segments_hit_mesh"] > 0       # negative control: the old plan did cross the mesh
+        # negative control: the OLD plan (planner envelope rules and tilt alternatives off) with no router crosses
+        # the mesh. With the full-envelope planner the straight legs on this case happen to clear it (0 of 24).
+        old = json.loads(json.dumps(CFG))
+        old["coverage_planner"].update(ground_body_rule=False, crane_cable_rule=False, alt_angles_deg=[])
+        (tmp_path / "old.json").write_text(json.dumps(old), encoding="utf-8")
+        s = I.run(output_dir=tmp_path / "straight", routing=False, truth_gate=False, config_path=tmp_path / "old.json", **kw)
+        assert s["safety_truth"]["n_segments_hit_mesh"] > 0
 
 
 def test_ground_sensor_height_and_head_are_separate_config_values():
@@ -889,3 +894,16 @@ def test_floor_is_cropped_from_the_output_cloud(cube_run):
     pl = fc["floor_plane"]
     assert (pts[:, 2] > pts[:, 0] * pl["a"] + pts[:, 1] * pl["b"] + pl["c"] + fc["floor_margin_m"]).all()
     assert score["rms_mm"] < 5                             # floor returns were what inflated point-to-mesh RMS
+
+
+def test_planner_checks_the_full_ground_envelope_and_reports_saved_views(cube_run):
+    r, out = cube_run
+    log = json.loads((out / "run_log.json").read_text())
+    cov = next(e for e in log if e["event"] == "plan")["coverage"]
+    gb = cov["ground_body"]
+    assert gb is not None and gb["clearance_m"] >= 0.3 and abs(gb["floor_z"]) < 0.01   # sensed floor, not bounds_min
+    assert cov["crane_cable"]["radius_m"] >= 0.05 + 0.3
+    for k in ("n_views_saved_by_alternatives", "n_views_saved_by_tilt", "n_views_saved_by_standoff",
+              "n_ground_rejected_chassis", "n_ground_rejected_mast", "n_crane_rejected_cable"):
+        assert isinstance(cov[k], int)
+    assert cov["n_views_saved_by_alternatives"] == cov["n_views_saved_by_tilt"] + cov["n_views_saved_by_standoff"]

@@ -310,6 +310,62 @@ def ground_head_check(eyes, cells, radius_m, up_m, down_m, probe_m=2.5, band_m=0
     return reason == 0, reason
 
 
+GROUND_BODY_FAIL_CHASSIS, GROUND_BODY_FAIL_MAST = 4, 5
+
+
+def ground_body_check(eyes, aims, cells, floor_z, body):
+    """Ground unit body below the sensor head, judged on SENSED cells only. body = dict(lo, hi, mast_radius_m,
+    clearance_m): `lo`/`hi` = chassis+wheels box in the robot frame (x forward along the view's horizontal
+    boresight, z up from the floor, sensor above the body origin), `mast_radius_m` = vertical mast from the floor to
+    the eye. Both are inflated by `clearance_m`. Returns per eye 0 ok, 4 chassis/wheels box holds a sensed cell,
+    5 mast column holds one.
+    shortcut: the lowest ~0.25 m of an object is subtracted with the floor by the TLS search, so a part lower than
+    that (a kerb, a tow bar) is not sensed and not checked; cells are 0.25 m centres, `clearance_m` should cover cell/2."""
+    eyes, aims, cells = (np.asarray(x, float).reshape(-1, 3) for x in (eyes, aims, cells))
+    out = np.zeros(len(eyes), np.int8)
+    if not len(eyes) or not len(cells):
+        return out
+    c = float(body["clearance_m"])
+    blo, bhi = np.asarray(body["lo"], float) - c, np.asarray(body["hi"], float) + c
+    rm = float(body["mast_radius_m"]) + c
+    reach = max(float(np.hypot(max(abs(blo[0]), abs(bhi[0])), max(abs(blo[1]), abs(bhi[1])))), rm)
+    txy = cKDTree(cells[:, :2])
+    near = txy.query_ball_point(eyes[:, :2], reach)
+    for i, ids in enumerate(near):
+        if not ids:
+            continue
+        q = cells[ids]
+        f = aims[i, :2] - eyes[i, :2]
+        yaw = math.atan2(f[1], f[0]) if np.hypot(*f) > 1e-6 else 0.0
+        co, si = math.cos(yaw), math.sin(yaw)
+        d = q[:, :2] - eyes[i, :2]
+        x, y, z = co * d[:, 0] + si * d[:, 1], -si * d[:, 0] + co * d[:, 1], q[:, 2] - floor_z
+        if ((x >= blo[0]) & (x <= bhi[0]) & (y >= blo[1]) & (y <= bhi[1]) & (z <= bhi[2])).any():
+            out[i] = GROUND_BODY_FAIL_CHASSIS
+        elif ((np.hypot(d[:, 0], d[:, 1]) < rm) & (z <= eyes[i, 2] - floor_z)).any():
+            out[i] = GROUND_BODY_FAIL_MAST
+    return out
+
+
+def alternative_dirs(normals, angles_deg=(25.0, 45.0), n_around=4):
+    """Directions tilted from each normal by every angle in `angles_deg`, at `n_around` bearings about it (the first
+    bearing turns in the horizontal plane, the next tilts up/down). Returns (len(angles)*n_around, N, 3), mildest
+    angle first."""
+    n = np.asarray(normals, float).reshape(-1, 3)
+    u = np.cross(np.array([0.0, 0.0, 1.0]), n)
+    bad = np.linalg.norm(u, axis=1) < 1e-6
+    u[bad] = [1.0, 0.0, 0.0]
+    u /= np.linalg.norm(u, axis=1, keepdims=True)
+    v = np.cross(n, u)
+    out = []
+    for a in angles_deg:
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        for b in np.linspace(0, 2 * math.pi, n_around, endpoint=False):
+            d = ca * n + sa * (math.cos(b) * u + math.sin(b) * v)
+            out.append(d / np.linalg.norm(d, axis=1, keepdims=True))
+    return np.stack(out) if out else np.zeros((0, len(n), 3))
+
+
 def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, standoff=1.0,
                         incidence_max_deg=60.0, viewpoints=None,
                         ground_z=(0.4, 2.0), pose_heights=GROUND_POSE_HEIGHTS, n_crane=2, n_ground=4,
@@ -318,7 +374,8 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                         head_radius_m=0.5, head_up_m=0.6, head_down_m=0.3, head_raise_max_m=0.6,
                         frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
                         overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
-                        point_station=None, station_pos=None) -> CoveragePlan:
+                        point_station=None, station_pos=None, ground_body=None, crane_cable=None,
+                        alt_angles_deg=()) -> CoveragePlan:
     """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
       "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
         [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
@@ -334,6 +391,12 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     Values beyond range_m[1] are ignored.
     ground_head: optional dict(radius_m, up_m, down_m), the ground sensor head already inflated by its clearance;
     ground candidates must pass `ground_head_check` (sensed cells only). None keeps the old point-clearance rule only.
+    ground_body: optional dict(lo, hi, mast_radius_m, clearance_m, floor_z, wall_inset_m): the ground chassis+wheels box and
+    mast (`ground_body_check`); ground candidates must keep them clear of sensed cells and the chassis inside the walls.
+    crane_cable: optional dict(radius_m), already inflated: no sensed cell may sit above a crane eye within that xy radius
+    (the cable column from the head to the roof).
+    alt_angles_deg: when every stand-off of a cell's normal view fails a rule, also try directions tilted by these angles
+    (`alternative_dirs`) at every stand-off; the mildest feasible tilt, then the nearest stand-off, replaces the view.
     point_station / station_pos: per search point, the index of the TLS station whose scan measured it, and the station
     positions (sensor data). When given (same length as `points`) normals face the measuring station; otherwise
     occlusion_aware_normals=True uses line-of-sight voting (`station_visibility`), else the old largest-dot rule.
@@ -392,62 +455,113 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     eyes, aims, sof, grp = np.vstack(eyes), np.vstack(aims), np.concatenate(sof), np.concatenate(grp)
     n_raw = len(eyes)
 
-    # ---- feasibility: inside hangar, clear of sensed points, crane column clear, ground head clear
-    ok = (eyes >= lo + wall_margin).all(1) & (eyes <= hi - wall_margin).all(1) & (eyes[:, 2] >= g_lo)
-    n_inb = int(ok.sum())
-    eyes, aims, sof, grp = eyes[ok], aims[ok], sof[ok], grp[ok]
-    g_reason = np.zeros(len(eyes), np.int8)
-    if ground_head is not None:
+    # ---- feasibility (sensed cells only): inside the hangar, ground head + body + mast clear, crane head + cable clear,
+    # point clearance. Crane eyes may be raised in place (head rule).
+    floor_z = float(ground_body.get("floor_z", lo[2])) if ground_body is not None else float(lo[2])
+    txy = cKDTree(cells[:, :2])
+    n_raised, n_cable = 0, 0
+
+    def _feasible(eyes, aims):
+        """-> (eyes, reason, col, clear). reason: 0 ok so far, 1-3 ground head, 4 chassis, 5 mast, 9 out of bounds.
+        col: crane head/cable rule; clear: point clearance."""
+        nonlocal n_raised, n_cable
+        eyes = eyes.copy()
+        reason = np.zeros(len(eyes), np.int8)
+        inb = (eyes >= lo + wall_margin).all(1) & (eyes <= hi - wall_margin).all(1) & (eyes[:, 2] >= g_lo)
         is_g = eyes[:, 2] <= g_hi + 1e-9
-        if is_g.any():
-            _, g_reason[is_g] = ground_head_check(eyes[is_g], cells, ground_head["radius_m"], ground_head["up_m"],
-                                                  ground_head["down_m"], overhang_probe_m, overhang_band_m)
-        keep = g_reason == 0
-        eyes, aims, sof, grp = eyes[keep], aims[keep], sof[keep], grp[keep]
-    is_crane = eyes[:, 2] > g_hi + 1e-9
-    col = np.ones(len(eyes), bool)
-    n_raised = 0
-    if (crane_column_rule or diagnose) and is_crane.any():
-        txy = cKDTree(cells[:, :2])
-        for i in np.flatnonzero(is_crane):
-            if crane_rule == "legacy":  # no sensed point above the eye
-                ids = txy.query_ball_point(eyes[i, :2], 0.5)
-                col[i] = not (ids and (cells[ids, 2] > eyes[i, 2]).any())
-                continue
-            z0 = eyes[i, 2]
-            for _ in range(4):  # raise at most a few times; each raise re-checks the new cylinder
-                ids = txy.query_ball_point(eyes[i, :2], head_radius_m)
-                z = cells[ids, 2] if ids else np.zeros(0)
-                hit = (z > eyes[i, 2] - head_down_m) & (z < eyes[i, 2] + head_up_m)
-                if not hit.any():
-                    break
-                if (z[hit] >= eyes[i, 2]).any():  # offender at or above the eye: cannot lift through it
+        if ground_body is not None:  # the chassis, not only the eye, stays inside the walls
+            ins = wall_margin + float(ground_body.get("wall_inset_m", 0.0))
+            inb &= ~is_g | ((eyes[:, :2] >= lo[:2] + ins).all(1) & (eyes[:, :2] <= hi[:2] - ins).all(1))
+        reason[~inb] = 9
+        gi = np.flatnonzero(inb & is_g)
+        if ground_head is not None and len(gi):
+            _, reason[gi] = ground_head_check(eyes[gi], cells, ground_head["radius_m"], ground_head["up_m"],
+                                              ground_head["down_m"], overhang_probe_m, overhang_band_m)
+        gi = np.flatnonzero(inb & is_g & (reason == 0))
+        if ground_body is not None and len(gi):
+            reason[gi] = ground_body_check(eyes[gi], aims[gi], cells, floor_z, ground_body)
+        col = np.ones(len(eyes), bool)
+        if crane_column_rule or diagnose:
+            for i in np.flatnonzero(inb & ~is_g):
+                if crane_rule == "legacy":  # no sensed point above the eye
+                    ids = txy.query_ball_point(eyes[i, :2], 0.5)
+                    col[i] = not (ids and (cells[ids, 2] > eyes[i, 2]).any())
+                    continue
+                z0 = eyes[i, 2]
+                for _ in range(4):  # raise at most a few times; each raise re-checks the new cylinder
+                    ids = txy.query_ball_point(eyes[i, :2], head_radius_m)
+                    z = cells[ids, 2] if ids else np.zeros(0)
+                    hit = (z > eyes[i, 2] - head_down_m) & (z < eyes[i, 2] + head_up_m)
+                    if not hit.any():
+                        break
+                    if (z[hit] >= eyes[i, 2]).any():  # offender at or above the eye: cannot lift through it
+                        col[i] = False
+                        break
+                    eyes[i, 2] = z[hit].max() + head_down_m + 1e-3
+                    if eyes[i, 2] - z0 > head_raise_max_m or eyes[i, 2] > hi[2] - wall_margin:
+                        col[i] = False
+                        break
+                else:
                     col[i] = False
-                    break
-                eyes[i, 2] = z[hit].max() + head_down_m + 1e-3
-                if eyes[i, 2] - z0 > head_raise_max_m or eyes[i, 2] > hi[2] - wall_margin:
-                    col[i] = False
-                    break
-            else:
-                col[i] = False
-            n_raised += int(col[i] and eyes[i, 2] > z0)
-    clear = tree.query(eyes)[0] >= min_clearance
+                if col[i] and crane_cable is not None:  # cable column from the head up to the roof
+                    ids = txy.query_ball_point(eyes[i, :2], float(crane_cable["radius_m"]))
+                    if ids and (cells[ids, 2] > eyes[i, 2]).any():
+                        col[i] = False
+                        n_cable += 1
+                        continue
+                n_raised += int(col[i] and eyes[i, 2] > z0)
+        clear = tree.query(eyes)[0] >= min_clearance
+        return eyes, reason, col, clear
+
+    prf = np.zeros(len(eyes), np.int16)  # 0 = nominal direction; k > 0 = k-th tilted alternative
+    eyes, reason, col, clear = _feasible(eyes, aims)
+    n_inb = int((reason != 9).sum())
+    g_reason = reason.copy()
+    keep = reason == 0
+    eyes, aims, sof, grp, prf, col, clear = eyes[keep], aims[keep], sof[keep], grp[keep], prf[keep], col[keep], clear[keep]
     col_used = col if crane_column_rule else np.ones(len(eyes), bool)
+    n_alt_tried = 0
+    if len(alt_angles_deg) and nv.any():  # second pass: tilted directions for normal-view cells with no feasible eye
+        okg = np.zeros(nc, bool)
+        good = clear & col_used & (grp < nc)
+        okg[grp[good]] = True
+        need = np.flatnonzero(nv & ~okg)
+        if len(need):
+            dirs = alternative_dirs(normals[need], alt_angles_deg)
+            e2, a2, s2, g2, p2 = [], [], [], [], []
+            for k, d in enumerate(dirs):
+                for so in sos:
+                    e2.append(cells[need] + d * so)
+                    a2.append(cells[need])
+                    s2.append(np.full(len(need), so))
+                    g2.append(need)
+                    p2.append(np.full(len(need), k + 1, np.int16))
+            e2, a2, s2, g2, p2 = np.vstack(e2), np.vstack(a2), np.concatenate(s2), np.concatenate(g2), np.concatenate(p2)
+            n_alt_tried = len(e2)
+            e2, r2, c2, cl2 = _feasible(e2, a2)
+            g_reason = np.concatenate([g_reason, r2])
+            k2 = r2 == 0
+            eyes, aims = np.vstack([eyes, e2[k2]]), np.vstack([aims, a2[k2]])
+            sof, grp, prf = np.concatenate([sof, s2[k2]]), np.concatenate([grp, g2[k2]]), np.concatenate([prf, p2[k2]])
+            col, clear = np.concatenate([col, c2[k2]]), np.concatenate([clear, cl2[k2]])
+            col_used = col if crane_column_rule else np.ones(len(eyes), bool)
+    is_crane = eyes[:, 2] > g_hi + 1e-9
     ov = 1 - overlap
     fov_tan = (math.tan(math.radians(fov_deg[0] / 2)) * ov, math.tan(math.radians(fov_deg[1] / 2)) * ov)
     cos_inc = math.cos(math.radians(incidence_max_deg))
     poses_all = np.array([look_at(e, a) for e, a in zip(eyes, aims)]) if len(eyes) else np.zeros((0, 4, 4))
     sel = np.flatnonzero(clear & col_used)
-    if len(sos) > 1 and len(sel):  # one eye per group: the nearest stand-off that passed every rule (arrays are in
-        _, first = np.unique(grp[sel], return_index=True)  # stand-off order, so the first hit is the nearest)
-        sel = np.sort(sel[first])
+    if (len(sos) > 1 or n_alt_tried) and len(sel):  # one eye per group: mildest tilt first, then the nearest stand-off
+        o = sel[np.lexsort((sof[sel], prf[sel], grp[sel]))]
+        _, first = np.unique(grp[o], return_index=True)
+        sel = np.sort(o[first])
     if diagnose:  # credit every in-bounds candidate once; each variant is a union over a mask
         all_sets = _credit(tree, cells, normals, eyes, poses_all, fov_tan, range_m, cos_inc)
         sets = [all_sets[i] for i in sel]
     else:
         sets = _credit(tree, cells, normals, eyes[sel], poses_all[sel], fov_tan, range_m, cos_inc)
     n_feas = len(sel)
-    eyes, poses, sof = eyes[sel], poses_all[sel], sof[sel]
+    eyes, poses, sof, grp_sel, prf_sel = eyes[sel], poses_all[sel], sof[sel], grp[sel], prf[sel]
     chosen, covered = _lazy_greedy(sets, len(cells), min_gain, max_views)
     diag = {}
     if diagnose:
@@ -474,6 +588,8 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                 "n_crane_fail_clearance": int((is_crane & ~clear).sum())}
 
     views = []
+    frontier_base = nc * (1 + len(zgs) * len(az))
+    saved = [i for i in chosen if grp_sel[i] < frontier_base and (prf_sel[i] > 0 or sof[i] > sos[0] + 1e-9)]
     for i in chosen:
         is_crane = eyes[i, 2] > g_hi + 1e-9
         views.append(ViewPose("crane" if is_crane else "ground", float(sof[i]), poses[i], "",
@@ -494,7 +610,15 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
              "ground_head": dict(ground_head) if ground_head is not None else None, "occlusion_aware_normals": bool(occlusion_aware_normals),
              "normal_sign_source": "measuring_station" if vdirs is not None else ("visible_stations" if occlusion_aware_normals else "largest_dot"),
              "n_ground_rejected_cylinder": int((g_reason == 1).sum()), "n_ground_rejected_overhang": int((g_reason == 2).sum()),
-             "n_ground_rejected_walled": int((g_reason == 3).sum())}
+             "n_ground_rejected_walled": int((g_reason == 3).sum()),
+             "ground_body": dict(ground_body) if ground_body is not None else None,
+             "crane_cable": dict(crane_cable) if crane_cable is not None else None,
+             "n_ground_rejected_chassis": int((g_reason == GROUND_BODY_FAIL_CHASSIS).sum()),
+             "n_ground_rejected_mast": int((g_reason == GROUND_BODY_FAIL_MAST).sum()),
+             "n_crane_rejected_cable": n_cable, "alt_angles_deg": list(alt_angles_deg), "n_alt_candidates_tried": n_alt_tried,
+             "n_views_saved_by_alternatives": len(saved),
+             "n_views_saved_by_tilt": int(sum(prf_sel[i] > 0 for i in saved)),
+             "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved))}
     if diagnose:
         stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
     out = CoveragePlan(routed, stats, cells[~covered], diag)

@@ -245,3 +245,79 @@ def test_planner_uses_station_attribution_when_given():
     assert not ((np.abs(eyes[:, :2]) < 0.2).all(1)).any()       # no eye inside the pole
     q = C.plan_coverage_views(pts, HANGAR, viewpoints=st, point_station=ids[:-1], station_pos=st, **KW)
     assert q.stats["normal_sign_source"] == "largest_dot"       # length mismatch (e.g. merged points): ignored
+
+
+# ----------------------------------------------------------------- full ground envelope, crane cable, tilt alternatives
+BODY = {"lo": [-0.404, -0.29, 0.0], "hi": [0.395, 0.29, 0.30], "mast_radius_m": 0.05, "clearance_m": 0.3}
+
+
+def test_planner_envelope_copy_matches_the_truth_side_parts():
+    import json
+    from prototype import physical_clearance as PC
+    root = Path(__file__).resolve().parents[1]
+    for f in ("small.json", "medium_h.json", "medium.json"):
+        env = json.loads((root / "config" / f).read_text(encoding="utf-8"))["coverage_planner"]["envelope"]
+        for part in ("ground_chassis", "ground_wheels"):
+            assert env[part]["lo"] == PC.DEFAULT_PARTS[part]["lo"] and env[part]["hi"] == PC.DEFAULT_PARTS[part]["hi"]
+        assert env["ground_mast"]["radius_m"] == PC.DEFAULT_PARTS["ground_mast"]["radius_m"]
+        assert env["crane_cable"]["radius_m"] == PC.DEFAULT_PARTS["crane_cable"]["radius_m"]
+
+
+def test_ground_body_check_chassis_and_mast():
+    leg = lambda x, y: np.c_[np.full(6, x), np.full(6, y), np.linspace(0.3, 1.0, 6)]
+    eye, fwd, back = np.array([[0.0, 0, 0.4]]), np.array([[3.0, 0, 0.4]]), np.array([[-3.0, 0, 0.4]])
+    assert C.ground_body_check(eye, fwd, leg(0.6, 0), 0.0, BODY)[0] == 4      # in front of the chassis
+    assert C.ground_body_check(eye, back, leg(0.6, 0), 0.0, BODY)[0] == 4     # behind it (bot faces away)
+    assert C.ground_body_check(eye, fwd, leg(0.0, 0.65), 0.0, BODY)[0] == 0   # beside it, outside 0.29 + 0.3
+    assert C.ground_body_check(eye, np.array([[0.0, 3, 0.4]]), leg(0.0, 0.65), 0.0, BODY)[0] == 4  # yawed onto it
+    high = np.array([[0.0, 0.0, 2.0]])
+    shelf = np.array([[0.0, 0.2, 1.2]])                                      # above the chassis, beside the mast
+    assert C.ground_body_check(high, fwd, shelf, 0.0, BODY)[0] == 5
+    assert C.ground_body_check(high, fwd, np.array([[0.0, 0.0, 2.5]]), 0.0, BODY)[0] == 0   # above the eye: head rule's job
+    assert C.ground_body_check(eye, fwd, leg(0.6, 0), 0.5, BODY)[0] == 4      # floor height shifts the box
+
+
+def test_alternative_dirs_tilt_by_the_given_angles():
+    n = np.array([[1.0, 0, 0], [0, 0, 1.0], [0, -0.6, 0.8]])
+    d = C.alternative_dirs(n, (25.0, 45.0), 4)
+    assert d.shape == (8, 3, 3)
+    assert np.allclose(np.linalg.norm(d, axis=2), 1)
+    cos = np.einsum("kij,ij->ki", d, n)
+    assert np.allclose(cos[:4], np.cos(np.radians(25))) and np.allclose(cos[4:], np.cos(np.radians(45)))
+    assert abs(d[0, 0, 2]) < 1e-9                                            # first bearing turns in the horizontal plane
+
+
+def _wall_behind_pole():
+    y, z = np.meshgrid(np.arange(-1.5, 1.5, 0.1), np.arange(3.0, 5.0, 0.1))
+    wall = np.c_[np.zeros(y.size), y.ravel(), z.ravel()]                     # faces +x, crane height
+    pole = np.c_[np.full(70, 1.2), np.zeros(70), np.linspace(0.1, 7.0, 70)]  # thin post 1.2 m in front of it
+    return np.vstack([wall, pole])
+
+
+def test_tilted_alternatives_save_views_whose_every_standoff_fails():
+    pts = _wall_behind_pole()
+    stn = [[-0.0 + 15, 0.0, 1.0], [15.0, 8.0, 1.0], [15.0, -8.0, 1.0]]
+    kw = dict(viewpoints=stn, standoffs=(1.0, 1.25, 1.5), **KW)
+    base = C.plan_coverage_views(pts, HANGAR, **kw)
+    alt = C.plan_coverage_views(pts, HANGAR, alt_angles_deg=(25.0, 45.0), **kw)
+    assert alt.stats["n_views_saved_by_tilt"] > 0 and alt.stats["n_alt_candidates_tried"] > 0
+    assert alt.stats["covered_frac"] > base.stats["covered_frac"]
+    assert alt.stats["n_views_saved_by_alternatives"] >= alt.stats["n_views_saved_by_tilt"]
+    for v in alt.views:                                                      # every eye still clears the post
+        e = v.pose[:3, 3]
+        assert np.hypot(e[0] - 1.2, e[1]) >= 0.3 - 1e-9
+
+
+def test_crane_cable_rule_rejects_eyes_under_sensed_structure():
+    y, z = np.meshgrid(np.arange(-1.5, 1.5, 0.1), np.arange(3.0, 5.0, 0.1))
+    wall = np.c_[np.zeros(y.size), y.ravel(), z.ravel()]
+    x, yy = np.meshgrid(np.arange(0.0, 2.5, 0.1), np.arange(-2.0, 2.0, 0.1))
+    slab = np.c_[x.ravel(), yy.ravel(), np.full(x.size, 8.0)]               # wing-like overhang far above the head
+    pts = np.vstack([wall, slab])
+    stn = [[15.0, 0.0, 1.0], [15.0, 8.0, 1.0]]
+    off = C.plan_coverage_views(pts, HANGAR, viewpoints=stn, **KW)
+    on = C.plan_coverage_views(pts, HANGAR, viewpoints=stn, crane_cable={"radius_m": 0.45}, **KW)
+    under = lambda p: [v for v in p.views if v.unit == "crane" and v.pose[2, 3] < 8 and
+                       -0.45 <= v.pose[0, 3] <= 2.45 and -2.0 <= v.pose[1, 3] <= 1.95]
+    assert under(off) and not under(on)
+    assert on.stats["n_crane_rejected_cable"] > 0 and on.stats["crane_cable"] == {"radius_m": 0.45}
