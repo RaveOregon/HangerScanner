@@ -76,4 +76,5 @@ async def main(base, run, prefix, t):
         print(s["file"], s["label"], [round(x, 2) for x in s["pos"]])
 
 
-asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))
+if __name__ == "__main__":
+    asyncio.run(main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]))

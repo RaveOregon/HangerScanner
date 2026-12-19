@@ -1,0 +1,15 @@
+{
+ "test": "prototype/tests/test_boundaries.py",
+ "passed": 310,
+ "failed": 0,
+ "skipped": 0,
+ "exit_code": 0,
+ "before": {
+  "passed": 308,
+  "failed": 1,
+  "skipped": 1
+ },
+ "file_changed": "prototype/experiments/edge_proxies.py",
+ "fix": "moved the top-level asyncio.run(main(sys.argv[1..4])) call under if __name__ == \"__main__\":; script behaviour when run directly is unchanged",
+ "tests_edited": false
+}
