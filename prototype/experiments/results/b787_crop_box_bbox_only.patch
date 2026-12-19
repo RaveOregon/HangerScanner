@@ -1,0 +1,16 @@
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 7afc73e..c1d888d 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -1590,8 +1590,9 @@ def crop_box(found, hangar, wall_margin=0.15, m=0.5):
+     """Estimated crop box. xy and floor follow the (merged) search bbox +/- m. The top of an object is unknown
+     (TLS stands at ~1.5 m), so z is bounded only by the known hangar ceiling; the hangar shell guard is the
+     inset of all faces by `wall_margin`. Estimated data and known bounds only."""
+-    lo = np.minimum(found.bbox_min, found.points.min(0)) - m
+-    hi = np.maximum(found.bbox_max, found.points.max(0)) + m
++    # xy/floor follow the TLS search bbox only: second-search points can include hangar structure the empty-hangar survey missed
++    lo = found.bbox_min - m
++    hi = found.bbox_max + m
+     hlo, hhi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
+     lo = np.maximum(lo, hlo + wall_margin)
+     hi = np.minimum(np.array([hi[0], hi[1], hhi[2]]), hhi - wall_margin)
