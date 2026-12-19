@@ -1,0 +1,21 @@
+diff --git a/prototype/config/medium_h.json b/prototype/config/medium_h.json
+index e14d5fe..5f833a1 100644
+--- a/prototype/config/medium_h.json
++++ b/prototype/config/medium_h.json
+@@ -669,6 +669,7 @@
+    },
+    "basis": "WFT estimates in docs/design/pose_options.md; slope assumed"
+   },
++  "P5_tracker_continuous": {"desc": "laser tracker + 6DoF target (T-Mac class) on the crane head, measured while moving", "dist_to_tracker_m": {"values": [10, 20, 30, 60], "base": 20}, "orientation_deg": 0.01, "dynamic_factor": 1.5, "needs_los": true, "los_ray_clearance_m": 0.1, "tracker_count": 1, "basis": "docs/design/tracker_in_motion.md: dynamic error <= 1.5x static, unverified (bench test), crane cap 0.5 m/s; no per-stop overhead"},
+   "P3_dead_reckoning_icp_only": {
+    "desc": "negative control: robot/crane nav noise plus registration, no anchor",
+    "ground_xy_sigma_mm": 60,
+@@ -1186,7 +1187,7 @@
+  },
+  "pose_assignment": {
+   "ground": "P1_tls_targets",
+-  "crane_head": "P2_tracker_stop_and_go",
++  "crane_head": "P5_tracker_continuous",
+   "tracker_count": 1,
+   "assumed": true,
+   "placeholder": true,
