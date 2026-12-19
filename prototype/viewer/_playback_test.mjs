@@ -44,4 +44,10 @@ const stub = JSON.parse(fs.readFileSync('../outputs/collision_smoke/playback.jso
 ok(PB.trackIds(stub).length === 0 && stub.gaps[0].includes('no trajectory'), 'stub states the missing trajectory');
 // layout H: manifest layout_h picks real ranger/head/lidar products
 { const prods = ['RANGER_MINI_V2','CRANE_HEAD_H','HESAI_XT32'].map(product => ({ product })); const pr = PB.planParts(pb, prods, { ground_base: 'RANGER_MINI_V2', crane_head: 'CRANE_HEAD_H', lidar: 'HESAI_XT32' }); ok(pr.parts.some(p => p.role === 'lidar') && pr.parts.filter(p => p.role === 'base').every(p => p.product === 'RANGER_MINI_V2') && pr.parts.filter(p => p.role === 'head').every(p => p.product === 'CRANE_HEAD_H'), 'layout_h maps base, head and lidar'); }
+// layout H proxies: Photoneo tracks fall back to the datasheet-sized proxy, labelled; T-Mac rides on the crane head
+{ const prods = ['RANGER_MINI_V2','CRANE_HEAD_H','HESAI_XT32','MOTIONCAM_3D_M_PLUS_PROXY','LEICA_TMAC_PROXY'].map(product => ({ product, proxy: product.includes('PROXY') }));
+  const pr = PB.planParts(pb, prods, { ground_base: 'RANGER_MINI_V2', crane_head: 'CRANE_HEAD_H', lidar: 'HESAI_XT32', motioncam: 'MOTIONCAM_3D_M_PLUS_PROXY', tmac: 'LEICA_TMAC_PROXY' });
+  const mc = pr.parts.filter(p => p.role === 'sensor' && /photoneo/i.test(p.note || ''));
+  ok(mc.length > 0 && mc.every(p => p.product === 'MOTIONCAM_3D_M_PLUS_PROXY' && p.label.includes('not vendor CAD')), 'motioncam track uses the labelled proxy');
+  ok(pr.parts.some(p => p.role === 'tmac' && p.label.includes('not vendor CAD')), 'T-Mac proxy placed on the crane head, labelled'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

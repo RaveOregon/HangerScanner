@@ -6372,6 +6372,796 @@
    "caveats": [
     "tag size and plate size are placeholders"
    ]
+  },
+  {
+   "product": "MOTIONCAM_3D_M_PLUS_PROXY",
+   "label": "Photoneo MotionCam-3D M+ / M (DIMENSION PROXY, not vendor CAD)",
+   "proxy": true,
+   "proxy_tag": "DIMENSION PROXY, not vendor CAD",
+   "frame_convention": "metres, +z boresight (out of the front face), +x toward projector, origin = camera lens centre",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "DIMENSION PROXY, not vendor CAD: box/cylinder sized from published outer dimensions"
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/motioncam_3d_m_plus_proxy.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 268,
+       "watertight": true,
+       "bytes": 13484,
+       "bounds_link_m": {
+        "min": [
+         -0.039,
+         -0.034,
+         -0.086
+        ],
+        "max": [
+         0.389,
+         0.034,
+         0.004
+        ],
+        "extent": [
+         0.428,
+         0.068,
+         0.09
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "dimension_sources": {
+    "published_outer_dims_mm": {
+     "length": 428,
+     "height": 68,
+     "depth": 86,
+     "baseline": 350
+    },
+    "sources": [
+     "https://docs.photoneo.com/docs/3d_sensors/1.17/hardware/devices/Datasheets/datasheets.html",
+     "https://www.photoneo.com/products/motioncam-3d-m-plus/"
+    ]
+   },
+   "estimates": [
+    "lens boss radius 22 mm and height 4 mm",
+    "body overhang past the lenses 39 mm each side (symmetric)",
+    "which end carries the camera vs the projector"
+   ],
+   "caveats": [
+    "DIMENSION PROXY, not vendor CAD",
+    "shape is a bounding-volume stand-in; no vendor geometry was used",
+    "every dimension marked estimate is a guess"
+   ],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0,
+      0,
+      0
+     ],
+     "rpy": [
+      0,
+      0,
+      0
+     ]
+    },
+    "base_from_optical": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "proxy: optical frame = camera lens centre, +z boresight"
+   }
+  },
+  {
+   "product": "MOTIONCAM_3D_S_PROXY",
+   "label": "Photoneo MotionCam-3D S (DIMENSION PROXY, not vendor CAD)",
+   "proxy": true,
+   "proxy_tag": "DIMENSION PROXY, not vendor CAD",
+   "frame_convention": "metres, +z boresight (out of the front face), +x toward projector, origin = camera lens centre",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "DIMENSION PROXY, not vendor CAD: box/cylinder sized from published outer dimensions"
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/motioncam_3d_s_proxy.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 268,
+       "watertight": true,
+       "bytes": 13484,
+       "bounds_link_m": {
+        "min": [
+         -0.039,
+         -0.034,
+         -0.086
+        ],
+        "max": [
+         0.269,
+         0.034,
+         0.004
+        ],
+        "extent": [
+         0.308,
+         0.068,
+         0.09
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "dimension_sources": {
+    "published_outer_dims_mm": {
+     "length": 308,
+     "height": 68,
+     "depth": 86,
+     "baseline": 230
+    },
+    "sources": [
+     "https://docs.photoneo.com/docs/3d_sensors/1.17/hardware/devices/Datasheets/datasheets.html"
+    ]
+   },
+   "estimates": [
+    "lens boss radius 22 mm and height 4 mm",
+    "body overhang past the lenses 39 mm each side (symmetric)",
+    "which end carries the camera vs the projector"
+   ],
+   "caveats": [
+    "DIMENSION PROXY, not vendor CAD",
+    "shape is a bounding-volume stand-in; no vendor geometry was used",
+    "every dimension marked estimate is a guess"
+   ],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0,
+      0,
+      0
+     ],
+     "rpy": [
+      0,
+      0,
+      0
+     ]
+    },
+    "base_from_optical": [
+     [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "proxy: optical frame = camera lens centre, +z boresight"
+   }
+  },
+  {
+   "product": "LEICA_RTC360_PROXY",
+   "label": "Leica RTC360 (DIMENSION PROXY, not vendor CAD)",
+   "proxy": true,
+   "proxy_tag": "DIMENSION PROXY, not vendor CAD",
+   "frame_convention": "metres, z up, origin = centre of the underside (tripod mount plane)",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "DIMENSION PROXY, not vendor CAD: box/cylinder sized from published outer dimensions"
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/leica_rtc360_proxy.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 12,
+       "watertight": true,
+       "bytes": 684,
+       "bounds_link_m": {
+        "min": [
+         -0.115,
+         -0.06,
+         0.0
+        ],
+        "max": [
+         0.115,
+         0.06,
+         0.24
+        ],
+        "extent": [
+         0.23,
+         0.12,
+         0.24
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "dimension_sources": {
+    "published_outer_dims_mm": {
+     "w_h_d_as_listed": [
+      120,
+      240,
+      230
+     ],
+     "weight_kg": 5.35
+    },
+    "sources": [
+     "https://pdf.directindustry.com/pdf/leica-geosystems/leica-rtc360-3d-reality-capture-solution-data-sheet/14324-761555.html"
+    ]
+   },
+   "estimates": [
+    "which listed dimension is width, height and depth (taken as 120 wide, 240 high, 230 deep)",
+    "no scanning-head or mirror shape; plain box"
+   ],
+   "caveats": [
+    "DIMENSION PROXY, not vendor CAD",
+    "shape is a bounding-volume stand-in; no vendor geometry was used",
+    "every dimension marked estimate is a guess"
+   ]
+  },
+  {
+   "product": "LEICA_AT960_PROXY",
+   "label": "Leica AT960 tracker (DIMENSION PROXY, not vendor CAD)",
+   "proxy": true,
+   "proxy_tag": "DIMENSION PROXY, not vendor CAD",
+   "frame_convention": "metres, z up, origin = centre of the underside",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "DIMENSION PROXY, not vendor CAD: box/cylinder sized from published outer dimensions"
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/leica_at960_proxy.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 140,
+       "watertight": true,
+       "bytes": 7084,
+       "bounds_link_m": {
+        "min": [
+         -0.119,
+         -0.129,
+         0.0
+        ],
+        "max": [
+         0.119,
+         0.129,
+         0.477
+        ],
+        "extent": [
+         0.238,
+         0.258,
+         0.477
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "dimension_sources": {
+    "published_outer_dims_mm": {
+     "w_h_d_as_listed": [
+      477,
+      258,
+      238
+     ],
+     "weight_kg": 14.2
+    },
+    "sources": [
+     "https://www.messe-intec.de/files/intec/products/92381a6b-a775-4533-9500-1a01563e381b.pdf"
+    ]
+   },
+   "estimates": [
+    "477 mm is height, 258 mm width, 238 mm depth",
+    "base box height 250 mm",
+    "head modelled as a cylinder of diameter 238 mm"
+   ],
+   "caveats": [
+    "DIMENSION PROXY, not vendor CAD",
+    "shape is a bounding-volume stand-in; no vendor geometry was used",
+    "every dimension marked estimate is a guess"
+   ]
+  },
+  {
+   "product": "LEICA_TMAC_PROXY",
+   "label": "Leica T-Mac target (DIMENSION PROXY, not vendor CAD)",
+   "proxy": true,
+   "proxy_tag": "DIMENSION PROXY, not vendor CAD",
+   "frame_convention": "metres, origin = body centre, +z = face toward the tracker (reflector side)",
+   "license": {
+    "spdx": "own design",
+    "holder": "Hanger Scanner team",
+    "file": null,
+    "source_repo": null,
+    "commit": null,
+    "maker_official": false,
+    "note": "DIMENSION PROXY, not vendor CAD: box/cylinder sized from published outer dimensions"
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0,
+         0,
+         0
+        ],
+        "rpy": [
+         0,
+         0,
+         0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "h/leica_tmac_proxy.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 140,
+       "watertight": true,
+       "bytes": 7084,
+       "bounds_link_m": {
+        "min": [
+         -0.06,
+         -0.045,
+         -0.045
+        ],
+        "max": [
+         0.06,
+         0.045,
+         0.083
+        ],
+        "extent": [
+         0.12,
+         0.09,
+         0.128
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [],
+   "dimension_sources": {
+    "published_outer_dims_mm": {
+     "published": "none found"
+    },
+    "sources": [
+     "no vendor dimension found: https://hexagon.com/products/leica-t-mac"
+    ]
+   },
+   "estimates": [
+    "ALL dimensions: body 120 x 90 x 90 mm, reflector diameter 38 mm"
+   ],
+   "caveats": [
+    "DIMENSION PROXY, not vendor CAD",
+    "shape is a bounding-volume stand-in; no vendor geometry was used",
+    "every dimension marked estimate is a guess"
+   ]
   }
  ],
  "skipped": [],
@@ -6558,6 +7348,11 @@
   "ground_base": "RANGER_MINI_V2",
   "crane_head": "CRANE_HEAD_H",
   "lidar": "HESAI_XT32",
-  "fiducial": "FIDUCIAL_APRILTAG_PLATE"
+  "fiducial": "FIDUCIAL_APRILTAG_PLATE",
+  "motioncam": "MOTIONCAM_3D_M_PLUS_PROXY",
+  "motioncam_s": "MOTIONCAM_3D_S_PROXY",
+  "tls": "LEICA_RTC360_PROXY",
+  "tracker": "LEICA_AT960_PROXY",
+  "tmac": "LEICA_TMAC_PROXY"
  }
 }

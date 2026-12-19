@@ -108,3 +108,20 @@ def test_plain_urdf_parse(tmp_path):
     assert u["joints"][0]["axis"] == [0, 0, 1] and set(u["links"]) == {"a", "b"}
     T = M._link_frames(u["joints"], u["links"])["b"]
     assert np.allclose(T[:3, 3], [1, 2, 3]) and np.allclose(T[:3, 0], [0, 1, 0], atol=1e-6)
+
+
+def test_layout_h_dimension_proxies():
+    import json
+    man = json.loads((Path(__file__).resolve().parents[1] / "viewer" / "models_manifest.json").read_text(encoding="utf-8"))
+    prods = {p["product"]: p for p in man["products"]}
+    want = {"MOTIONCAM_3D_M_PLUS_PROXY": [0.428, 0.068, 0.086], "MOTIONCAM_3D_S_PROXY": [0.308, 0.068, 0.086],
+            "LEICA_RTC360_PROXY": [0.230, 0.120, 0.240], "LEICA_AT960_PROXY": [0.238, 0.258, 0.477]}
+    for name, ext in want.items():
+        p = prods[name]
+        assert p["proxy"] and "not vendor CAD" in p["label"] and p["dimension_sources"]["sources"]
+        got = p["links"][0]["visual"][0]["bounds_link_m"]["extent"]
+        assert np.allclose(got, ext, atol=6e-3), (name, got)  # MotionCam lens bosses add 4 mm in z
+    t = prods["LEICA_TMAC_PROXY"]
+    assert t["proxy"] and t["estimates"] and t["dimension_sources"]["published_outer_dims_mm"] == {"published": "none found"}
+    for k in ("motioncam", "tls", "tracker", "tmac"):
+        assert man["layout_h"][k] in prods

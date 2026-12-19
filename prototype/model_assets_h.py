@@ -2,7 +2,7 @@
 
     .venv/Scripts/python -m prototype.model_assets_h [prototype/viewer/models_manifest.json]
 
-Writes small binary STLs (metres, link frame) to assets/models/h/ and replaces the products RANGER_MINI_V2,
+Writes small binary STLs (metres, link frame) to assets/models/h/ and replaces the products (plus dimension proxies for MotionCam, RTC360, AT960, T-Mac) RANGER_MINI_V2,
 HESAI_XT32, CRANE_HEAD_H and FIDUCIAL_APRILTAG_PLATE in the manifest (other products are kept). Sources and licences:
 docs/design/model_sourcing_h.md. Needs fast-simplification (uv pip install fast-simplification) for the decimation.
 """
@@ -190,12 +190,97 @@ def fiducial_plate(tag=0.16, plate=0.20, n=8, seed=36) -> dict:
             "links": [_link("plate", I4, [vis])], "joints": [], "caveats": ["tag size and plate size are placeholders"]}
 
 
+# ---------------------------------------------------------------- dimension proxies (NOT vendor CAD)
+PROXY_TAG = "DIMENSION PROXY, not vendor CAD"
+SRC_PHOTONEO = "https://docs.photoneo.com/docs/3d_sensors/1.17/hardware/devices/Datasheets/datasheets.html"
+SRC_PHOTONEO_MP = "https://www.photoneo.com/products/motioncam-3d-m-plus/"
+SRC_RTC360 = "https://pdf.directindustry.com/pdf/leica-geosystems/leica-rtc360-3d-reality-capture-solution-data-sheet/14324-761555.html"
+SRC_AT960 = "https://www.messe-intec.de/files/intec/products/92381a6b-a775-4533-9500-1a01563e381b.pdf"
+
+
+def _cyl(x, y, z, r, h, axis="z"):
+    c = trimesh.creation.cylinder(radius=r, height=h, sections=32)
+    if axis == "y":
+        c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+    c.apply_translation((x, y, z))
+    return c
+
+
+def _proxy(product, label, mesh_name, mesh, dims, sources, estimates, note, optical=False):
+    """dims = vendor outer dimensions as published (mm); estimates = every value NOT from a source."""
+    vis = _save(mesh, mesh_name)
+    p = {"product": product, "label": f"{label} ({PROXY_TAG})", "proxy": True, "proxy_tag": PROXY_TAG,
+         "frame_convention": note, "license": _lic("own design", "Hanger Scanner team", None,
+                                                   f"{PROXY_TAG}: box/cylinder sized from published outer dimensions"),
+         "links": [_link("base_link", I4, [vis])], "joints": [],
+         "dimension_sources": {"published_outer_dims_mm": dims, "sources": sources},
+         "estimates": estimates,
+         "caveats": [PROXY_TAG, "shape is a bounding-volume stand-in; no vendor geometry was used"] + (
+             ["every dimension marked estimate is a guess"] if estimates else [])}
+    if optical:  # sensor model: the sim sensor pose = camera optical frame = link origin, +z boresight
+        p["optical_frame"] = {"name": "optical_frame", "parent": "base_link", "origin": {"xyz": [0, 0, 0], "rpy": [0, 0, 0]},
+                              "base_from_optical": I4.tolist(), "note": "proxy: optical frame = camera lens centre, +z boresight"}
+    return p
+
+
+def motioncam_proxy(product, label, length_mm, baseline_mm, sources) -> dict:
+    """Housing length x 68 x 86 mm (Photoneo datasheet, version A). Origin = camera lens centre on the front face,
+    +z boresight, +x toward the projector at the baseline. Body overhang past the lenses is assumed symmetric."""
+    L, H, D, B = length_mm / 1000, 0.068, 0.086, baseline_mm / 1000
+    over = (L - B) / 2
+    body = _box(B / 2, 0, -D / 2, L, H, D)
+    lens = [_cyl(x, 0, 0.002, 0.022, 0.004) for x in (0.0, B)]   # lens bosses: radius and height are estimates
+    return _proxy(product, label, f"{product.lower()}.stl", trimesh.util.concatenate([body] + lens),
+                  {"length": length_mm, "height": 68, "depth": 86, "baseline": baseline_mm}, sources,
+                  ["lens boss radius 22 mm and height 4 mm", f"body overhang past the lenses {over * 1000:.0f} mm each side (symmetric)",
+                   "which end carries the camera vs the projector"],
+                  "metres, +z boresight (out of the front face), +x toward projector, origin = camera lens centre", optical=True)
+
+
+def rtc360_proxy() -> dict:
+    """One box of the published outer size 120 x 240 x 230 mm. Axis assignment (width y, height z, depth x) is an assumption."""
+    mesh = _box(0, 0, 0.240 / 2, 0.230, 0.120, 0.240)
+    return _proxy("LEICA_RTC360_PROXY", "Leica RTC360", "leica_rtc360_proxy.stl", mesh,
+                  {"w_h_d_as_listed": [120, 240, 230], "weight_kg": 5.35}, [SRC_RTC360],
+                  ["which listed dimension is width, height and depth (taken as 120 wide, 240 high, 230 deep)",
+                   "no scanning-head or mirror shape; plain box"],
+                  "metres, z up, origin = centre of the underside (tripod mount plane)")
+
+
+def at960_proxy() -> dict:
+    """Published tracker size 477 x 258 x 238 mm: lower box + horizontal head cylinder that fills the rest of the bounding box."""
+    Hh, W, Dp = 0.477, 0.258, 0.238
+    r = Dp / 2
+    body = _box(0, 0, 0.25 / 2, Dp, W, 0.25)                 # base height 250 mm is an estimate
+    head = _cyl(0, 0, Hh - r, r, W, axis="y")                # head: round, axis across the width
+    return _proxy("LEICA_AT960_PROXY", "Leica AT960 tracker", "leica_at960_proxy.stl", trimesh.util.concatenate([body, head]),
+                  {"w_h_d_as_listed": [477, 258, 238], "weight_kg": 14.2}, [SRC_AT960],
+                  ["477 mm is height, 258 mm width, 238 mm depth", "base box height 250 mm", "head modelled as a cylinder of diameter 238 mm"],
+                  "metres, z up, origin = centre of the underside")
+
+
+def tmac_proxy() -> dict:
+    """No published outer dimensions were found (Hexagon page, Fraunhofer IGP sheet, 2019 Hexagon catalog: none). All sizes are estimates."""
+    body = _box(0, 0, 0, 0.12, 0.09, 0.09)
+    refl = _cyl(0, 0, 0.045 + 0.019, 0.019, 0.038)           # reflector ~38 mm
+    return _proxy("LEICA_TMAC_PROXY", "Leica T-Mac target", "leica_tmac_proxy.stl", trimesh.util.concatenate([body, refl]),
+                  {"published": "none found"}, ["no vendor dimension found: https://hexagon.com/products/leica-t-mac"],
+                  ["ALL dimensions: body 120 x 90 x 90 mm, reflector diameter 38 mm"],
+                  "metres, origin = body centre, +z = face toward the tracker (reflector side)")
+
+
+def proxies() -> list[dict]:
+    return [motioncam_proxy("MOTIONCAM_3D_M_PLUS_PROXY", "Photoneo MotionCam-3D M+ / M", 428, 350, [SRC_PHOTONEO, SRC_PHOTONEO_MP]),
+            motioncam_proxy("MOTIONCAM_3D_S_PROXY", "Photoneo MotionCam-3D S", 308, 230, [SRC_PHOTONEO]),
+            rtc360_proxy(), at960_proxy(), tmac_proxy()]
+
 def build(config=Path(__file__).resolve().parent / "config" / "medium_h.json") -> list[dict]:
-    return [ranger_mini(), hesai_xt32(), crane_head_h(config), fiducial_plate()]
+    return [ranger_mini(), hesai_xt32(), crane_head_h(config), fiducial_plate()] + proxies()
 
 
 LAYOUT_H = {"ground_base": "RANGER_MINI_V2", "crane_head": "CRANE_HEAD_H", "lidar": "HESAI_XT32",
-            "fiducial": "FIDUCIAL_APRILTAG_PLATE"}
+            "fiducial": "FIDUCIAL_APRILTAG_PLATE", "motioncam": "MOTIONCAM_3D_M_PLUS_PROXY",
+            "motioncam_s": "MOTIONCAM_3D_S_PROXY", "tls": "LEICA_RTC360_PROXY", "tracker": "LEICA_AT960_PROXY", "tmac": "LEICA_TMAC_PROXY"}
 
 
 def merge(manifest_path: Path) -> dict:
@@ -211,7 +296,7 @@ def merge(manifest_path: Path) -> dict:
 if __name__ == "__main__":
     path = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent / "viewer" / "models_manifest.json")
     m = merge(path)
-    for p in m["products"][-4:]:
+    for p in m["products"][-9:]:
         for l in p["links"]:
             for v in l["visual"]:
                 print(p["product"], l["name"], v["triangles"], v["bytes"], v["bounds_link_m"]["extent"])

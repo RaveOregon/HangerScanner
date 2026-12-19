@@ -534,11 +534,14 @@ async function r16Build(pb) {
   const plan = PB.planParts(pb, manifest.products, manifest.layout_h);
   const withModel = plan.parts.filter(p => p.product);
   // AprilTag-style plates: one static placement per non-TLS fiducial (own-design plate, real size)
+  const LH = manifest.layout_h || {}, hasP = n => n && manifest.products.some(q => q.product === n);
+  // Leica RTC360 stations: datasheet-sized proxy at each search_coarse station (origin = underside of the unit)
+  const tlsPl = hasP(LH.tls) ? (pb.fiducials || []).filter(f => f.kind === 'tls_station').map(f => ({ product: LH.tls, label: f.id + ' Leica RTC360 (' + PB.PROXY_LABEL + ')', world_from_root: translate(...f.xyz), pose: {} })) : [];
   const fidPl = (manifest.layout_h && manifest.layout_h.fiducial && manifest.products.some(q => q.product === manifest.layout_h.fiducial))
     ? (pb.fiducials || []).filter(f => f.kind !== 'tls_station').map(f => ({ product: manifest.layout_h.fiducial, label: f.id + ' ' + f.kind, world_from_root: translate(...f.xyz), pose: {} })) : [];
-  if (withModel.length || fidPl.length) {
+  if (withModel.length || fidPl.length || tlsPl.length) {
     const meshBase = (qp.get('meshbase') || '../../assets/models/').replace(/\/?$/, '/');
-    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: [...withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })), ...fidPl] } },
+    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: [...withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })), ...fidPl, ...tlsPl] } },
       async p => { const r = await fetch(meshBase + p); if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.arrayBuffer(); }, labelHost);
     scene.add(r16.mh.group);
     r16.mh.setVisible('collision', false); r16.mh.setVisible('fov', false); // the sim sensor frustum below is the FOV shown
@@ -563,9 +566,9 @@ async function r16Build(pb) {
     r16.tracks.push({ id, tr, planned, trav, fr, caps });
   });
   (pb.fiducials || []).forEach(f => {
-    if (f.kind !== 'tls_station' && fidPl.length) return; // drawn as a plate model above
+    if (f.kind === 'tls_station' ? tlsPl.length : fidPl.length) return; // drawn as a model above
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0x66ff66 }));
-    m.position.set(...f.xyz); m.userData.fid = true; r16.group.add(m); r16Label(m, f.id + ' ' + f.kind + (f.kind === 'tls_station' ? ' (NO MODEL: Leica RTC360 not available)' : ' (no model)'), 'rgba(20,110,20,.9)');
+    m.position.set(...f.xyz); m.userData.fid = true; r16.group.add(m); r16Label(m, f.id + ' ' + f.kind + (f.kind === 'tls_station' ? ' (NO MODEL: Leica RTC360 proxy not in manifest)' : ' (no model)'), 'rgba(20,110,20,.9)');
   });
   r16.gaps = [...plan.gaps, ...(pb.gaps || []), ...(loadErr ? [loadErr] : [])];
   r16.lines0 = lines;
@@ -605,6 +608,7 @@ function r16Apply(t) {
       let m;
       if (p.role === 'sensor') m = p.item ? PB.rootForOptical(sm, p.item.product.optical_frame.base_from_optical) : sm;
       else if (p.role === 'base') m = PB.groundBaseMatrix(s.p, s.yaw);
+      else if (p.role === 'tmac') m = mul(sm, mul(translate(0.12, 0, -0.39), axisAngle([1, 0, 0], Math.PI))); // T-Mac on the head top plate beside the lidar (layout assumption)
       else if (p.role === 'lidar') m = mul(sm, mul(translate(0, 0, -0.345), axisAngle([1, 0, 0], Math.PI))); // on the head top plate, lidar up = head -z
       else m = sm;
       if (p.item) {
