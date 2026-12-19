@@ -118,8 +118,8 @@ def build_report(root: Path = ROOT) -> dict:
                             "medium_h_ground_bots": med["ground"]["bots"]},
         "camera_model_mismatch": {
             "sim_base_model": sim_cam,
-            "bom_crane": "MotionCam-3D Color S+", "bom_ground": "MotionCam-3D Color M",
-            "note": "Sim uses M+ class; BOM names S+ (crane) and M (ground). Owner has not chosen. Reported only, nothing changed."},
+            "bom_crane": "MotionCam-3D Color M+", "bom_ground": "MotionCam-3D Color M+",
+            "note": "Sim and BOM both name Color M+ (provisional, pending spec check, owner decision 2026-12-19)."},
     }
     report["flags"] = [f"{k}: passive targets {v}" for k, v in passive.items()
                        if not v["items"] or v["counted"] or v["bom_row_missing"]]

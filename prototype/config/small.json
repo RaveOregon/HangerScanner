@@ -91,16 +91,17 @@
       "dropout_rate_frac": 0.02
     },
     "motioncam_like": {
-      "base_model": "Photoneo MotionCam-3D M+ class (docs/external_reports/continuous_scanning.md)",
+      "base_model": "Photoneo MotionCam-3D Color M+ (Graftek/Photoneo datasheets verified 2026-12-19, docs/design/external_reports/photoneo_motioncam_comparison.md)",
       "motion_capable": true,
-      "range_m": {"min": 0.5, "max": 1.6, "assumed": true},
-      "standoff_sweep_m": [0.5, 0.8, 1.0, 1.3, 1.6],
-      "ref_footprint_m_at_ref_dist": {"w": 1.317, "h": 0.951, "ref_dist_m": 1.6, "assumed": true},
-      "angular_spacing_mm_per_mm": 4.0e-4,
-      "angular_spacing_note": "assumed from 2064 px across 1.317 m; verify",
+      "fov_deg": {"h": 49.8, "v": 37.2, "derived": true, "note": "from Red optimal scan area 841 x 610 mm at 907 mm"},
+      "range_m": {"min": 0.63, "max": 1.574, "assumed": true},
+      "standoff_sweep_m": [0.7, 0.907, 1.0, 1.3, 1.5],
+      "ref_footprint_m_at_ref_dist": {"w": 0.841, "h": 0.610, "ref_dist_m": 0.907, "note": "Red optimal scan area 841 x 610 mm at 907 mm (datasheet)"},
+      "angular_spacing_mm_per_mm": 5.73e-4,
+      "angular_spacing_note": "M+ 2 MP point spacing 0.52 mm at 907 mm (datasheet); dynamic 0.9 MP mode is coarser (0.78 mm at 907 mm), not modelled",
       "sigma_range_mm": {
-        "camera_mode": {"low": 0.3, "base": 0.45, "high": 0.6},
-        "note": "vendor 'accuracy' <0.6 mm (camera mode, M+) is used as a sigma bound, not a measured sigma. Scales linearly with distance/1.0 m (assumed).",
+        "camera_mode": {"low": 0.08, "base": 0.1, "high": 0.6},
+        "note": "M+ temporal Z-noise: static 0.08 mm and dynamic 0.09 mm at 907 mm (datasheet); base 0.1 mm at 1.0 m is the dynamic value scaled to 1 m (dynamic 0.04/0.09/0.21 mm near/opt/far). high 0.6 mm is the dynamic calibration accuracy, a bound not random noise. Scales linearly with distance/1.0 m (assumed).",
         "ambient_lux750_multiplier": {"low": 1.0, "base": 1.5, "high": 2.5, "assumed": true}
       },
       "incidence": {"max_deg": 60, "sigma_scale": "1/cos(theta), capped at 2.0", "dropout_above_deg": 70},
@@ -510,7 +511,7 @@
         "idle_w_note": "[E] drive electronics, CAN, steering holding torque, compute",
         "sensor_active_w": 40.0,
         "sensor_idle_w": 15.0,
-        "sensor_note": "[E] Photoneo MotionCam-3D M, 24 V from the bot; datasheet W not read (PDF 403/unsupported)",
+        "sensor_note": "[E] Photoneo MotionCam-3D Color M+ (power draw not published), 24 V from the bot; datasheet W not read (PDF 403/unsupported)",
         "reserve_frac": 0.2,
         "charge_h": 1.5,
         "charge_note": "[V] about 1.5 h full charge; linear charge assumed [E]",
@@ -519,7 +520,7 @@
         "swap_option": "none found; bot returns to charger",
         "refs": [
           "https://www.robotlab.com/store/ranger-mini-for-research/",
-          "https://www.photoneo.com/products/motioncam-3d-m/"
+          "https://www.photoneo.com/motioncam-3d-color/"
         ]
       },
       "crane_head": {

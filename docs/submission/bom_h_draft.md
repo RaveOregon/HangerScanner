@@ -1,6 +1,6 @@
 # Hangar Scan: Draft BOM Pack, Candidate Layout H
 
-Status: DRAFT. Candidate arithmetic only. **No hardware is selected.** Built from `docs/submission/bom_draft.md` (hardware lines), `docs/design/structure_costs.md` (structures) and `prototype/experiments/results/medium_layout_options.json` (option H counts). Format follows the organizer's `data/official/sample-bom.pdf` (item, price, source, Notes). Prices are USD.
+Status: DRAFT. Candidate arithmetic only. **No hardware is selected.** Camera choice (all 10 fine sensors are Photoneo MotionCam-3D Color M+) is **provisional, pending spec check** (owner decision 2026-12-19; datasheet and Graftek values verified that day). Built from `docs/submission/bom_draft.md` (hardware lines), `docs/design/structure_costs.md` (structures) and `prototype/experiments/results/medium_layout_options.json` (option H counts). Format follows the organizer's `data/official/sample-bom.pdf` (item, price, source, Notes). Prices are USD.
 
 Price labels used in every table:
 
@@ -21,8 +21,8 @@ Option H (margin-first baseline): 1 TLS, 1 safety lidar, 1 laser tracker with 6D
 | Crane safety | 1 | Hesai XT32 lidar | 3,500 | 6,250 | Candidate. Low cost next to the crane head. Watches for obstacles near the head, so a collision is seen before it happens. | [HC] Kartaview (low), Cratus M1X (high) | https://www2.hesaitech.com/product/xt32-xt32m-xt16/ | 3,500 | 6,250 |
 | World pose | 1 | Leica AT960 laser tracker (XR model needed for 60 m 6DoF) | 16,900 | 74,900 | Candidate, with the T-Mac. Only a laser tracker is expected to give about 1 mm crane pose at 20 m. It lets the crane scan while moving: about 37-47 min against about 170 min stop-and-go (estimate). Widest price spread. TLS-only pose is cheaper but fails the budget at 30-60 m. | Low [HC] used AT960-LR. High [V] dealer list, model unstated. XR price unknown | https://dotsurveying.com/laser-tracker/leica-absolute-tracker-at960 | 16,900 | 74,900 |
 | World pose | 1 | Leica T-Mac 6DoF target | 20,000 | 40,000 | Candidate. Needed so the tracker can read the 6DoF pose of the head. Price is a quote-only estimate. | [Q] quote only. Range is [E], unsourced | https://hexagon.com/industries/general-manufacturing/laser-tracker-automation | 20,000 | 40,000 |
-| Crane fine | 4 | Photoneo MotionCam-3D Color S+ | 15,540 | 16,050 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-splus/ | 62,160 | 64,200 | Candidate. Captures a whole scene in one shot while moving, so the crane does not stop to settle. Only fine sensor here with a public price. Zivid MR130 may be quieter but has no public price and needs a stop. |
-| Ground fine | 6 | Photoneo MotionCam-3D Color M (5 AMRs, one carries 2) | 16,270 | 19,404 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-m-blue/ | 97,620 | 116,424 | Candidate. Same moving-capture benefit, larger field for low and underside views. Worth the price only if reach checks keep enough views. Not shown on the 787 yet. Camera model (M+ vs S+/M) not decided. |
+| Crane fine | 4 | Photoneo MotionCam-3D Color M+ (provisional, pending spec check) | 17,566.50 | 19,425.00 | [V] graftek, Red (low) / Blue (high), checked 2026-12-19 | https://graftek.com/product/motioncam-3d-color-m-plus/ | 70,266 | 77,700 | Candidate. Captures a whole scene in one shot while moving, so the crane does not stop to settle. Range 0.63-1.574 m, 1680x1200, 0.52 mm spacing at 0.907 m, dynamic noise 0.09 mm at 0.907 m. Same model as the ground sensors, one spare part type. Cross-talk: overlapping crane heads use a Red/Blue mix or sequential hardware triggers. Photoneo shows only 2 overlapping projectors, so 3 or more is unverified. Power draw not published [E]. |
+| Ground fine | 6 | Photoneo MotionCam-3D Color M+ (provisional, pending spec check) (5 AMRs, one carries 2) | 17,566.50 | 19,425.00 | [V] graftek, Red (low) / Blue (high), checked 2026-12-19 | https://graftek.com/product/motioncam-3d-color-m-plus/ | 105,399 | 116,550 | Candidate. Same camera as the crane, so the 0.63 m minimum range and 1.574 m maximum apply. This replaces the M (0.497-0.939 m), which had a shorter reach. Low and underside views still need a reach check against the 0.3 m clearance. Same cross-talk note as the crane row. |
 
 Group subtotals (H sensors):
 
@@ -31,9 +31,9 @@ Group subtotals (H sensors):
 | Search / anchor (TLS) | 38,273 | 75,000 |
 | Crane safety lidar | 3,500 | 6,250 |
 | World pose (tracker + target, target is [Q]/[E]) | 36,900 | 114,900 |
-| Crane fine sensors | 62,160 | 64,200 |
-| Ground fine sensors | 97,620 | 116,424 |
-| **Sensor subtotal (13, or 14 with target)** | **238,453** | **376,774** |
+| Crane fine sensors (4 x M+) | 70,266 | 77,700 |
+| Ground fine sensors (6 x M+) | 105,399 | 116,550 |
+| **Sensor subtotal (13, or 14 with target)** | **254,338** | **390,400** |
 
 ## 2. Carriers and crane head
 
@@ -96,15 +96,15 @@ Compute is listed apart because the BOM excludes it by default (all [E]):
 
 | Group | Low | High |
 |---|---|---|
-| Sensors (13-14) | 238,453 | 376,774 |
+| Sensors (13-14) | 254,338 | 390,400 |
 | Ground carriers (5) | 54,000 | 87,500 |
 | Crane head allowance | 38,000 | 38,000 |
 | Structures (compute outside) | 19,900 | 80,400 |
-| **Layout H candidate total (compute outside)** | **350,353** | **582,674** |
+| **Layout H candidate total (compute outside)** | **366,238** | **596,300** |
 | Compute (optional) | 10,000 | 26,000 |
-| **Layout H total with compute** | **360,353** | **608,674** |
+| **Layout H total with compute** | **376,238** | **622,300** |
 
-For comparison, the Medium draft total with structures at $0 is 330,453 to 502,274. The difference is the structures line.
+For comparison, the Medium draft total with structures at $0 is 346,338 to 515,900 (it also uses the M+). The difference is the structures line.
 
 ## 5. Notes for premium items
 
@@ -112,8 +112,7 @@ For comparison, the Medium draft total with structures at $0 is 330,453 to 502,2
 |---|---|---|
 | Leica RTC360 TLS (38k to 87k) | Only option with a published datasheet accuracy of 1.9 mm at 10 m and 5.3 mm at 40 m. The dealer price is about 35k above the older used price, so the spread is large. | If the TLS only anchors and searches, a BLK360 G2 (28,665 list [HC], used 7,200 [HC]) or FARO Focus ([Q]) may do. |
 | Leica AT960 tracker + T-Mac target (36.9k to 114.9k) | H relies on the tracker for world pose of the crane head. Only a tracker meets the world-anchor budget of about 1.2 mm p95. The 6DoF range is 10, 20, 40, 60 m for SR, MR, LR, XR ([dotsurveying](https://www.dotsurveying.com/laser-tracker/leica-absolute-tracker-at960)), so the 80 x 72 m hangar may need the XR or a second station. | A TLS-anchored registration test. If it passes, no tracker is needed. |
-| Photoneo MotionCam-3D S+ (crane, 15.5k to 16.1k each) | Only option with a public price. Captures while moving, so no crane settle time. | Zivid 2+ MR130 has lower noise and 5 MP, but is [Q] only and stops to shoot. |
-| Photoneo MotionCam-3D M (ground, 16.3k to 19.4k each) | Same reasons as S+. Six units give the underside views. | Zivid 2+ MR60, [Q] only. |
+| Photoneo MotionCam-3D Color M+ (all 10 fine sensors, 17.6k to 19.4k each; provisional, pending spec check) | One model for crane and ground. Public Graftek price. Captures while moving, so no crane settle time. Costs about 1.5k-3k more per unit than the S+ or M, and has less noise and about half the calibration error (dynamic 0.6 mm against 1.0 mm for the S+). Overlap of 3 or more projectors on the crane head is unverified. | Zivid 2+ MR130 / MR60 have lower noise but are [Q] only and stop to shoot. S+ is cheaper (16.3k-16.9k) but noisier. |
 | Ground carriers (10.8k to 17.5k each) | Ranger Mini is the only sourced price, has 105 mm ground clearance, and is omnidirectional. | MiR250 or OTTO 100 add safety certification but are [Q] only. |
 | Crane head allowance (38k [E]) | One figure copied from the sample BOM. No design-specific source. | A quote or build estimate for the real head. |
 | Anti-sway (0 to 15k [E]) | Largest swing among structures. H may not need it if tracker pose is good enough. | Decide after the pose test. |
@@ -131,9 +130,9 @@ Not in any total above:
 
 ## 7. Assumptions
 
-- Option H counts come from `medium_layout_options.json`: 13 units (1 TLS, 1 lidar, 1 tracker, 4 crane fine, 6 ground fine), 5 bots, 1 crane head. The JSON rough cost for H is 311k to 488k. It does not include structures.
+- Option H counts come from `medium_layout_options.json` (its rough cost still names the old cameras): 13 units (1 TLS, 1 lidar, 1 tracker, 4 crane fine, 6 ground fine), 5 bots, 1 crane head. The JSON rough cost for H is 311k to 488k. It does not include structures.
 - Low and High price bases differ per line. A sum of Lows is not a quote.
-- Photoneo prices are from graftek via the catalog, so they are [HC].
+- Photoneo M+ prices are from graftek product pages checked 2026-12-19 ([V]). Camera choice is provisional, pending spec check.
 - Structure prices are all [E]. No structure price was seen on a vendor page.
 - AMR pose is about +/-60 mm and +/-4 degrees. Fine pose must come from registration or the tracker.
 - Ground clearance under the aircraft is assumed about 0.3 m. The 0.36 m deck-plus-sensor height conflicts with it. The mast design (AMR masts line) must fix this, or the clearance must be measured.

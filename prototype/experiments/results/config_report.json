@@ -23,13 +23,13 @@
         },
         {
           "id": "small_crane_fine",
-          "model": "Photoneo MotionCam-3D Color S+",
+          "model": "Photoneo MotionCam-3D Color M+",
           "qty": 2,
           "counts_toward_20": 2
         },
         {
           "id": "small_ground_fine",
-          "model": "Photoneo MotionCam-3D Color M",
+          "model": "Photoneo MotionCam-3D Color M+",
           "qty": 4,
           "counts_toward_20": 4
         }
@@ -68,13 +68,13 @@
         },
         {
           "id": "medium_crane_fine",
-          "model": "Photoneo MotionCam-3D Color S+",
+          "model": "Photoneo MotionCam-3D Color M+",
           "qty": 4,
           "counts_toward_20": 4
         },
         {
           "id": "medium_ground_fine",
-          "model": "Photoneo MotionCam-3D Color M",
+          "model": "Photoneo MotionCam-3D Color M+",
           "qty": 6,
           "counts_toward_20": 6
         },
@@ -121,12 +121,12 @@
       {
         "group": "Crane fine",
         "qty": 4,
-        "name": "Photoneo MotionCam-3D Color S+"
+        "name": "Photoneo MotionCam-3D Color M+ (provisional, pending spec check)"
       },
       {
         "group": "Ground fine",
         "qty": 6,
-        "name": "Photoneo MotionCam-3D Color M (5 AMRs, one carries 2)"
+        "name": "Photoneo MotionCam-3D Color M+ (provisional, pending spec check) (5 AMRs, one carries 2)"
       }
     ],
     "sensor_qty_total": 14,
@@ -150,12 +150,12 @@
           "config": "Leica T-Mac 6DoF target"
         },
         {
-          "bom": "Photoneo MotionCam-3D Color S+",
-          "config": "Photoneo MotionCam-3D Color S+"
+          "bom": "Photoneo MotionCam-3D Color M+ (provisional, pending spec check)",
+          "config": "Photoneo MotionCam-3D Color M+"
         },
         {
-          "bom": "Photoneo MotionCam-3D Color M (5 AMRs, one carries 2)",
-          "config": "Photoneo MotionCam-3D Color M"
+          "bom": "Photoneo MotionCam-3D Color M+ (provisional, pending spec check) (5 AMRs, one carries 2)",
+          "config": "Photoneo MotionCam-3D Color M+"
         }
       ],
       "bom_rows_without_config": [],
@@ -200,10 +200,10 @@
     "medium_h_ground_bots": 5
   },
   "camera_model_mismatch": {
-    "sim_base_model": "Photoneo MotionCam-3D M+ class (docs/external_reports/continuous_scanning.md)",
-    "bom_crane": "MotionCam-3D Color S+",
-    "bom_ground": "MotionCam-3D Color M",
-    "note": "Sim uses M+ class; BOM names S+ (crane) and M (ground). Owner has not chosen. Reported only, nothing changed."
+    "sim_base_model": "Photoneo MotionCam-3D Color M+ (Graftek/Photoneo datasheets verified 2026-12-19, docs/design/external_reports/photoneo_motioncam_comparison.md)",
+    "bom_crane": "MotionCam-3D Color M+",
+    "bom_ground": "MotionCam-3D Color M+",
+    "note": "Sim and BOM both name Color M+ (provisional, pending spec check, owner decision 2026-12-19)."
   },
   "flags": []
 }

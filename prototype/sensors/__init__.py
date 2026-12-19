@@ -155,9 +155,9 @@ def stop_and_go_duration(spec: SensorSpec, n_views: int, travel_s: float) -> flo
 # Candidate parameter sets. ASSUMPTIONS for design sweeps, NOT selections and
 # not vendor datasheet values; replace with measured/datasheet numbers before use.
 MOTIONCAM_LIKE = SensorSpec(
-    name="motioncam_like", sensor_type="fine", fov_deg=(60.0, 40.0),
-    range_m=(0.5, 3.5), resolution=(1680, 1200), noise_sigma_m=0.002,
-    exposure_s=0.002, settle_s=0.0, assumption=True)
+    name="motioncam_like", sensor_type="fine", fov_deg=(49.8, 37.2),
+    range_m=(0.63, 1.574), resolution=(1680, 1200), noise_sigma_m=0.0001,
+    exposure_s=0.002, settle_s=0.0, assumption=True)  # Photoneo MotionCam-3D Color M+, datasheet 2026-12-19
 ZIVID_LIKE = SensorSpec(
     name="zivid_like", sensor_type="fine", fov_deg=(60.0, 40.0),
     range_m=(0.3, 2.0), resolution=(1944, 1200), noise_sigma_m=0.0003,

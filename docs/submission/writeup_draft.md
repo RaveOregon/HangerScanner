@@ -14,8 +14,8 @@ Labels: [V] vendor page or datasheet, [HC] catalog price not re-checked, [Q] quo
 | Search / anchor | Leica RTC360 laser scanner (TLS) | 1 | Finds the aircraft. Gives the fixed anchor points for the ground robots. |
 | Safety | Hesai XT32 lidar | 1 | Watches for obstacles near the crane head. |
 | World pose | Leica AT960 laser tracker + T-Mac 6DoF target | 1 + 1 | Tells us where the crane head is in the hangar frame. |
-| Crane fine scan | Photoneo MotionCam-3D Color S+ | 4 | Detailed scan of tops and sides, on one rigid head. |
-| Ground fine scan | Photoneo MotionCam-3D Color M | 6 | Detailed scan of low areas and undersides, on 5 robots (one carries 2). |
+| Crane fine scan | Photoneo MotionCam-3D Color M+ (provisional, pending spec check) | 4 | Detailed scan of tops and sides, on one rigid head. |
+| Ground fine scan | Photoneo MotionCam-3D Color M+ (provisional, pending spec check) | 6 | Detailed scan of low areas and undersides, on 5 robots (one carries 2). |
 | Ground carrier | AgileX Ranger Mini 3.0 | 5 | Drives the ground sensors. |
 | Crane head | Frame, hoist link, anti-sway, cables | 1 | Carries the 4 fine sensors, the lidar and the target. Cost is [E]. |
 
@@ -68,9 +68,9 @@ The stitcher is not allowed to read true poses. The test `test_stitching_ignores
 
 **Leica AT960 + T-Mac (tracker), $36.9k-$114.9k.** Only a laser tracker is expected to give the crane pose accuracy (about 1 mm) at 20 m. It also lets the crane scan while moving, which the model says cuts time from about 170 min to 37-47 min (estimate). It is the largest price spread: the T-Mac price is [Q] and our range is [E]. A TLS-target-only crane pose is cheaper but fails the budget at 30-60 m (1.5-2.8 mm, estimate).
 
-**Photoneo MotionCam-3D Color S+ (crane, 4), $15.5k-$16.1k each.** It captures a whole scene in one shot while moving, so the crane does not stop to settle. It is the only fine sensor in our set with a public price [HC]. A Zivid 2+ MR130 may have lower noise but has no public price and needs the head to stop.
+**Photoneo MotionCam-3D Color M+ (crane 4, ground 6), $17.6k-$19.4k each; provisional, pending spec check.** It captures a whole scene in one shot while moving, so the crane does not stop to settle. It is the only fine sensor in our set with a public price [V], and one model for both roles. Range is 0.63-1.574 m. Overlap of 3 or more projectors on the crane head is unverified (Photoneo shows 2); we plan a Red/Blue mix or sequential triggers. A Zivid 2+ MR130 may have lower noise but has no public price and needs the head to stop.
 
-**Photoneo MotionCam-3D Color M (ground, 6), $16.3k-$19.4k each.** It has the same moving-capture benefit, with a larger field for the ground views. Six units give the low and underside views. A faster sensor does not help a view the robot cannot reach, so this price is worth it only if the reach checks keep enough views. We have not shown that on the 787.
+**Ground use of the same M+.** Six units give the low and underside views. A faster sensor does not help a view the robot cannot reach, so this price is worth it only if the reach checks keep enough views. We have not shown that on the 787.
 
 ## 6. Assumptions and exclusions
 
