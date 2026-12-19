@@ -5,7 +5,7 @@
   "gate": "refinement rejected past 3 sigma on any axis, or overlap < 0.15, or < 50 correspondences",
   "mean_point_rms_before_mm": 10.737,
   "mean_point_rms_after_icp_mm": 8.345,
-  "mean_point_rms_after_graph_mm": 4.79,
+  "mean_point_rms_after_graph_mm": 4.832,
   "runs": [
     {
       "seed": 1,
@@ -37,97 +37,145 @@
           "block": 0,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.0,
           "n_corr": 0,
-          "iters": 3
+          "iters": 3,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 1,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "prior",
           "overlap": 0.0,
           "n_corr": 0,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         },
         {
           "block": 2,
           "refined": false,
           "reason": "past_gate",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.224,
           "n_corr": 336,
-          "iters": 7
+          "iters": 7,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 3,
           "refined": false,
           "reason": "past_gate",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.497,
           "n_corr": 746,
-          "iters": 10
+          "iters": 10,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 4,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.294,
           "n_corr": 441,
-          "iters": 6
+          "iters": 6,
+          "graph_pairs": 1,
+          "floor_only_graph": false
         },
         {
           "block": 5,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.019,
           "n_corr": 29,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 6,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.169,
           "n_corr": 253,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 7,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.691,
           "n_corr": 1036,
-          "iters": 12
+          "iters": 12,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 8,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.233,
           "n_corr": 349,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 9,
           "refined": false,
           "reason": "past_gate",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.375,
           "n_corr": 562,
-          "iters": 15
+          "iters": 15,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 10,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.471,
           "n_corr": 706,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 11,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.585,
           "n_corr": 878,
-          "iters": 15
+          "iters": 15,
+          "graph_pairs": 4,
+          "floor_only_graph": false
         }
       ]
     },
@@ -151,108 +199,155 @@
         0.1858
       ],
       "pose_rms_after_graph_t_mm_r_deg": [
-        4.076,
-        0.1755
+        4.229,
+        0.182
       ],
       "point_rms_before_mm": 11.184,
       "point_rms_after_icp_mm": 5.287,
-      "point_rms_after_graph_mm": 4.483,
+      "point_rms_after_graph_mm": 4.609,
       "per_block": [
         {
           "block": 0,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.0,
           "n_corr": 0,
-          "iters": 3
+          "iters": 3,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         },
         {
           "block": 1,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.257,
           "n_corr": 385,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 5,
+          "floor_only_graph": false
         },
         {
           "block": 2,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.005,
           "n_corr": 8,
-          "iters": 3
+          "iters": 3,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 3,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "prior",
           "overlap": 0.023,
           "n_corr": 34,
-          "iters": 3
+          "iters": 3,
+          "graph_pairs": 0
         },
         {
           "block": 4,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "sequential",
           "overlap": 0.492,
           "n_corr": 738,
-          "iters": 7
+          "iters": 7,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         },
         {
           "block": 5,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.297,
           "n_corr": 446,
-          "iters": 15
+          "iters": 15,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 6,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "sequential",
           "overlap": 0.677,
           "n_corr": 1016,
-          "iters": 10
+          "iters": 10,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         },
         {
           "block": 7,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.374,
           "n_corr": 561,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 8,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.195,
           "n_corr": 293,
-          "iters": 3
+          "iters": 3,
+          "graph_pairs": 5,
+          "floor_only_graph": false
         },
         {
           "block": 9,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.526,
           "n_corr": 789,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 10,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.809,
           "n_corr": 1214,
-          "iters": 6
+          "iters": 6,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         },
         {
           "block": 11,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.792,
           "n_corr": 1188,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         }
       ]
     },
@@ -287,97 +382,144 @@
           "block": 0,
           "refined": false,
           "reason": "anchor_only",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.0,
           "n_corr": 0,
-          "iters": 0
+          "iters": 0,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 1,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.107,
           "n_corr": 160,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 2,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.166,
           "n_corr": 249,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 3,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.0,
           "n_corr": 0,
-          "iters": 0
+          "iters": 0,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 4,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "prior",
           "overlap": 0.008,
           "n_corr": 12,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 0
         },
         {
           "block": 5,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "sequential",
           "overlap": 0.443,
           "n_corr": 664,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 6,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.007,
           "n_corr": 10,
-          "iters": 4
+          "iters": 4,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         },
         {
           "block": 7,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.232,
           "n_corr": 348,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 8,
           "refined": false,
           "reason": "low_overlap",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.133,
           "n_corr": 200,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 3,
+          "floor_only_graph": false
         },
         {
           "block": 9,
           "refined": false,
           "reason": "past_gate",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.418,
           "n_corr": 627,
-          "iters": 7
+          "iters": 7,
+          "graph_pairs": 5,
+          "floor_only_graph": false
         },
         {
           "block": 10,
           "refined": true,
           "reason": "ok",
+          "failed": false,
+          "pose_source": "graph",
           "overlap": 0.443,
           "n_corr": 665,
-          "iters": 5
+          "iters": 5,
+          "graph_pairs": 6,
+          "floor_only_graph": false
         },
         {
           "block": 11,
           "refined": false,
           "reason": "past_gate",
+          "failed": false,
+          "pose_source": "prior",
           "overlap": 0.262,
           "n_corr": 393,
-          "iters": 7
+          "iters": 7,
+          "graph_pairs": 2,
+          "floor_only_graph": false
         }
       ]
     }

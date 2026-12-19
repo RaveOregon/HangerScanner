@@ -1,0 +1,31 @@
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 0770049..ae2c80f 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -1511,6 +1511,7 @@ class _CloudSink:
+         # register: None = trust estimated poses; {"floor": plane or None} = refine each batch (Rule 9)
+         # shortcut: registration runs inside one batch (memory bound), not across batches; upgrade = keep a thinned global target
+         self.register, self.sigmas, self.n_reg_blocks, self.n_reg_refined = register, [], 0, 0
++        self.n_reg_failed = self.n_reg_final_refined = self.n_reg_graph_failed = self.n_reg_graph_pairs = 0
+         self.n_removed_floor = 0
+         self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
+         self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
+@@ -1535,6 +1536,10 @@ class _CloudSink:
+                  for c, s in zip(self.buf, self.sigmas)], floor=self.register.get("floor"))
+             self.n_reg_blocks += len(self.buf)
+             self.n_reg_refined += rep["n_refined_sequential"]
++            self.n_reg_failed += rep.get("n_failed", 0)
++            self.n_reg_final_refined += rep.get("n_final_refined", rep["n_refined_sequential"])
++            self.n_reg_graph_failed += int(rep.get("graph_failed", False))
++            self.n_reg_graph_pairs += rep["graph_pairs"]
+         for c, pose in zip(self.buf, poses):
+             st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": pose})
+         pts, sid = st.cloud()
+@@ -1583,6 +1588,7 @@ class _CloudSink:
+                 "n_above_old_top_kept": self.n_above_old_top_kept, "n_batches": self.n_batches,
+                 "floor_plane": self.floor, "floor_margin_m": self.floor_margin if self.floor is not None else None,
+                 "n_removed_floor": self.n_removed_floor,
++                "registration": None if self.register is None else {"blocks": self.n_reg_blocks, "refined_sequential": self.n_reg_refined, "final_refined": self.n_reg_final_refined, "failed": self.n_reg_failed, "graph_failed_batches": self.n_reg_graph_failed, "graph_pairs": self.n_reg_graph_pairs},
+                 "floor_crop": "applied" if self.floor is not None else "off_or_no_plane"}
+ 
+ 

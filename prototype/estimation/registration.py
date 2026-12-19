@@ -27,7 +27,7 @@ __all__ = ["RegistrationConfig", "register_blocks", "pose_error"]
 class RegistrationConfig:
     def __init__(self, max_corr_m=0.03, sigma_pt_m=0.002, icp_iters=15, max_points=1500, normal_k=12,
                  normal_cos=0.8, min_overlap=0.15, min_corr=50, gate_sigma=3.0, floor_band_m=0.02,
-                 graph_iters=3, graph_pair_min=50, target_voxel_m=0.01):
+                 graph_iters=3, graph_pair_min=50, target_voxel_m=0.01, graph_floor_only=False):
         self.__dict__.update(locals())
         del self.__dict__["self"]
 
@@ -140,19 +140,36 @@ def _outside_gate(pose, prior, blk, cfg):
                 or (np.abs(dr) > cfg.gate_sigma * blk["sigma_r"]).any())
 
 
+def _finite_pose(p):
+    p = np.asarray(p, float)
+    return p.shape == (4, 4) and bool(np.isfinite(p).all())
+
+
 def _prep(blocks, cfg):
+    """Per block: thinned finite points + normals, or {"bad": reason} for input that cannot be registered."""
     out = []
     for b in blocks:
-        pts = _thin(np.asarray(b["points_sensor"], float).reshape(-1, 3), cfg.target_voxel_m, cfg.max_points)
-        out.append({"_pts": pts, "_nrm": _normals(pts, cfg.normal_k) if len(pts) >= 3 else np.zeros_like(pts),
-                    "sigma_t": float(b["sigma_t"]), "sigma_r": float(b["sigma_r"])})
+        try:
+            pts = np.asarray(b["points_sensor"], float).reshape(-1, 3)
+            pts = pts[np.isfinite(pts).all(1)]
+            st, sr = float(b["sigma_t"]), float(b["sigma_r"])
+            if not (np.isfinite(st) and np.isfinite(sr) and st > 0 and sr > 0):
+                out.append({"bad": "bad_sigma"})
+            elif not _finite_pose(b["pose"]):
+                out.append({"bad": "bad_pose"})
+            elif len(pts) < 3:
+                out.append({"bad": "too_few_points"})
+            else:
+                pts = _thin(pts, cfg.target_voxel_m, cfg.max_points)
+                out.append({"_pts": pts, "_nrm": _normals(pts, cfg.normal_k), "sigma_t": st, "sigma_r": sr})
+        except Exception as e:  # noqa: BLE001 - bad input must never raise out of registration
+            out.append({"bad": f"bad_input:{type(e).__name__}"})
     return out
-
 
 def _graph(blks, poses, priors, floor, cfg):
     """Joint Gauss-Newton over all block poses: pair point-to-plane residuals + one prior edge per block."""
     B = len(blks)
-    n_pairs = 0
+    n_pairs, per_block = 0, [0] * B
     for _ in range(cfg.graph_iters):
         world = [_world(b["_pts"], p) for b, p in zip(blks, poses)]
         wn = [b["_nrm"] @ p[:3, :3].T for b, p in zip(blks, poses)]
@@ -162,7 +179,7 @@ def _graph(blks, poses, priors, floor, cfg):
         H = np.zeros((6 * B, 6 * B))
         g = np.zeros(6 * B)
         w_pt = 1.0 / cfg.sigma_pt_m**2
-        n_pairs = 0
+        n_pairs, per_block = 0, [0] * B
         for i in range(B):
             for j in range(i + 1, B):
                 if (np.minimum(hi[i], hi[j]) - np.maximum(lo[i], lo[j]) < -cfg.max_corr_m).any():
@@ -183,6 +200,8 @@ def _graph(blks, poses, priors, floor, cfg):
                 g[si] += w_pt * Ji.T @ r
                 g[sj] += w_pt * Jj.T @ r
                 n_pairs += 1
+                per_block[i] += 1
+                per_block[j] += 1
         for i in range(B):
             si = slice(6 * i, 6 * i + 6)
             P = _prior_info(blks[i]["sigma_t"], blks[i]["sigma_r"])
@@ -196,54 +215,98 @@ def _graph(blks, poses, priors, floor, cfg):
                     g[si] += w_pt * Jf.T @ rf
         x = np.linalg.solve(H + 1e-9 * np.eye(6 * B), -g)
         poses = [_apply(p, x[6 * i:6 * i + 3], x[6 * i + 3:6 * i + 6]) for i, p in enumerate(poses)]
-    return poses, n_pairs
+    return poses, n_pairs, per_block
 
 
 def register_blocks(blocks, floor=None, cfg=None):
     """Refine block poses. blocks: dicts with points_sensor (Nx3), pose (4x4 prior), sigma_t (m), sigma_r (rad).
 
-    floor: optional {"a","b","c"} plane z = a x + b y + c. Returns (poses list of 4x4, report dict). The report holds
-    per-stage status only (no truth): blocks refined vs kept, pairs used in the graph, correction sizes.
-    """
+    floor: optional {"a","b","c"} plane z = a x + b y + c. Returns (poses list of 4x4, report dict). Never raises on
+    bad data: a block with nonfinite/degenerate input, or whose solve fails numerically, keeps its prior and is counted
+    in n_failed. A block with no graph pair keeps its sequential pose unless cfg.graph_floor_only (floor-only graph
+    correction, logged as pose_source "graph_floor_only").
+    Per-block status: blocks[i]["pose_source"] is "prior" | "sequential" | "graph" | "graph_floor_only" and
+    ["reason"] says why a prior was kept ("failed:<why>", "low_overlap", "past_gate", ...).
+    The report holds status only (no truth)."""
     cfg = cfg or RegistrationConfig()
-    priors = [np.array(b["pose"], dtype=float) for b in blocks]
-    blks = _prep(blocks, cfg)
-    poses, status = [], []
+    priors = [np.array(b["pose"], dtype=float) if _finite_pose(b["pose"]) else np.eye(4) for b in blocks]
+    try:
+        prepped = _prep(blocks, cfg)
+    except Exception:  # noqa: BLE001
+        prepped = [{"bad": "bad_input"} for _ in blocks]
+    ok_idx = [i for i, b in enumerate(prepped) if "bad" not in b]
+    blks = [prepped[i] for i in ok_idx]
+    status = [{"block": i, "refined": False, "reason": "failed:" + prepped[i]["bad"] if "bad" in prepped[i] else "ok",
+               "failed": "bad" in prepped[i], "pose_source": "prior", "overlap": 0.0, "n_corr": 0, "iters": 0,
+               "graph_pairs": 0} for i in range(len(blocks))]
+    poses = [priors[i].copy() for i in range(len(blocks))]
     tp, tnrm = [], []
-    for i, (b, prior) in enumerate(zip(blks, priors)):
+    for k, b in enumerate(blks):
+        i, prior = ok_idx[k], priors[ok_idx[k]]
+        s = status[i]
         target = None
         if tp:
             allp, alln = np.vstack(tp), np.vstack(tnrm)
             target = (cKDTree(allp), allp, alln)
-        cand, info = _icp_block(b, prior, target, floor, cfg)
-        reason = None
-        if target is not None and (info["overlap"] < cfg.min_overlap or info["n_corr"] < cfg.min_corr):
-            reason = "low_overlap"
-        elif _outside_gate(cand, prior, b, cfg):
-            reason = "past_gate"
+        try:
+            cand, info = _icp_block(b, prior, target, floor, cfg)
+            if not _finite_pose(cand):
+                raise FloatingPointError("nonfinite pose")
+            reason = None
+            if target is not None and (info["overlap"] < cfg.min_overlap or info["n_corr"] < cfg.min_corr):
+                reason = "low_overlap"
+            elif _outside_gate(cand, prior, b, cfg):
+                reason = "past_gate"
+        except Exception as e:  # noqa: BLE001 - LinAlgError, ValueError, FloatingPointError ...
+            cand, info, reason = prior, {"n_corr": 0, "overlap": 0.0, "iters": 0}, "failed:" + type(e).__name__
+            s["failed"] = True
         if reason:
             cand = prior
-        poses.append(cand)
-        status.append({"block": i, "refined": reason is None and (target is not None or floor is not None),
-                       "reason": reason or ("anchor_only" if target is None and floor is None else "ok"),
-                       "overlap": round(info["overlap"], 3), "n_corr": info["n_corr"], "iters": info["iters"]})
+        poses[i] = cand
+        refined = reason is None and (target is not None or floor is not None)
+        s.update(refined=refined, overlap=round(info["overlap"], 3), n_corr=info["n_corr"], iters=info["iters"],
+                 reason=reason or ("anchor_only" if target is None and floor is None else "ok"),
+                 pose_source="sequential" if refined else "prior")
         tp.append(_world(b["_pts"], cand))
         tnrm.append(b["_nrm"] @ cand[:3, :3].T)
     seq = [p.copy() for p in poses]
-    poses, n_pairs = _graph(blks, poses, priors, floor, cfg) if len(blks) > 1 else (poses, 0)
-    reverted = []
-    for i, (b, prior) in enumerate(zip(blks, priors)):
+    n_pairs, reverted, graph_failed = 0, [], False
+    if len(blks) > 1:
+        try:
+            gp, n_pairs, per_block = _graph(blks, [poses[i] for i in ok_idx], [priors[i] for i in ok_idx], floor, cfg)
+            if not all(_finite_pose(p) for p in gp):
+                raise FloatingPointError("nonfinite graph pose")
+            for k, i in enumerate(ok_idx):
+                status[i]["graph_pairs"] = per_block[k]
+                if per_block[k] == 0 and not cfg.graph_floor_only:
+                    continue                      # no pairs: only the floor/prior would move it, keep sequential
+                poses[i] = gp[k]
+                status[i]["floor_only_graph"] = per_block[k] == 0
+        except Exception:  # noqa: BLE001
+            graph_failed = True
+            poses = [p.copy() for p in seq]
+    for k, i in enumerate(ok_idx):
+        b, prior, s = blks[k], priors[i], status[i]
         if _outside_gate(poses[i], prior, b, cfg):
             poses[i] = seq[i] if not _outside_gate(seq[i], prior, b, cfg) else prior
             reverted.append(i)
+        if s["failed"] or np.array_equal(poses[i], prior):
+            s["pose_source"] = "prior"
+        elif not np.array_equal(poses[i], seq[i]):
+            s["pose_source"] = "graph_floor_only" if s.get("floor_only_graph") else "graph"
+        else:
+            s["pose_source"] = "sequential"
     report = {"blocks": status,
-              "n_blocks": len(blks),
+              "n_blocks": len(blocks),
               "n_refined_sequential": int(sum(s["refined"] for s in status)),
               "n_kept_prior_sequential": int(sum(not s["refined"] for s in status)),
+              "n_failed": int(sum(s["failed"] for s in status)),
+              "graph_failed": graph_failed,
+              "n_final_refined": int(sum(s["pose_source"] != "prior" for s in status)),
+              "n_final_prior": int(sum(s["pose_source"] == "prior" for s in status)),
               "graph_pairs": n_pairs, "graph_reverted_blocks": reverted,
               "sequential_poses": seq}
     return poses, report
-
 
 def pose_error(poses, ref):
     """RMS translation (m) and rotation (rad) error of poses against ref poses. Evaluation helper: the caller supplies

@@ -1,0 +1,21 @@
+{
+ "off": {
+  "n_points": 162720,
+  "rms_cloud_to_truth_mm": 7.549,
+  "coverage_3mm_pct": 17.05,
+  "registration": null
+ },
+ "on": {
+  "n_points": 146139,
+  "rms_cloud_to_truth_mm": 4.902,
+  "coverage_3mm_pct": 71.74,
+  "registration": {
+   "blocks": 12,
+   "refined_sequential": 4,
+   "final_refined": 9,
+   "failed": 0,
+   "graph_failed_batches": 0,
+   "graph_pairs": 28
+  }
+ }
+}

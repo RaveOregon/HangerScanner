@@ -134,3 +134,97 @@ def test_registration_module_never_touches_truth():
     assert not {"actual_pose", "pose_true", "truth"} & names
     strings = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
     assert not any(s.lower().endswith(".stl") for s in strings)
+
+
+# ---- failure handling (hardening) ----
+def _mk(p, pose=None, st=SIGMA_T, sr=SIGMA_R):
+    return {"points_sensor": p, "pose": np.eye(4) if pose is None else pose, "sigma_t": st, "sigma_r": sr}
+
+
+def _patch(rng, n=800):
+    return rng.uniform(0, 1, (n, 3))
+
+
+def test_nonfinite_points_are_dropped_not_raised():
+    rng = np.random.default_rng(7)
+    p = _patch(rng)
+    bad = p.copy()
+    bad[:5] = np.nan
+    poses, rep = reg.register_blocks([_mk(p), _mk(bad)])
+    assert all(np.isfinite(q).all() for q in poses)
+    assert rep["n_failed"] == 0
+
+
+def test_all_nonfinite_or_too_few_points_keep_prior_and_count_failed():
+    rng = np.random.default_rng(8)
+    prior = np.eye(4)
+    prior[:3, 3] = [0.1, 0, 0]
+    allnan = np.full((100, 3), np.nan)
+    poses, rep = reg.register_blocks([_mk(_patch(rng)), _mk(allnan, prior), _mk(_patch(rng)[:2], prior)])
+    assert rep["n_failed"] == 2
+    for i in (1, 2):
+        assert np.array_equal(poses[i], prior)
+        assert rep["blocks"][i]["pose_source"] == "prior" and rep["blocks"][i]["reason"].startswith("failed:")
+
+
+def test_nonfinite_pose_and_bad_sigma_never_raise():
+    rng = np.random.default_rng(9)
+    badpose = np.eye(4)
+    badpose[0, 3] = np.inf
+    poses, rep = reg.register_blocks([_mk(_patch(rng)), _mk(_patch(rng), badpose), _mk(_patch(rng), st=0.0),
+                                      _mk(_patch(rng), sr=float("nan")), {"pose": np.eye(4)}])
+    assert len(poses) == 5 and rep["n_failed"] == 4
+    assert all(rep["blocks"][i]["pose_source"] == "prior" for i in range(1, 5))
+
+
+def test_numerical_exception_keeps_prior_and_counts_failed(monkeypatch):
+    rng = np.random.default_rng(10)
+    pts = _patch(rng)
+
+    def boom(*a, **k):
+        raise np.linalg.LinAlgError("singular")
+    monkeypatch.setattr(reg, "_icp_block", boom)
+    poses, rep = reg.register_blocks([_mk(pts), _mk(pts)])
+    assert rep["n_failed"] == 2 and all(np.array_equal(p, np.eye(4)) for p in poses)
+    assert rep["blocks"][0]["reason"] == "failed:LinAlgError"
+
+
+def test_graph_exception_falls_back_to_sequential(monkeypatch):
+    rng = np.random.default_rng(11)
+    pts = _patch(rng)
+
+    def boom(*a, **k):
+        raise np.linalg.LinAlgError("singular")
+    monkeypatch.setattr(reg, "_graph", boom)
+    poses, rep = reg.register_blocks([_mk(pts), _mk(pts)])
+    assert rep["graph_failed"] is True and len(poses) == 2
+    assert all(np.isfinite(p).all() for p in poses)
+
+
+def test_low_overlap_without_pairs_gets_no_graph_correction_unless_enabled():
+    rng = np.random.default_rng(12)
+    # flat floor-like patches at z ~ 0.009: the floor plane z=0 would pull them down by ~9 mm (past nothing: gate is
+    # widened so only the pair rule decides)
+    flat = np.c_[rng.uniform(0, 1, (800, 2)), np.full(800, 0.009)]
+    far = flat + [50, 0, 0]
+    wide = reg.RegistrationConfig()
+    floor = {"a": 0.0, "b": 0.0, "c": 0.0}
+    blocks = [_mk(flat, st=0.05, sr=0.05), _mk(far, st=0.05, sr=0.05)]
+    poses, rep = reg.register_blocks(blocks, floor=floor, cfg=wide)
+    assert rep["blocks"][1]["reason"] == "low_overlap" and rep["blocks"][1]["graph_pairs"] == 0
+    assert np.array_equal(poses[1], np.eye(4)) and rep["blocks"][1]["pose_source"] == "prior"
+    cfg = reg.RegistrationConfig(graph_floor_only=True)
+    poses2, rep2 = reg.register_blocks(blocks, floor=floor, cfg=cfg)
+    assert rep2["blocks"][1]["pose_source"] == "graph_floor_only"
+    assert poses2[1][2, 3] < -0.005
+
+
+def test_pose_source_reports_final_origin():
+    rng = np.random.default_rng(13)
+    truth, blocks = _blocks(rng, _scene(rng), n=6)
+    poses, rep = reg.register_blocks(blocks, floor={"a": 0, "b": 0, "c": 0})
+    srcs = {s["pose_source"] for s in rep["blocks"]}
+    assert srcs <= {"prior", "sequential", "graph", "graph_floor_only"}
+    assert rep["n_final_refined"] + rep["n_final_prior"] == rep["n_blocks"]
+    for s, p, b in zip(rep["blocks"], poses, blocks):
+        assert (s["pose_source"] == "prior") == bool(np.array_equal(p, b["pose"]))
