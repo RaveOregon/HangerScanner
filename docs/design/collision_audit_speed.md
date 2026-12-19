@@ -91,4 +91,4 @@ The old audit ran 10,775 s without finishing; at about 0.1 s per sample here and
 ## Not checked
 No full 787 run, no real 787 trajectory (the segment is synthetic), no run on the server, `test_scorer_parity` and the full suite not rerun.
 
-Commit: 35d40c3 (prototype/collision_log.py, test, this doc).
+Commit: cb85da7 (prototype/collision_log.py, test, this doc).
