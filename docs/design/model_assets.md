@@ -70,3 +70,15 @@ Open questions for a person:
 | Ground AMR | MiR250 base with wheel and caster joints | Community, BSD |
 | TLS, tracker, Ranger Mini, OTTO | Placeholders. NOT RULE-COMPLIANT | none |
 | Crane head | Own design, built in code | n/a |
+
+## 6. Stand-in list (browser check, 2026-12-19)
+
+From `docs/design/viewer_browser_check.md`. Free licensed fallbacks were searched for in earlier passes (section 4) and none exists for the items below, so **no fallback model was added**.
+
+| Item | In viewer now | Status |
+|---|---|---|
+| Photoneo MotionCam-3D (crane and ground) | "NO MODEL" marker + FOV wireframe | No public URDF/mesh. PhoXi S/M (MIT) is only a look-alike and is not wired into runs. |
+| MiR250 AMR base | Community MiR250 mesh, labelled stand-in | BSD-3-Clause, not manufacturer-authorized. |
+| Crane head, bridge, hoist, cable | "NO MODEL" marker | Own design, not built. |
+| Fiducials (TLS station) | Green marker "(no model)" | No model. |
+| Laser tracker, safety lidar, SMR targets | Not drawn | Unmodeled. |
