@@ -176,7 +176,7 @@ Values are c100 for stop-and-go / continuous. "Before" comes from `prototype/out
 | D1 cave | (no run) | 0.67 (stop) | interior ≥ 0.70, outer ≥ 0.90 | fails |
 | Small cube (control) | 0.92 / 0.57 | 0.94 / 0.94 | — | at its ceiling (floor contact) |
 | C3 flat plate | not found by search | not found by search | ≥ 0.95 | fails. The search does not detect a 2 cm plate (exit 2), and `summarize_run` still labels the run `ok`. |
-| M2 / STD cloud honesty | rms point-to-mesh 161 mm (L continuous) | 206 mm. About 17% of points are floor (z < 2 cm); median point error is 1.1 mm. | `points_within_10mm` ≥ 0.90 | fails. Floor points are not cropped, and more low ground views add more of them. |
+| M2 / STD cloud honesty | rms point-to-mesh 161 mm (L continuous) | fix1: 206 mm (17% of points were floor). fix2 (floor crop): 0.9–1.3 mm on every run; `points_within_10mm` 0.93 (cave) to 1.00 | `points_within_10mm` ≥ 0.90 | passes T1 (smoke). Coverage changed by ≤ 0.003. |
 | S3 planner self-report | `covered_frac_planner` 1.0 vs c100 ≈ 0.5 | measured after gates (e.g. L 0.87 vs c100 0.79); the pre-gate value is kept and labelled | labelled upper bound | fixed |
 | F1–F4 | flags not recorded in `score.json` | unchanged | `submittable: false` | fails |
 
@@ -185,6 +185,12 @@ Planner-side safety fix (what changed):
 2. A rejected view is replaced by the same direction at 1.25 m or 1.5 m stand-off. Farther stand-offs never thin out views that were already safe.
 3. Surface normals are signed towards the TLS station that measured each point. The old "largest dot over all stations" rule pointed most normals inward when stations sat on both sides of a face, and put eyes inside the object: 42 of 49 on a closed box test.
 4. Truth-gate rejections dropped from 32/37 (table), 38/50 (L) and 11/25 (pole) to 0–3 per run. Collisions stayed at 0.
+
+Floor crop (fix2, 2026-12-19, `prototype/outputs/fix2/*`):
+1. `integration.fit_floor_plane` fits z = a·x + b·y + c to the live TLS returns that matched the empty-hangar survey (this run's sensor data, never truth). The fitted c was 0.3–0.4 mm on every smoke run (sim floor is z = 0).
+2. `_CloudSink` drops points at or below plane + 10 mm (`cloud_crop.floor_margin_m`). `score.json` → `floor_crop` records the plane, the margin and `n_removed_floor`; without a plane the crop is off and says so (`off_or_no_plane`).
+3. The old crop box could not do this: its floor follows the hangar bounds, which start at the slab bottom (z = −0.5 m).
+4. Scores for synthetic objects still include floor-contact faces, which no sensor can see. Without them the cube scores c100 1.00 instead of 0.94, and the L-shape 0.87 instead of 0.81.
 
 ## 6. Harness additions these tests need
 
