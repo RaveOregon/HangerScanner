@@ -136,3 +136,23 @@ def test_idle_units_are_parked_outside_routes_and_held_to_the_end():
     for sid in ("crane0", "crane1"):
         ts = sorted(q.t for q in out if q.sensor_id == sid)
         assert ts[0] == 0.0 and ts[-1] == t_end                         # a timed pose from start to mission end
+
+
+def test_unresolved_unit_is_grounded_not_flown(monkeypatch):
+    """separate_units: a unit the scheduler cannot separate (head-on swap) loses its views and is parked; the
+    remaining plan passes the separation check."""
+    from prototype import integration as I
+    from prototype.planner import SearchResult
+    a = _route("ground0", [[-3, 0, 0.4], [3, 0, 0.4]])
+    b = _route("ground1", [[3, 0, 0.4], [-3, 0, 0.4]])
+    pts = np.array([[0.0, 5.0, 0.5], [0.2, 5.2, 0.8]])
+    found = SearchResult(pts, pts.min(0), pts.max(0))
+    cfg = {**I.load_config(I.DEFAULT_CONFIG)}
+    cfg["unit_separation"] = {**cfg["unit_separation"], "staging": False}
+    cfg["layout"] = {**cfg["layout"], "crane_fine": 0, "ground_fine": 2}
+    cfg["ground"] = {**cfg["ground"], "sensors_per_bot_list": [1, 1]}
+    cfg["crane"] = {k: v for k, v in cfg["crane"].items() if k not in ("heads", "head_offsets")}
+    path, rep = I.separate_units(a + b, None, found, HANGAR, cfg)
+    assert rep["grounded_units"] and rep["n_views_grounded"] >= 2 and rep["check"]["ok"]
+    g = rep["grounded_units"][0]
+    assert not any(q.capturing for q in path if q.sensor_id == g) and any(q.sensor_id == g for q in path)

@@ -262,7 +262,7 @@ def test_head_rule_is_config_default_and_legacy_selectable():
     assert I.head_kwargs(CFG)["crane_rule"] == "head_clearance"
     kw = I.head_kwargs(CFG, {"crane_rule": "legacy", "head_up_m": None, "head_radius_m": 0.7})
     assert kw["crane_rule"] == "legacy" and kw["head_radius_m"] == 0.7 and kw["head_up_m"] == 0.6
-    assert CFG["second_search"]["enabled"] is False
+    assert CFG["second_search"]["enabled"] is True and CFG["second_search"]["frontier_targets"] is True
 
 
 def test_bounded_score_matches_direct_evaluate(tmp_path):
@@ -935,3 +935,13 @@ def test_result_separation_check_uses_the_routed_polylines(cube_run):
     assert r["ground_separation"]["timing"].startswith("audit") and r["ground_separation"]["ok"]
     sc = json.loads((out / "score.json").read_text())
     assert sc["unit_separation"]["ok"]
+
+
+def test_frontier_targets_from_second_search_aims():
+    fr = {"eyes": np.zeros((10, 3)), "aims": np.repeat([[0.0, 0, 2.0], [1.0, 0, 2.0]], 5, axis=0)}
+    t = I.frontier_targets(fr, CFG)
+    assert t["n_voxels"] == 2 and len(t["points"]) == 8 and np.allclose(t["normals"], [0, 0, 1])
+    assert np.all(np.abs(t["points"][:4, :2] - [0, 0]) <= 0.25) and np.allclose(t["points"][:, 2], 2.0)
+    assert I.frontier_targets(None, CFG) is None
+    off = {**CFG, "second_search": {**CFG["second_search"], "frontier_targets": False}}
+    assert I.frontier_targets(fr, off) is None

@@ -115,10 +115,10 @@
   }
  ],
  "second_search": {
-  "enabled": false,
+  "enabled": true,
   "assumed": true,
   "placeholder": true,
-  "note": "PLACEHOLDER sensor numbers. optional crane sweep + occupancy + frontier (search_pipeline.run_search_pipeline); OFF = baseline. Sensor numbers are placeholders (search_lidar class, fov and rates assumed), no hardware is selected.",
+  "frontier_targets": true, "frontier_targets_note": "frontier voxels (unknown, next to occupied, free above) become planner hypothesis targets (integration.frontier_targets); the TLS cloud is kept and only new sweep points are added", "note": "PLACEHOLDER sensor numbers. crane sweep + occupancy + frontier (search_pipeline.run_search_pipeline); ON by default (step 5), --no-second-search = baseline. Sensor numbers are placeholders (search_lidar class, fov and rates assumed), no hardware is selected.",
   "sensor": {
    "fov_deg": [
     60,

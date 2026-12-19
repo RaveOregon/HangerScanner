@@ -321,3 +321,22 @@ def test_crane_cable_rule_rejects_eyes_under_sensed_structure():
                        -0.45 <= v.pose[0, 3] <= 2.45 and -2.0 <= v.pose[1, 3] <= 1.95]
     assert under(off) and not under(on)
     assert on.stats["n_crane_rejected_cable"] > 0 and on.stats["crane_cable"] == {"radius_m": 0.45}
+
+
+def test_hypothesis_targets_win_a_view_of_an_unseen_top_without_entering_the_safety_rules():
+    """Sides of a 2 m box are sensed, its top is not (frontier hypothesis). Without targets no view looks at the top;
+    with them a downward crane view is chosen, covered_frac stays over sensed cells only."""
+    y, z = np.meshgrid(np.arange(-1.0, 1.0, 0.1), np.arange(0.0, 2.0, 0.1))
+    sides = np.vstack([np.c_[np.full(y.size, s_), y.ravel(), z.ravel()] for s_ in (-1.0, 1.0)]
+                      + [np.c_[y.ravel(), np.full(y.size, s_), z.ravel()] for s_ in (-1.0, 1.0)])
+    stn = [[8.0, 0, 1.0], [-8.0, 0, 1.0], [0, 8.0, 1.0], [0, -8.0, 1.0]]
+    gx, gy = np.meshgrid(np.arange(-0.75, 1.0, 0.5), np.arange(-0.75, 1.0, 0.5))
+    top = {"points": np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 2.0)], "normals": np.tile([0, 0, 1.0], (gx.size, 1))}
+    kw = dict(KW, n_crane=1, n_ground=2)
+    off = C.plan_coverage_views(sides, HANGAR, viewpoints=stn, **kw)
+    on = C.plan_coverage_views(sides, HANGAR, viewpoints=stn, targets=top, **kw)
+    down = lambda p: [v for v in p.views if v.pose[2, 2] < -0.7 and v.pose[2, 3] > 2.0]
+    assert not down(off) and down(on)
+    assert on.stats["n_targets"] == 16 and on.stats["n_targets_covered"] > 8 and on.stats["n_views_seeing_targets"] >= 1
+    assert on.stats["n_cells"] == off.stats["n_cells"] and on.stats["covered_frac"] >= off.stats["covered_frac"] - 1e-9
+    assert len(on.uncovered) <= on.stats["n_cells"]

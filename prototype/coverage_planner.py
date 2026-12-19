@@ -375,7 +375,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                         frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
                         overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
                         point_station=None, station_pos=None, ground_body=None, crane_cable=None,
-                        alt_angles_deg=()) -> CoveragePlan:
+                        alt_angles_deg=(), targets=None) -> CoveragePlan:
     """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
       "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
         [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
@@ -397,6 +397,10 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     (the cable column from the head to the roof).
     alt_angles_deg: when every stand-off of a cell's normal view fails a rule, also try directions tilted by these angles
     (`alternative_dirs`) at every stand-off; the mildest feasible tilt, then the nearest stand-off, replaces the view.
+    targets: optional dict(points (M,3), normals (M,3)): hypothesis surface the search could NOT see (e.g. second-search
+    frontier: unknown voxels next to occupied ones with free space above, normal +z). They earn credit in view selection
+    (so a view of an unseen top or frontier can win) but are never used by the safety rules and are not in covered_frac,
+    which stays over sensed cells; stats report n_targets / n_targets_covered.
     point_station / station_pos: per search point, the index of the TLS station whose scan measured it, and the station
     positions (sensor data). When given (same length as `points`) normals face the measuring station; otherwise
     occlusion_aware_normals=True uses line-of-sight voting (`station_visibility`), else the old largest-dot rule.
@@ -417,6 +421,17 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     cells = _cells(pts, cell)
     normals = estimate_normals(cells, viewpoints, occlusion_aware=occlusion_aware_normals, view_dirs=vdirs)
     tree = cKDTree(cells)
+    n_tg = 0
+    cr_cells, cr_normals, cr_tree = cells, normals, tree   # what the greedy credits: sensed cells + hypothesis targets
+    if targets is not None and len(np.asarray(targets.get("points", ())).reshape(-1, 3)):
+        tp = np.asarray(targets["points"], float).reshape(-1, 3)
+        tn = np.asarray(targets["normals"], float).reshape(-1, 3)
+        far = cKDTree(cells).query(tp)[0] > cell * 0.5          # a target that is already a sensed cell adds nothing
+        tp, tn = tp[far], tn[far]
+        n_tg = len(tp)
+        if n_tg:
+            cr_cells, cr_normals = np.vstack([cells, tp]), np.vstack([normals, tn])
+            cr_tree = cKDTree(cr_cells)
     g_lo, g_hi = ground_z
 
     # ---- candidate eyes (a) along the normal, (b) low ground ring. Each (cell, direction) is one GROUP with one eye per
@@ -452,6 +467,13 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
         aims.append(np.asarray(frontier["aims"], float).reshape(-1, 3))
         sof.append(np.linalg.norm(eyes[-1] - aims[-1], axis=1))
         grp.append(nc * (1 + len(zgs) * len(az)) + np.arange(n_frontier))
+    if n_tg:   # each hypothesis target gets its own normal-view group (one eye per stand-off), same checks as any eye
+        tbase = nc * (1 + len(zgs) * len(az)) + n_frontier
+        for so in sos:
+            eyes.append(cr_cells[nc:] + cr_normals[nc:] * so)
+            aims.append(cr_cells[nc:])
+            sof.append(np.full(n_tg, so))
+            grp.append(tbase + np.arange(n_tg))
     eyes, aims, sof, grp = np.vstack(eyes), np.vstack(aims), np.concatenate(sof), np.concatenate(grp)
     n_raw = len(eyes)
 
@@ -556,20 +578,23 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
         _, first = np.unique(grp[o], return_index=True)
         sel = np.sort(o[first])
     if diagnose:  # credit every in-bounds candidate once; each variant is a union over a mask
-        all_sets = _credit(tree, cells, normals, eyes, poses_all, fov_tan, range_m, cos_inc)
+        all_sets = _credit(cr_tree, cr_cells, cr_normals, eyes, poses_all, fov_tan, range_m, cos_inc)
         sets = [all_sets[i] for i in sel]
     else:
-        sets = _credit(tree, cells, normals, eyes[sel], poses_all[sel], fov_tan, range_m, cos_inc)
+        sets = _credit(cr_tree, cr_cells, cr_normals, eyes[sel], poses_all[sel], fov_tan, range_m, cos_inc)
     n_feas = len(sel)
     eyes, poses, sof, grp_sel, prf_sel = eyes[sel], poses_all[sel], sof[sel], grp[sel], prf[sel]
-    chosen, covered = _lazy_greedy(sets, len(cells), min_gain, max_views)
+    chosen, covered_all = _lazy_greedy(sets, len(cr_cells), min_gain, max_views)
+    covered = covered_all[:nc]
+    n_tg_cov = int(covered_all[nc:].sum())
+    views_on_targets = int(sum(bool((np.asarray(sets[i]) >= nc).any()) for i in chosen))
     diag = {}
     if diagnose:
         def union(mask):
-            u = np.zeros(len(cells), bool)
+            u = np.zeros(len(cr_cells), bool)
             for i in np.flatnonzero(mask):
                 u[all_sets[i]] = True
-            return u
+            return u[:nc]
         c_base, c_nocol = union(clear & col_used), union(clear)
         c_noclr, c_none = union(col_used), union(np.ones(len(clear), bool))
         reason = np.full(len(cells), 5, np.int8)  # 5 = lost even with both rules off
@@ -618,7 +643,8 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
              "n_crane_rejected_cable": n_cable, "alt_angles_deg": list(alt_angles_deg), "n_alt_candidates_tried": n_alt_tried,
              "n_views_saved_by_alternatives": len(saved),
              "n_views_saved_by_tilt": int(sum(prf_sel[i] > 0 for i in saved)),
-             "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved))}
+             "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved)),
+             "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets}
     if diagnose:
         stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
     out = CoveragePlan(routed, stats, cells[~covered], diag)

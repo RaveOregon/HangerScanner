@@ -503,6 +503,23 @@ def separation_check(path, min_sep_m: float, dt: float = 0.5, polylines=None, sp
             "note": "xy distance between carrier origins; footprint not subtracted"}
 
 
+def frontier_targets(frontier, cfg: dict, cell: float = 0.25):
+    """Hypothesis surface for the planner from the second search's frontier (estimated data only): each frontier voxel
+    (unknown, touching an occupied voxel, free above) becomes a (voxel/cell)^2 grid of target points at its centre
+    height, normal +z. None when there is no frontier or second_search.frontier_targets is false."""
+    ssc = cfg.get("second_search", {})
+    if frontier is None or not ssc.get("frontier_targets", True) or not len(frontier.get("aims", ())):
+        return None
+    v = float(ssc.get("occupancy", {}).get("voxel", 0.5))
+    aims = np.unique(np.round(np.asarray(frontier["aims"], float).reshape(-1, 3), 6), axis=0)
+    k = max(1, int(round(v / cell)))
+    off = (np.arange(k) + 0.5) / k * v - v / 2
+    gx, gy = np.meshgrid(off, off)
+    d = np.c_[gx.ravel(), gy.ravel(), np.zeros(gx.size)]
+    pts = (aims[:, None, :] + d[None]).reshape(-1, 3)
+    return {"points": pts, "normals": np.tile([0.0, 0.0, 1.0], (len(pts), 1)), "n_voxels": len(aims)}
+
+
 def head_kwargs(cfg: dict, rule: dict | None = None) -> dict:
     """Planner args for the crane eye rule: config crane.head_clearance, overridden by `rule` (None values ignored)."""
     h = cfg["crane"].get("head_clearance", {})
@@ -620,21 +637,35 @@ def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=
         centre = (lo_b + hi_b) / 2
         radius = float(np.hypot(*(hi_b[:2] - lo_b[:2])) / 2) + float(us.get("staging_extra_m", 3.0))
         eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok)
-    idle = []
-    if us.get("park_idle_units", True):   # every fleet unit exists in the mission: one with no view is parked
-        ids = [c_["id"] for c_ in fleet(cfg)["carriers"]]
-        top = float(hi_b[2])
-        park_z = {"crane": min(top + 1.5 + cfg["crane"].get("head_clearance", {}).get("down_m", 0.3),
-                               float(np.asarray(hangar["bounds_max"], float)[2]) - 2.0),
-                  "ground": float(min(cfg["ground"]["pose_heights_m"]))}
-        path, rep["parked"] = unit_schedule.add_idle_units(path, ids, centre[:2], radius, eye_ok, hangar, env, park_z,
-                                                           coverage_planner.look_at)
-        idle = [u for u, v in rep["parked"].items() if v is not None]
-    path, rep["schedule"] = unit_schedule.schedule_units(path, polylines, speed, env, dt=float(us.get("dt_s", 0.25)))
+    ids = [c_["id"] for c_ in fleet(cfg)["carriers"]]
+    top = float(hi_b[2])
+    park_z = {"crane": min(top + 1.5 + cfg["crane"].get("head_clearance", {}).get("down_m", 0.3),
+                           float(np.asarray(hangar["bounds_max"], float)[2]) - 2.0),
+              "ground": float(min(cfg["ground"]["pose_heights_m"]))}
+    dt = float(us.get("dt_s", 0.25))
+    staged, grounded = list(path), []
+    # A unit the scheduler cannot separate is never flown into a conflict: it is grounded (its views dropped, parked
+    # like an idle unit) and the rest is scheduled again. Coverage is lost, never safety.
+    for _round in range(int(us.get("max_ground_rounds", 3)) + 1):
+        pth = [q for q in staged if unit_schedule.unit_of(q.sensor_id) not in grounded]
+        polys = {k: v for k, v in (polylines or {}).items() if unit_schedule.unit_of(k) not in grounded} if polylines else polylines
+        idle = []
+        if us.get("park_idle_units", True) or grounded:   # every fleet unit exists in the mission: one with no view is parked
+            pth, rep["parked"] = unit_schedule.add_idle_units(pth, ids, centre[:2], radius, eye_ok, hangar, env, park_z,
+                                                              coverage_planner.look_at)
+            idle = [u for u, v in rep["parked"].items() if v is not None]
+        pth, rep["schedule"] = unit_schedule.schedule_units(pth, polys, speed, env, dt=dt)
+        unres = [unit_schedule.unit_of(u) for u in rep["schedule"]["unresolved"]]
+        if not unres or _round == int(us.get("max_ground_rounds", 3)):
+            break
+        grounded += [u for u in unres if u not in grounded]
     if idle:
-        path = unit_schedule.stretch_idle(path, set(idle), max(q.t for q in path))
-    rep["check"] = unit_schedule.separation_report(path, polylines, speed, env, dt=float(us.get("dt_s", 0.25)))
-    return path, rep
+        pth = unit_schedule.stretch_idle(pth, set(idle), max(q.t for q in pth))
+    rep["grounded_units"] = grounded
+    rep["n_views_grounded"] = int(sum(q.capturing and unit_schedule.unit_of(q.sensor_id) in grounded for q in staged))
+    rep["check"] = unit_schedule.separation_report(pth, polys, speed, env, dt=dt)
+    rep["polylines"] = polys
+    return pth, rep
 
 
 def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
@@ -666,6 +697,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
             point_station=getattr(found, "station_ids", None), station_pos=getattr(found, "station_pos", None),
             ground_body=planner_ground_body(cfg, floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]),
             crane_cable=planner_crane_cable(cfg), alt_angles_deg=tuple(cpc.get("alt_angles_deg", ())),
+            targets=frontier_targets(frontier, cfg),
             **planner_head(cfg, rule))
         views = cov.views
     else:
@@ -694,6 +726,10 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     sep_rep = None
     if cfg.get("unit_separation", {}).get("enabled", False) and path:
         path, sep_rep = separate_units(path, polylines, found, sim_hangar, cfg, rule, map_cable_ok)
+        polylines = sep_rep.pop("polylines")
+        if sep_rep["grounded_units"]:   # views of grounded units are not flown
+            kept = {id(q.pose) for q in path if q.capturing}
+            views = [v for v in views if id(v.pose) in kept]
     vids = {id(v.pose) for v in views}
     path = _Path(path)
     path.polylines = polylines
@@ -1578,21 +1614,44 @@ def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=
         log[-1]["floor_z_est"] = floor_z
     log[-1]["n_merged_dropped_background"] = int((~keep).sum())
     out = {**out, "points": pts[keep]}
+    # Keep the TLS cloud as it is (density and measuring-station attribution) and ADD only what the sweep found that the
+    # TLS did not: occupied-voxel points farther than one planner cell from every TLS point (tops, frontiers).
+    # Each added point is attributed to the nearest sweep pose (the sweep looks down; shortcut: nearest, not the pose
+    # whose ray hit it). The pipeline's merged cell centres are not used as the planner cloud any more: they replaced
+    # 8-10k TLS points by ~130 centres and lost the station signs of the normals.
+    tls_pts = np.asarray(found.points, float)
+    add = out["points"]
+    if len(add) and len(tls_pts):
+        add = add[cKDTree(tls_pts).query(add)[0] > c.get("add_min_dist_m", 0.25)]
+    eyes = np.asarray(out["viewpoints"], float)[len(np.asarray(stations).reshape(-1, 3)):]
+    new = dataclasses.replace(found, points=np.vstack([tls_pts, add]) if len(add) else tls_pts)
+    sid, spos = getattr(found, "station_ids", None), getattr(found, "station_pos", None)
+    if sid is not None and spos is not None and len(sid) == len(tls_pts):
+        if len(add) and len(eyes):
+            new.station_ids = np.concatenate([np.asarray(sid), len(spos) + cKDTree(eyes).query(add)[1]])
+            new.station_pos = np.vstack([np.asarray(spos, float), eyes])
+        elif len(add):   # no sweep pose to attribute to: drop the attribution (planner falls back to visibility)
+            new.station_ids = new.station_pos = None
+        else:
+            new.station_ids, new.station_pos = sid, spos
+    log[-1]["n_added_to_tls"] = int(len(add))
     # crop box stays the TLS bbox: the captured cloud must not grow to the hangar shell
-    return dataclasses.replace(found, points=out["points"]), out
+    return new, out
 
 
 # ----------------------------------------------------------------- driver
 def run(object_id="b787_10", mode="continuous", seed=11, sensor_mode="motioncam", max_views=None,
         output_dir=None, pose_scenario=None, max_rays=20000, tls_rays=150000,
         score_samples=200000, voxel=0.001, snap=True, config_path=DEFAULT_CONFIG, planner="coverage", time_budget_s=None,
-        mission_time_cap_s=None, balance=True, rule=None, second_search=False,
+        mission_time_cap_s=None, balance=True, rule=None, second_search=None,
         search_ray_budget=None, routing=None, truth_gate=True) -> dict:
     """time_budget_s: wall-clock cap on the capture loop. mission_time_cap_s: only path points with
     simulated mission time <= cap are captured. Both default to None = uncapped full path. A run that
     does not attempt every path point (either cap, or max_views) is flagged partial in result and score.
     run_log.json is always written, including when the run raises."""
     cfg = load_config(config_path)
+    if second_search is None:   # None = config default (second_search.enabled)
+        second_search = bool(cfg.get("second_search", {}).get("enabled", False))
     out = Path(output_dir) if output_dir else OUTPUT_ROOT / f"small_{object_id}_{mode}_{sensor_mode}_s{seed}"
     out.mkdir(parents=True, exist_ok=True)
     log: list = []
@@ -1857,7 +1916,9 @@ def build_parser():
     ap.add_argument("--crane-rule", choices=["head_clearance", "legacy"], default=None, help="default: config crane.head_clearance")
     ap.add_argument("--no-routing", dest="routing", action="store_false", default=None, help="straight lines between views (unsafe; diagnostics)")
     ap.add_argument("--no-truth-gate", dest="truth_gate", action="store_false", help="skip the truth-side route/eye gate")
-    ap.add_argument("--second-search", action="store_true", help="optional crane sweep + frontier (default off)")
+    ap.add_argument("--second-search", dest="second_search", action="store_true", default=None,
+                    help="crane sweep + frontier views (default: config second_search.enabled)")
+    ap.add_argument("--no-second-search", dest="second_search", action="store_false")
     ap.add_argument("--search-ray-budget", type=int, default=None)
     ap.add_argument("--head-radius-m", type=float, default=None)
     ap.add_argument("--head-up-m", type=float, default=None)
