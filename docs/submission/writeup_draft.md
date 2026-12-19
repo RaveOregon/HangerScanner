@@ -46,16 +46,19 @@ Not yet modeled: robot arms, tracker and TLS stands, ground robot vs ground robo
 
 ## 4. Registration and merge
 
-**Status.** Today the stitcher places each scan with its pose estimate, crops the floor, thins the cloud and writes one PLY. ICP and the pose graph are **in progress** (being built now). They do not run in the code yet, and no result here depends on them.
+**Status.** `prototype/estimation/registration.py` is built and tested on synthetic scenes. It is **not yet wired into the run**: the hook in `integration.py` is a pending patch. Today the stitcher still places each scan with its pose estimate alone, crops the floor, thins the cloud and writes one PLY. No 787 result here depends on registration.
 
-1. **Pose prior.** Each capture carries a pose estimate. In the simulation this is the planned pose plus random noise sized to the tracker or TLS error model (section 3). Real tracker and TLS-target measurement is **planned**.
-2. **Point-to-plane ICP (in progress).** The goal is to nudge each scan against its neighbours to remove small leftover error, with the pose prior limiting how far ICP may move a scan. The stitcher has a hook for a refine step. No ICP runs today.
-3. **Pose graph (in progress).** The goal is to link scans and anchor poses in a graph and spread the remaining error over it with one solve, so crane and ground scans end in one hangar frame. Today there is no global solve. Every scan is placed in the hangar frame by its pose estimate alone.
-4. **Floor crop.** A floor plane is fitted **from sensed points only**, using live TLS returns that match the empty-hangar survey. Points on and below the floor are removed. The crop is applied only when the TLS floor fit succeeds.
-5. **Voxel downsample.** The cloud is thinned on a voxel grid (default 1 mm) so the file is a size a judge can open. The runner thins per batch. A global streaming downsampler (`streaming.py`) exists as a separate tool and the runner does not use it yet. A raw 3 mm cloud on the 787 is estimated at about 700 M points [E], which cannot be held whole.
-6. **Output.** One `cloud.ply` per run.
+1. **Pose prior.** Each capture carries a pose estimate and its sigma (translation in metres, rotation in radians). In the simulation this is the planned pose plus random noise sized to the tracker or TLS error model (section 3). Real tracker and TLS-target measurement is **planned**.
+2. **Point-to-plane ICP (built, not wired in).** Blocks are registered one after another. Each block starts at its prior pose and is matched against the merged cloud of earlier blocks and the known floor plane. Matches use nearest neighbours within 3 cm and a normal-angle gate (cos > 0.8). The solve carries a Gaussian prior of 1/sigma^2 per axis on the pose, so directions the geometry cannot see (a flat patch slides) stay at the prior.
+3. **3-sigma gate.** A refinement is rejected, and the prior pose kept, if it moves any axis by more than 3 sigma, if overlap with the merged cloud is under 15 percent, or if there are fewer than 50 matches.
+4. **Joint pose graph (built, not wired in).** After the sequential pass, one Gauss-Newton solve covers all overlapping block pairs (point-to-plane residuals) plus one prior edge per block, set to the original estimate and its sigma. Floor residuals are included. It relinearises 3 times. Any block that ends past the gate is reverted to its sequential pose, or to the prior. The module reads no true poses and no mesh. The floor plane is passed in by the caller (hangar survey or a sensed fit).
+5. **Libraries.** numpy and scipy only. Open3D is not installed in the project environment. Known limit: no robust kernel, so heavy outliers in real scans would need one.
+6. **Synthetic test results (not 787 results).** Scene: floor, box, sphere and wall. 12 blocks per run, 3 seeds, 0.5 mm sensor noise, prior pose noise 3.0 mm and 0.2 degrees per axis. Mean point RMS against truth, scored in the test only: 10.7 mm before, 8.3 mm after the sequential ICP, 4.8 mm after the graph. The sequential pass alone is not reliably better. In seed 3 (no floor plane) it went from 10.5 to 10.7 mm, and in seed 1 the translation RMS rose from 5.0 to 6.3 mm. The graph pass brought every seed down (to 5.5, 4.5 and 4.3 mm). Between 2 and 8 of 12 blocks per run kept their prior. These do not show real-scan accuracy. Report: `prototype/experiments/results/registration_report.json`.
+7. **Floor crop.** A floor plane is fitted **from sensed points only**, using live TLS returns that match the empty-hangar survey. Points on and below the floor are removed. The crop is applied only when the TLS floor fit succeeds.
+8. **Voxel downsample.** The cloud is thinned on a voxel grid (default 1 mm) so the file is a size a judge can open. The runner thins per batch. A global streaming downsampler (`streaming.py`) exists as a separate tool and the runner does not use it yet. A raw 3 mm cloud on the 787 is estimated at about 700 M points [E], which cannot be held whole.
+9. **Output.** One `cloud.ply` per run.
 
-The stitcher is not allowed to read true poses. The test `test_stitching_ignores_actual_pose` in `tests/test_boundaries.py` covers this. Floor crop is built but not yet confirmed on a full 787 cloud.
+The stitcher is not allowed to read true poses. The test `test_stitching_ignores_actual_pose` in `tests/test_boundaries.py` covers this. Floor crop is built but not yet confirmed on a full 787 cloud. Registration has not been run on the 787.
 
 ## 5. Notes-column justifications (candidate products)
 
