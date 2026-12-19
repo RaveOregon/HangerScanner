@@ -182,9 +182,16 @@ class Simulator:
         off = np.array([[0, 0, 0], [radius_m, 0, 0], [-radius_m, 0, 0], [0, radius_m, 0], [0, -radius_m, 0]], float)
         o = (eyes[:, None, :] + off[None]).reshape(-1, 3)
         h = self._empty.raycast(o, np.array([[0.0, 0.0, 1.0]]), np.inf)
+        # The roof is arched (Hangar_model.stl: apex 31.5 m, about 25 m at the walls): the anchor zone is `anchor_m` under the
+        # LOCAL roof height at each cable ray, read from the map by a ray down from above the apex. A flat `top` would call
+        # the roof itself an obstruction anywhere off the apex line. A rim ray that finds no roof from above falls back to `top`.
+        roof = np.full(len(o), top)
+        hd = self._empty.raycast(np.c_[o[:, :2], np.full(len(o), top + anchor_m + 1.0)], np.array([[0.0, 0.0, -1.0]]), np.inf)
+        if len(hd.ray_ids):
+            roof[hd.ray_ids[::-1]] = hd.positions[::-1, 2] - anchor_m   # first hit per ray wins (rays are ordered by distance)
         blocked = np.zeros(len(o), bool)
         if len(h.ray_ids):
-            blocked[h.ray_ids[h.positions[:, 2] < top]] = True
+            blocked[h.ray_ids[h.positions[:, 2] < roof[h.ray_ids]]] = True
         return ~blocked.reshape(len(eyes), len(off)).any(1)
 
     def tls_scan(self, station, d, rng, sigma_m, range_m, empty=False):

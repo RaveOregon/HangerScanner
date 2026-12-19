@@ -1174,3 +1174,11 @@ def test_unit_route_stats_counts_views_length_turns_and_time():
     st = I.unit_route_stats(path, polys, {})
     assert st["crane0"] == {"n_views": 3, "routed_length_m": 10.0, "n_turns": 2, "time_s": 9.0}
     assert st["ground0"]["n_turns"] == 0 and st["ground0"]["routed_length_m"] == 1.0
+
+
+def test_map_cable_clear_follows_the_arched_roof_not_the_apex():
+    """The roof falls away from the apex line; a cable that ends in the roof at y=10 is clear, one beside a wall is not."""
+    cfg = I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json")
+    sim = I.Simulator(cfg, "small_cube_x1")
+    eyes = np.array([[0.0, 0.0, 4.0], [0.0, 10.0, 4.0], [0.0, -10.0, 4.0], [-39.9, 0.0, 4.0]])
+    assert sim.map_cable_clear(eyes, 0.525).tolist() == [True, True, True, False]
