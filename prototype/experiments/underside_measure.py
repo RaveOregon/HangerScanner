@@ -28,6 +28,8 @@ VARIANTS = {
     "zones": {"gps": {"enabled": True, "rate_stop_frac": {"crane": 0.1, "ground": 0.1},
                       "protect_down": True, "down_weight": 2.0}, "legs": True, "zones": True},
     "zones_only": {"zones": True},
+    "nofix": {"nofix": True},
+    "fallback": {"fallback": True},
 }
 
 
@@ -38,6 +40,11 @@ def cfg_for(variant):
         c.setdefault("coverage_planner", {})["gain_per_second"] = v["gps"]
     if v.get("legs"):
         c["routing"]["unseen_space_legs"] = True
+    if v.get("nofix"):     # step 5c safety fixes off (crane map reach, hit voxels occupied)
+        c["routing"]["crane_map_reach"] = False
+        c["coverage_planner"]["hit_voxels_occupied"] = False
+    if v.get("fallback"):  # ground-only fine scan
+        c["coverage_planner"]["crane_fine_views"] = False
     if v.get("zones"):
         c["ground"]["route_zones"] = {"enabled": True, "strip_m": 1.0}
     p = M.OUT / f"medium_h_u_{variant}.json"

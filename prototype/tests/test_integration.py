@@ -1186,6 +1186,7 @@ def test_map_cable_clear_follows_the_arched_roof_not_the_apex():
 
 def test_planner_gain_time_is_off_by_default_and_costs_dwell_plus_travel():
     cfg = I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json")
+    cfg["coverage_planner"].pop("gain_per_second", None)       # the code default, whatever the config turns on
     assert I.planner_gain_time(cfg, 5.0, 0.6, "stop_and_go") is None
     cfg["coverage_planner"]["gain_per_second"] = {"enabled": True, "travel_m": {"crane": 1.0, "ground": 1.0},
                                                    "detour_factor": 2.0, "rate_stop_frac": {"crane": 0.1}}
@@ -1206,3 +1207,20 @@ def test_router_crane_leg_must_keep_out_of_unseen_space_when_space_ok_is_given()
     guarded = I.Router(cells, hangar, (0.5, 0.6, 0.3), space_ok=unseen)
     assert not guarded.seg_clear(A, B)                             # the straight leg crosses unseen space
     assert guarded.seg_clear(A + [0, 0, 6], B + [0, 0, 6])         # above it the leg is clear
+
+
+def test_crane_reach_keeps_the_crane_on_the_object_side_of_a_hangar_beam():
+    """A beam across the hangar at x in [-13, -11] (hangar map): the cable cannot hang there or cross it. Eyes beyond it
+    and legs across it fail; eyes and legs on the object's side pass."""
+    hangar = {"bounds_min": np.array([-20.0, -20.0, 0.0]), "bounds_max": np.array([20.0, 20.0, 30.0])}
+    beam = lambda e, r: ~((np.asarray(e)[:, 0] + r > -13.0) & (np.asarray(e)[:, 0] - r < -11.0))
+    R = I.CraneReach(beam, hangar, 0.5, (0.0, 0.0))
+    assert R.ok(np.array([[0, 0, 5], [-12, 0, 5], [-16, 0, 5], [19, 19, 5]])).tolist() == [True, False, False, True]
+    assert R.box()[0][0] > -11.0
+    r = I.Router(np.array([[0.0, 0.0, 1.0]]), hangar, (0.5, 0.6, 0.3), reach=R)
+    assert r.seg_clear(np.array([0.0, 5.0, 8.0]), np.array([10.0, 5.0, 8.0]))
+    assert not r.seg_clear(np.array([0.0, 5.0, 8.0]), np.array([-16.0, 5.0, 8.0]))   # crossing the beam
+    ok = I.with_reach(lambda e, rr: np.ones(len(e), bool), R)
+    assert ok(np.array([[0, 0, 5], [-16, 0, 5]]), 0.5).tolist() == [True, False]
+    assert I.search_move_check(I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json"), np.array([[0.0, 0.0, 1.0]]),
+                               np.array([[0.0, 5.0, 8.0], [-16.0, 5.0, 8.0]]), hangar, reach=R)["ok"] is False

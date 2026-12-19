@@ -680,13 +680,22 @@ def separation_check(path, min_sep_m: float, dt: float = 0.5, polylines=None, sp
 _FACES = {"top": (2, 1), "under": (2, -1), "+x": (0, 1), "-x": (0, -1), "+y": (1, 1), "-y": (1, -1)}
 
 
-def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0):
+def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None):
     """space_ok(eyes) on the SENSED search grid: the head cylinder (the larger of crane and ground head) inflated by the
     required clearance + the audit's sampling error touches no UNKNOWN or OCCUPIED voxel above the floor. Unseen space
     may hold surface anywhere in it (e.g. the inner wall of a cave only its outside of was seen). Eyes outside the grid
-    are far from the object and pass. Floor-layer hits are not obstacles (sensed_state)."""
+    are far from the object and pass. Floor-layer hits are not obstacles (sensed_state).
+    hit_pts: sensed object points (background removed). Every voxel holding one is OCCUPIED here, whatever its log-odds:
+    on grazing surfaces (fuselage flanks, crown) misses outnumber hits and the voxel turns FREE although it holds sensed
+    surface, which let 787 crane eyes and legs pass within 0.3 m of the aircraft."""
     from prototype.search_stage import OCCUPIED, UNKNOWN
     S = sensed_state(grid, floor_z)
+    if hit_pts is not None and len(hit_pts):
+        hp = np.asarray(hit_pts, float).reshape(-1, 3)
+        hp = hp[hp[:, 2] > floor_z + float(grid.v)]          # floor contact stays as sensed_state decided
+        jk, ins = grid.index(hp)
+        S = S.copy()
+        S[tuple(jk[ins].T)] = OCCUPIED
     hc, gc = head_kwargs(cfg), ground_head_kwargs(cfg)
     req = max(cfg["crane"]["min_clearance_m"],
               cfg.get("ground", {}).get("head_clearance", {}).get("min_clearance_m", cfg["crane"]["min_clearance_m"]))
@@ -910,6 +919,68 @@ def planner_crane_cable(cfg: dict) -> dict | None:
             + planner_skin_margin(cfg)}
 
 
+class CraneReach:
+    """Where the crane cable can hang, from the a-priori hangar MAP only (never the object): a 0.5 m xy grid of
+    `map_cable_ok` at a low eye height (any crane eye is above it, so structure above it is above every eye), blocked
+    cells dilated by one cell, then the 4-connected free region that holds `seed_xy` (the sensed object centre; the
+    largest region when that cell is blocked). A crane eye or leg sample outside the region would pass its cable through
+    hangar structure (e.g. the two beams at 21.5 m across Hangar_model.stl near x = -12 m) or cross it to get there."""
+
+    def __init__(self, map_cable_ok, hangar, radius_m, seed_xy, z=2.0, cell=0.5):
+        from scipy import ndimage
+        lo, hi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
+        self.lo, self.cell = lo[:2], float(cell)
+        xs, ys = np.arange(lo[0] + cell / 2, hi[0], cell), np.arange(lo[1] + cell / 2, hi[1], cell)
+        gx, gy = np.meshgrid(xs, ys, indexing="ij")
+        self.shape = gx.shape
+        free = np.asarray(map_cable_ok(np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, z)], radius_m), bool).reshape(gx.shape)
+        free &= ~ndimage.binary_dilation(~free)
+        lab, n = ndimage.label(free)
+        i, j = self._ij(np.atleast_2d(seed_xy))
+        k = int(lab[i[0], j[0]])
+        if k == 0 and n:
+            k = int(np.argmax(np.bincount(lab.ravel())[1:])) + 1
+        self.mask = lab == k if k else np.zeros_like(free)
+        self.n_regions, self.n_blocked = int(n), int((~free).sum())
+
+    def _ij(self, xy):
+        ij = np.floor((np.asarray(xy, float)[:, :2] - self.lo) / self.cell).astype(int)
+        return np.clip(ij[:, 0], 0, self.shape[0] - 1), np.clip(ij[:, 1], 0, self.shape[1] - 1)
+
+    def ok(self, pts):
+        pts = np.atleast_2d(np.asarray(pts, float))
+        i, j = self._ij(pts)
+        return self.mask[i, j]
+
+    def box(self):
+        """xy bounding box (lo, hi) of the region (cell edges)."""
+        ii, jj = np.nonzero(self.mask)
+        if not len(ii):
+            return None
+        return (self.lo + np.array([ii.min(), jj.min()]) * self.cell, self.lo + np.array([ii.max() + 1, jj.max() + 1]) * self.cell)
+
+    def stats(self):
+        b = self.box()
+        return {"n_regions": self.n_regions, "n_blocked_cells": self.n_blocked, "cell_m": self.cell,
+                "box_xy": None if b is None else [np.round(b[0], 2).tolist(), np.round(b[1], 2).tolist()]}
+
+
+def crane_reach(sim, cfg, seed_xy):
+    """CraneReach on the simulator's hangar MAP, or None when routing.crane_map_reach is false or no map check exists."""
+    if not cfg.get("routing", {}).get("crane_map_reach", True) or not hasattr(sim, "map_cable_clear"):
+        return None
+    cc = planner_crane_cable(cfg)
+    r = float(cc["radius_m"]) if cc else float(head_kwargs(cfg)["head_radius_m"])
+    return CraneReach(sim.map_cable_clear, sim.known_hangar, r, seed_xy)
+
+
+def with_reach(map_cable_ok, reach):
+    """map_cable_ok(eyes, r) that is also False outside the crane reach region."""
+    if reach is None or map_cable_ok is None:
+        return map_cable_ok
+    return lambda eyes, r: np.asarray(map_cable_ok(eyes, r), bool) & reach.ok(eyes)
+
+
 def staging_eye_ok(cfg, cells, floor_z, rule=None, map_cable_ok=None):
     """eye_ok(kind, eyes, aims) for staging legs: the planner's own sensed-cell rules (ground head + body + mast; crane
     head cylinder with no lift + cable column). Sensed data only."""
@@ -1027,7 +1098,7 @@ def separation_verdict(rep, fleet_ids, path) -> dict:
 
 def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
          planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
-         routing: bool | None = None, map_cable_ok=None):
+         routing: bool | None = None, map_cable_ok=None, reach=None):
     p = SmallPlanner(sim_hangar)
     overlap = cfg["crane"]["overlap"]["base"]
     p.fov_half_deg = math.degrees(math.atan(math.tan(math.radians(spec.fov_deg[0] / 2)) * (1 - overlap)))
@@ -1040,7 +1111,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     p.ground_sensor_z = cfg["layout"]["ground_min_pose_height_m"]
     cov = None
     cpc = cfg.get("coverage_planner", {})
-    space_ok = (grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)))
+    space_ok = (grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)),
+                              found.points if cpc.get("hit_voxels_occupied", True) else None)
                 if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None)
     if planner == "coverage":  # sensed search points + TLS stations only; no object geometry
         cov = coverage_planner.plan_coverage_views(
@@ -1064,6 +1136,15 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     else:
         views = p.plan_views(found, standoffs=(STANDOFF_M,))
     n_raw = len(views)
+    n_out_reach = 0
+    if reach is not None:
+        keep = [v.unit != "crane" or bool(reach.ok(v.pose[:3, 3][None])[0]) for v in views]
+        n_out_reach = len(views) - int(sum(keep))
+        views = [v for v, k in zip(views, keep) if k]
+    n_crane_off = 0
+    if not cfg.get("coverage_planner", {}).get("crane_fine_views", True):   # fallback: ground-only fine scan
+        n_crane_off = sum(v.unit == "crane" for v in views)
+        views = [v for v in views if v.unit != "crane"]
     if planner == "grid" and snap:
         views = snap_views(views, found.points, STANDOFF_M, p.ground_sensor_z,
                            sim_hangar["bounds_max"][2] - p.wall_margin)
@@ -1076,7 +1157,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     polylines, route_stats = None, None
     if use_routing and planner == "coverage" and views:
         views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
-                                                                 space_ok=space_ok if rt.get("unseen_space_legs", False) else None)
+                                                                 space_ok=space_ok if rt.get("unseen_space_legs", False) else None,
+                                                                 reach=reach)
     else:
         path = p.plan_path(views, mode=mode)
     if mode == "stop_and_go":
@@ -1087,7 +1169,18 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
         path = [q if last[(q.sensor_id, id(q.pose))] == i else dataclasses.replace(q, capturing=False)
                 for i, q in enumerate(path)]
     if mode == "continuous":
-        path = _pad_routes(path, cfg.get("continuous", {}).get("pad_m", 0.25), p.travel_speed)
+        cells_ = coverage_planner._cells(np.asarray(found.points, float), 0.25)
+        fz_ = floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]
+        sok_ = staging_eye_ok(cfg, cells_, fz_, rule, map_cable_ok)
+
+        def pad_ok(kind, eyes, aims):   # the planner's own sensed rules + unseen space (no truth)
+            g = np.asarray(sok_(kind, eyes, aims), bool)
+            if space_ok is not None:
+                g &= np.asarray(space_ok(eyes), bool)
+            if kind == "crane" and reach is not None:
+                g &= reach.ok(eyes)
+            return g
+        path = _pad_routes(path, cfg.get("continuous", {}).get("pad_m", 0.25), p.travel_speed, pad_ok)
     sep_rep, dwell = None, None
     if cfg.get("unit_separation", {}).get("enabled", False) and path:
         # stop_and_go: each stop has an arrival (transit) and a departure (capture) point, so the dwell is already AT the
@@ -1123,6 +1216,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                 "unit_time_s_before": before, "unit_time_s": _unit_times(path),
                 "frontier_in": 0 if frontier is None else int(len(frontier["eyes"])), "routing": route_stats,
                 "unit_separation": sep_rep, "plan_digest": plan_digest(path),
+                "crane_reach": None if reach is None else {**reach.stats(), "n_crane_views_outside": n_out_reach},
+                "n_crane_views_off": n_crane_off,
                 "units": unit_route_stats(path, polylines, cfg)})
     return path, total
 
@@ -1141,7 +1236,8 @@ class Router:
 
     def __init__(self, cells, hangar, head, *, margin=0.25, wall_margin=0.15, unknown_top_m=1.0, ground_z=(0.4, 2.0),
                  grid_m=0.25, retreat=(0.5, 1.0, 1.5, 2.0, 3.0), ground_head=None, cable_radius_m=None, ground_body=None,
-                 space_ok=None):
+                 space_ok=None, reach=None):
+        self.reach = reach         # crane legs: every sample inside the crane reach region (hangar map)
         self.space_ok = space_ok   # crane legs: the same unseen-space rule an eye must pass (grid_space_ok), every 0.25 m
         r, up, down = head
         self.R, self.up, self.down, self.margin = r + margin, up + margin, down + margin, margin
@@ -1193,6 +1289,8 @@ class Router:
         if (P < self.lo - 1e-9).any() or (P > self.hi + 1e-9).any():
             return False
         cable = (R is None and down is None) if cable is None else cable
+        if self.reach is not None and R is None and down is None and not self.reach.ok(P).all():
+            return False
         if self.space_ok is not None and R is None and down is None:   # crane leg: no head cylinder in unseen space
             idx = np.unique(np.r_[0:len(P):max(1, int(round(0.25 / step))), len(P) - 1])
             if not self.space_ok(P[idx]).all():
@@ -1420,7 +1518,7 @@ def router_margin(cfg: dict, cell_m: float = 0.25) -> float:
     return max(float(rt.get("margin_m", 0.25)), req + float(rt.get("cell_skin_m", cell_m / 2 + TRUTH_SAMPLE_ERR_M)))
 
 
-def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cable_ok=None):
+def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cable_ok=None, reach=None):
     """H2: the second-search sweep moves checked like any crane leg, on SENSED data only (TLS cells: head cylinder +
     swept cable column; hangar map: cable to the roof). Consecutive sweep poses closer than 1.5 x step_m are one line
     segment and are checked along it; a jump between lines is checked as a straight leg too (shortcut: the sweep
@@ -1432,8 +1530,10 @@ def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cab
     h = head_kwargs(cfg)
     r = Router(cells, hangar, (h["head_radius_m"], h["head_up_m"], h["head_down_m"]),
                margin=router_margin(cfg),
-               cable_radius_m=(planner_crane_cable(cfg) or {}).get("radius_m"))
+               cable_radius_m=(planner_crane_cable(cfg) or {}).get("radius_m"), reach=reach)
     bad_p = r.blocked(eyes, cable=True)
+    if reach is not None:
+        bad_p |= ~reach.ok(eyes)
     if map_cable_ok is not None and (planner_crane_cable(cfg) or {}).get("radius_m"):
         bad_p |= ~np.asarray(map_cable_ok(eyes, planner_crane_cable(cfg)["radius_m"]), bool)
     bad_s = sum(not r.seg_clear(a, b) for a, b in zip(eyes, eyes[1:]))
@@ -1555,7 +1655,7 @@ def ground_head_kwargs(cfg: dict) -> dict:
     return {"head_radius_m": h.get("radius_m", 0.5), "head_up_m": h.get("up_m", 0.6), "head_down_m": h.get("down_m", 0.3)}
 
 
-def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, space_ok=None):
+def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, space_ok=None, reach=None):
     """Route every unit with the sensed-data router (sensed cells + hangar bounds only; larger unknown-top margins are
     tried only when a leg cannot be routed). No truth input: the result is the frozen plan that truth_evaluate later
     checks without changing it. Returns (views kept, path, polylines, stats)."""
@@ -1572,7 +1672,7 @@ def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, sp
                                       cable_radius_m=(planner_crane_cable(cfg) or {}).get("radius_m"),
                                       ground_body=planner_ground_body(
                                           cfg, floor_or_known(getattr(found, "floor_plane", None), hangar)["c"]),
-                                      space_ok=space_ok)
+                                      space_ok=space_ok, reach=reach)
                for top in rt.get("unknown_top_margins_m", [1.0])]
     path, polylines, rejected, st = _routed_path(p, views, mode, routers)
     rej_ids = {id(v.pose) for v in rejected}
@@ -1714,9 +1814,11 @@ class _Path(list):
     polylines: dict | None = None   # per unit: planned waypoints (what the crane/bot actually travels)
 
 
-def _pad_routes(path, pad_m, speed):
+def _pad_routes(path, pad_m, speed, eye_ok=None):
     """Continuous mode: one extrapolated capture point before the first and after the last view of each unit,
-    along the adjacent segment, so end views are interior points (two-sided velocity) and not route ends."""
+    along the adjacent segment, so end views are interior points (two-sided velocity) and not route ends.
+    eye_ok(kind, eyes, aims) -> bool (sensed data): a pad point that fails it is not added. The pad goes 0.25 m PAST
+    the end view along the last leg, i.e. toward the surface when the leg descends onto the view."""
     by = {}
     for q in path:
         by.setdefault(q.sensor_id, []).append(q)
@@ -1732,6 +1834,10 @@ def _pad_routes(path, pad_m, speed):
                 continue
             pose = b.pose.copy()
             pose[:3, 3] = b.pose[:3, 3] + d / n * pad_m
+            if eye_ok is not None:
+                kind = "crane" if sid.startswith("crane") else "ground"
+                if not bool(np.asarray(eye_ok(kind, pose[:3, 3][None], (pose[:3, 3] + pose[:3, 2])[None]), bool)[0]):
+                    continue
             extra.append(dataclasses.replace(b, t=b.t + sign * pad_m / speed, pose=pose))
     out = list(path) + extra
     out.sort(key=lambda q: (q.t, q.sensor_id))
@@ -2085,13 +2191,45 @@ def _view_points(path):
     return [path[i] for i in vi] if vi else list(path)
 
 
+def _reach_sweep_poses(cfg, found, hangar, reach, n_heads):
+    """Sweep poses planned like search_pipeline does, but with the xy bounds clipped to the crane reach box. None when
+    the reach box does not cut the bounds the sweep would use (then the pipeline plans it as before)."""
+    from prototype.search_stage import plan_sweep, sweep_poses
+    c = cfg["second_search"]
+    b = None if reach is None else reach.box()
+    if b is None:
+        return None, None
+    lo, hi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
+    pts = np.asarray(found.points, float)
+    pad = (pts.max(0) - pts.min(0)) * 0.25 / 2     # plan_sweep's bbox_pad_frac 0.25
+    want_lo, want_hi = pts.min(0)[:2] - pad[:2] - 1.0, pts.max(0)[:2] + pad[:2] + 1.0
+    if (b[0] <= want_lo).all() and (b[1] >= want_hi).all():
+        return None, None
+    m = 0.15 + 0.5                                            # plan_sweep wall_margin + wall_extra (keep the same inset)
+    h = {"bounds_min": np.r_[np.maximum(lo[:2], b[0] - m + 0.5), lo[2]],
+         "bounds_max": np.r_[np.minimum(hi[:2], b[1] + m - 0.5), hi[2]]}
+    sen = c["sensor"]
+    plan = plan_sweep(pts.min(0), pts.max(0), h, fov_deg=tuple(sen["fov_deg"]), range_m=float(sen["range_m"]),
+                      speed_mps=sen["speed_mps"], rays_per_frame=int(sen["rays_per_frame"]), frame_hz=sen["frame_hz"],
+                      occ_pts=pts, n_heads=n_heads)
+    poses = []
+    for a, bb in plan["lines"]:
+        e, aim = sweep_poses({"lines": [(a, bb)]}, c.get("step_m", 1.0))
+        poses += [search_pipeline.look_at(x, y) for x, y in zip(e, aim)]
+    info = {k: plan[k] for k in ("n_lines", "path_len_m", "time_s", "height_m", "rays_planned", "events") if k in plan}
+    return (np.array(poses) if poses else None), info
+
+
 def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=150000):
     """Optional second search (crane sweep -> occupancy -> frontier). The simulator world is only handed to the
     raycast inside search_pipeline; what comes back is planner-safe (checked) estimated data."""
     c = cfg["second_search"]
     t_w = time.perf_counter()
+    n_heads = sum(1 for c_ in fleet(cfg)["carriers"] if c_["kind"] == "crane") or 1
+    reach = crane_reach(sim, cfg, (found.bbox_min[:2] + found.bbox_max[:2]) / 2)   # hangar map only (same as _run's)
+    rposes, rinfo = _reach_sweep_poses(cfg, found, sim.known_hangar, reach, n_heads)
     out = search_pipeline.run_search_pipeline(
-        sim.world, sim.known_hangar, found.points, np.asarray(stations, float), sensor=c["sensor"],
+        sim.world, sim.known_hangar, found.points, np.asarray(stations, float), sensor=c["sensor"], poses=rposes,
         occupancy=c.get("occupancy"), step_m=c.get("step_m", 1.0),
         ray_budget=ray_budget if ray_budget is not None else c.get("ray_budget"), seed=seed,
         up_angle_max_deg=c.get("up_angle_max_deg", 60.0),
@@ -2100,6 +2238,8 @@ def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=
     search_pipeline.assert_planner_safe(out)
     out["stats"]["replan_wall_s"] = wall  # occupancy update + frontier wall clock (search_stage_plan section 8)
     st = out["stats"]
+    if rinfo is not None:   # sweep planned inside the crane reach box: keep its time and geometry in the stats
+        st["sweep"] = {**st["sweep"], **rinfo, "clipped_to_crane_reach": True}
     log.append({"event": "second_search", "stats": st, "partial": out["partial"],
                 "partial_reasons": out["partial_reasons"], "sensor": c["sensor"], "assumed": c.get("assumed")})
     # The sweep also sees the hangar shell. Subtract the as-built empty-hangar survey exactly as the TLS stage does
@@ -2214,11 +2354,12 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         frontier, ss_time, ss_replan = None, 0.0, 0.0
         tls_bbox = (found.bbox_min.copy(), found.bbox_max.copy())
         tls_points = np.asarray(found.points, float).copy()
+        reach = crane_reach(sim, cfg, (found.bbox_min[:2] + found.bbox_max[:2]) / 2)   # hangar map only
         if second_search:
             found, ss = second_search_fn(sim, cfg, found, stations, seed, search_ray_budget, log, tls_rays)
             n_tls = len(np.asarray(stations).reshape(-1, 3))
             smc = search_move_check(cfg, tls_points, np.asarray(ss["viewpoints"], float)[n_tls:], sim.known_hangar,
-                                    cfg["second_search"].get("step_m", 1.0), sim.map_cable_clear)
+                                    cfg["second_search"].get("step_m", 1.0), sim.map_cable_clear, reach)
             result["search_move_check"] = smc
             log.append({"event": "search_move_check", **smc})
             stations, frontier = ss["viewpoints"], {**ss["frontier"], "grid": ss.get("grid")}
@@ -2233,7 +2374,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         # the plan is frozen from sensed data only; truth is evaluated afterwards and can only stop execution
         path, path_time = plan(sim.known_hangar, found, spec, mode, cfg, log, snap, planner,
                                stations, balance, rule, frontier, routing=routing,
-                               map_cable_ok=sim.map_cable_clear)
+                               map_cable_ok=with_reach(sim.map_cable_clear, reach), reach=reach)
         polylines = path.polylines
         t_stop, failures = math.inf, []
         if result.get("search_move_check") and not result["search_move_check"]["ok"]:
