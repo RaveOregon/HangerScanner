@@ -36,7 +36,7 @@ ARTIFACTS = {"ply": "cloud.ply", "score": "score.json", "run_log": "run_log.json
              "regions": "regions.json", "heatmap": "heatmap.json"}
 # The web path runs the full mission on the upload: no --max-views cap, seed and config fixed by Settings.
 DEFAULT_CMD = ["{python}", str(ROOT / "prototype" / "run_small.py"), "--stl", "{stl}", "--output-dir", "{out}",
-               "--seed", "{seed}", "--config", "{config}", "--mode", "stop_and_go"]
+               "--seed", "{seed}", "--config", "{config}", "--mode", "continuous"]
 # Safety bypasses: never allowed in a web runner command, whoever configures it.
 FORBIDDEN_FLAGS = ("--no-truth-gate", "--no-routing")
 EXIT_REASONS = {2: "target not found", 10: "unsafe route", 4: "runner error"}  # run_small.py exit codes
