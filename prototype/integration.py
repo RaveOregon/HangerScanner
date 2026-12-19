@@ -22,7 +22,8 @@ from scipy.spatial import cKDTree
 
 import heapq
 
-from prototype import chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
+from prototype import battery, chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
+from prototype.estimation import registration
 from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
 from prototype.simcore import World, load_world
 
@@ -101,9 +102,11 @@ def pose_sigmas(cfg: dict, scenario: str) -> tuple[float, float]:
         k, deg = 1.0, s["orientation_deg"]
     elif scenario == "P2_tracker_stop_and_go":
         k, deg = 1.0, s["orientation_deg"]
+    elif scenario == "P5_tracker_continuous":
+        k, deg = s["dynamic_factor"], s["orientation_deg"]  # v*sync error is not added: the sensor model applies noise.timestamp_error_s
     else:
         raise ValueError(f"unsupported pose scenario {scenario!r}")
-    if scenario == "P2_tracker_stop_and_go":
+    if scenario in ("P2_tracker_stop_and_go", "P5_tracker_continuous"):
         d = s["dist_to_tracker_m"]["base"]; n = lat = 0.35 + 0.01 * d
     else:
         d = s["dist_to_nearest_anchor_m"]["base"]
@@ -161,7 +164,8 @@ class Simulator:
         self.min_clearance = cfg["crane"]["min_clearance_m"]
         # the hangar model is known a priori (as-built survey); this is all the planner gets
         self.known_hangar = {"bounds_min": self.hangar_mesh.bounds[0].copy(),
-                             "bounds_max": self.hangar_mesh.bounds[1].copy()}
+                             "bounds_max": self.hangar_mesh.bounds[1].copy(),
+                             "floor_z": _map_floor_z(self.hangar_mesh)}  # walkable floor height from the map
         # empty-hangar world for the survey reference (a far-away dummy box stands in for "no object")
         dummy = trimesh.creation.box(extents=(.01, .01, .01))
         dummy.apply_translation(self.known_hangar["bounds_max"] + 1000)
@@ -246,6 +250,27 @@ def fit_floor_plane(bg, hangar, band_m=0.05, below_top_m=1.0, max_iter=3):
     r = low[sel, 2] - np.c_[low[sel, :2], np.ones(sel.sum())] @ coef
     return {"a": float(coef[0]), "b": float(coef[1]), "c": float(coef[2]), "n": int(sel.sum()),
             "rms_mm": float(np.sqrt(np.mean(r ** 2)) * 1000)}
+
+
+def floor_or_known(plane, hangar):
+    """The sensed floor plane, or (when the fit found none) a flat plane at the known hangar floor height from the
+    hangar map (`floor_z`; never the object). One plane either way, so the cloud is cut once, not twice.
+    shortcut: assumes a flat floor at the map height; a sloped floor needs the sensed fit."""
+    if plane is not None:
+        return plane
+    z = hangar.get("floor_z")
+    z = float(np.asarray(hangar["bounds_min"], float)[2]) if z is None else float(z)
+    return {"a": 0.0, "b": 0.0, "c": z, "n": 0, "rms_mm": None, "source": "known_hangar_floor"}
+
+
+def _map_floor_z(hangar_mesh):
+    """Height of the hangar map's floor: the z with the most up-facing face area. The slab bottom (bounds_min z)
+    sits below it: -0.5 m vs 0.0 m on the official model. None when the map has no up-facing faces."""
+    up = hangar_mesh.face_normals[:, 2] > 0.99
+    if not up.any():
+        return None
+    zs, inv = np.unique(np.round(hangar_mesh.triangles_center[up, 2], 3), return_inverse=True)
+    return float(zs[np.argmax(np.bincount(inv, weights=hangar_mesh.area_faces[up]))])
 
 
 def _foreground(sim, stations, dirs_for, rng, sigma, planner):
@@ -1162,11 +1187,12 @@ def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, se
     sc = cfg.get("scoring", {})
     chunk, mesh_pts = int(sc.get("chunk", 1_000_000)), int(sc.get("mesh_points", 20_000))
     tol = cfg["noise"]["tolerances_mm"]["coverage_distance"] / 1000
-    samples, nz = _sample_with_normals(obj_mesh, n_samples, rng)
-    nz = nz[:, 2]
+    samples, fid = score_run.sample_surface_faces(obj_mesh, n_samples, rng)   # same rng stream as before
+    nz = np.asarray(obj_mesh.face_normals)[fid][:, 2]
+    contact = score_run.floor_contact_faces(obj_mesh)[fid]                   # faces lying on z=0: unscannable
     if exclude_floor_contact:
         keep = samples[:, 2] > obj_mesh.bounds[0, 2] + 0.1
-        samples, nz = samples[keep], nz[keep]
+        samples, nz, contact = samples[keep], nz[keep], contact[keep]
     n = score_run.ply_vertex_count(ply)
     up, down = nz > 0.5, nz < -0.5
     out = {"n_points": int(n), "n_samples": int(len(samples)), "tolerance_mm": tol * 1000, "scorer": "bounded",
@@ -1174,7 +1200,8 @@ def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, se
     if n == 0:
         return {**out, "coverage_3mm": 0.0, "coverage_100mm": 0.0, "coverage_3mm_up": 0.0, "coverage_100mm_up": 0.0,
                 "coverage_3mm_down": 0.0, "rms_sample_to_cloud_mm": None, "rms_point_to_mesh_mm": None,
-                "rms_mm": None, "n_point_to_mesh_samples": 0}
+                "rms_mm": None, "n_point_to_mesh_samples": 0, "coverage_3mm_excl_floor_contact": 0.0,
+                "coverage_100mm_excl_floor_contact": 0.0, "n_floor_contact_samples": int(contact.sum())}
     t0 = time.perf_counter()
     d, _ = chunk_score.chunk_min_dist(samples, chunk_score.ply_chunks(ply, chunk), max(0.1, tol))
     near = d <= 0.1
@@ -1190,6 +1217,8 @@ def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, se
             "coverage_3mm_down": cov(down, tol), "coverage_100mm_down": cov(down, 0.1),
             "rms_sample_to_cloud_mm": float(np.sqrt(np.mean(d[near] ** 2)) * 1000) if near.any() else None,
             "rms_point_to_mesh_mm": p2m, "rms_mm": p2m, "n_point_to_mesh_samples": int(len(pts)),
+            "coverage_3mm_excl_floor_contact": cov(~contact, tol), "coverage_100mm_excl_floor_contact": cov(~contact, 0.1),
+            "n_floor_contact_samples": int(contact.sum()),
             "score_seconds": round(time.perf_counter() - t0, 2), "peak_working_set_mb": score_run.peak_working_set_mb(),
             "note": "coverage vs area-weighted surface samples; rms_sample_to_cloud_mm over samples within 100 mm; "
                     "rms_point_to_mesh_mm over a seeded sample of cloud points (rms_mm is an alias of it); "
@@ -1203,21 +1232,25 @@ class _CloudSink:
     points; harmless for coverage, larger file."""
     MAX_BATCH_POINTS = 4_000_000
 
-    def __init__(self, out, voxel, crop, old_crop, floor=None, floor_margin_m=0.01):
+    def __init__(self, out, voxel, crop, old_crop, floor=None, floor_margin_m=0.01, register=None):
         """floor: plane dict from `fit_floor_plane` (sensed) or None = no floor crop. Points with
         z <= plane + floor_margin_m are dropped (floor returns, and object surface within the margin of the floor)."""
         self.dir = Path(out) / "_parts"
         self.dir.mkdir(parents=True, exist_ok=True)
         self.voxel, self.crop, self.old = voxel, crop, old_crop
         self.floor, self.floor_margin = floor, float(floor_margin_m)
+        # register: None = trust estimated poses; {"floor": plane or None} = refine each batch (Rule 9)
+        # shortcut: registration runs inside one batch (memory bound), not across batches; upgrade = keep a thinned global target
+        self.register, self.sigmas, self.n_reg_blocks, self.n_reg_refined = register, [], 0, 0
         self.n_removed_floor = 0
         self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
         self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
         self.n_above_old_top_kept = self.n_batches = 0
 
-    def add(self, c):
+    def add(self, c, sigma=(0.0, 0.0)):
         self.ids.setdefault(c.sensor_id, len(self.ids) + 1)
         self.buf.append(c)
+        self.sigmas.append(sigma)
         self.buf_pts += len(c.points_sensor)
         if len(self.buf) >= STITCH_BATCH or self.buf_pts >= self.MAX_BATCH_POINTS:
             self.flush()
@@ -1226,10 +1259,17 @@ class _CloudSink:
         if not self.buf:
             return
         st = estimation.Stitcher(voxel=self.voxel)
-        for c in self.buf:
-            st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": c.pose})
+        poses = [c.pose for c in self.buf]
+        if self.register is not None and len(self.buf) > 1 and all(s[0] > 0 and s[1] > 0 for s in self.sigmas):
+            poses, rep = registration.register_blocks(
+                [{"points_sensor": c.points_sensor, "pose": c.pose, "sigma_t": s[0], "sigma_r": s[1]}
+                 for c, s in zip(self.buf, self.sigmas)], floor=self.register.get("floor"))
+            self.n_reg_blocks += len(self.buf)
+            self.n_reg_refined += rep["n_refined_sequential"]
+        for c, pose in zip(self.buf, poses):
+            st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": pose})
         pts, sid = st.cloud()
-        self.buf, self.buf_pts = [], 0
+        self.buf, self.sigmas, self.buf_pts = [], [], 0
         self.n_batches += 1
         self.n_stitched += len(pts)
         lo, hi = self.crop
@@ -1512,8 +1552,9 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         cc = cfg.get("cloud_crop", {})
         sink = _CloudSink(out, voxel, crop_box(found, sim.known_hangar, 0.15),
                           (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5),
-                          floor=found.floor_plane if cc.get("floor", False) else None,
-                          floor_margin_m=cc.get("floor_margin_m", 0.01))
+                          floor=floor_or_known(found.floor_plane, sim.known_hangar) if cc.get("floor", False) else None,
+                          floor_margin_m=cc.get("floor_margin_m", 0.01),
+                          register={"floor": found.floor_plane} if cc.get("register", False) else None)
         if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
             order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
         attempted, truncated, t_cap = 0, False, time.perf_counter()
@@ -1546,7 +1587,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                     n_cap += 1
                     n_cap_crane += kind == "crane"
                     n_cap_ground += kind == "ground"
-                    sink.add(c)
+                    sink.add(c, sig[kind])
         reasons = [r for r, on in (("mission_time_cap", n_full > len(path)), ("wall_clock_budget", truncated),
                                    ("max_views", bool(max_views) and attempted < len(path)),
                                    ("second_search_partial", second_search and bool(result.get("second_search_partial"))))
@@ -1568,9 +1609,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
             if planner == "coverage" else None
         times_cfg = cfg["tests"]["T3_timing"]["serial_overhead_s"]
         serial = times_cfg["search"] + times_cfg["plan"] + times_cfg["register_base"]
+        bat = battery.mission_battery(cfg, _unit_times(path))  # Rule 3: charge/swap stops lengthen the makespan
         result.update(n_captures=n_cap, n_skipped_collision=skipped, n_cloud_points=int(n_cloud),
                       path_time_s=path_time, serial_overhead_s=serial,
-                      total_time_s=path_time + serial + ss_time + ss_replan,
+                      total_time_s=path_time + serial + ss_time + ss_replan + bat["added_time_s"],
+                      battery=battery.summary(bat),
                       time_terms_s={"path": path_time, "serial_search_plan_register": serial,
                                     "second_search_sweep_incl_planned_hoist": ss_time,
                                     "second_search_occupancy_replan_wall": ss_replan,
@@ -1654,7 +1697,7 @@ def build_parser():
     ap.add_argument("--max-views", type=int, default=None, help="cap captures (smoke tests)")
     ap.add_argument("--output-dir", default=None)
     ap.add_argument("--pose-scenario", default=None, help="one scenario for every carrier; default: config pose_assignment, else P1",
-                    choices=["P0_perfect", "P1_tls_targets", "P2_tracker_stop_and_go", "P4_stress"])
+                    choices=["P0_perfect", "P1_tls_targets", "P2_tracker_stop_and_go", "P4_stress", "P5_tracker_continuous"])
     ap.add_argument("--max-rays", type=int, default=20000, help="pixel grid cap per capture")
     ap.add_argument("--tls-rays", type=int, default=150000)
     ap.add_argument("--score-samples", type=int, default=200000)
