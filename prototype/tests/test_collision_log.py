@@ -182,3 +182,21 @@ def test_hangar_mesh_cable_anchor_is_not_a_collision_but_a_beam_is():
     r = CL.audit_trajectory(path, FAR_OBJECT, HANGAR, hangar_mesh=trimesh.util.concatenate([roof, beam]))
     ev = _only_unplanned(r, unit="crane", other="hangar:mesh", part="crane_cable")
     assert all(e["contact_point_xyz"][2] < 9.0 for e in ev)
+
+def test_hangar_near_prefilter_matches_full_mesh_check():
+    from prototype import physical_clearance as PC
+    # solid slab "wall" 1 m thick plus a floor slab; points near, far, inside and deep inside
+    mesh = trimesh.util.concatenate([_box((1, 40, 10), (20.5, 0, 5)), _box((40, 40, 1), (0, 0, -0.5))])
+    md = PC.MeshDistance(mesh, coarse_m=2.0)
+    hn = CL.HangarNear(mesh, 0.2)
+    rng = np.random.default_rng(3)
+    for scale in (0.05, 0.4, 3.0, 12.0):
+        for _ in range(30):
+            c = np.array([19.5, 0, 3.0]) + rng.normal(0, scale, 3) * [1, 1, 1]
+            pts = c + rng.normal(0, 0.3, (60, 3))
+            c0, p0 = CL._mesh_check(md, mesh, True, pts, 2.0)
+            c1, p1 = CL._hangar_mesh_check(hn, lambda: md, mesh, True, pts, 2.0)
+            if c0 < 0.2:  # contacts (and penetrations) must agree exactly
+                assert c1 == c0 and np.array_equal(p1, p0)
+            else:
+                assert c1 >= 0.2

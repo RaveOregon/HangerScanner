@@ -182,6 +182,73 @@ def _mesh_check(md, mesh, watertight, pts, cap):
     return min(clear, cap), pt
 
 
+class HangarNear:
+    """Exact prefilter for the hangar-mesh check. A voxel is 'flagged' when some triangle's bounding box, grown by
+    `margin`, overlaps it. A point in an unflagged voxel is farther than `margin` from every triangle (proof: a point
+    within `margin` of a triangle lies in that triangle's grown box), and an unflagged voxel has no surface in it, so
+    all its points are on the same side (inside or outside the solid). Flagged points go to trimesh closest_point, but
+    only against the triangles whose grown box touches the points' box (same nearest triangle whenever the distance is
+    below `margin`). Contacts need distance < thr + radius <= margin, so the events are the same as with the full mesh."""
+
+    def __init__(self, mesh, margin, voxel=0.25):
+        self.mesh, self.margin, self.vs = mesh, float(margin), float(voxel)
+        tri = np.asarray(mesh.triangles, float)
+        self.tlo, self.thi = tri.min(1) - self.margin, tri.max(1) + self.margin
+        self.o = self.tlo.min(0) - self.vs
+        self.shape = tuple(int(n) + 2 for n in np.ceil((self.thi.max(0) - self.o) / self.vs))
+        self.grid = np.zeros(self.shape, bool)
+        i0 = np.floor((self.tlo - self.o) / self.vs).astype(int)
+        i1 = np.floor((self.thi - self.o) / self.vs).astype(int)
+        for a, b in zip(i0, i1):
+            self.grid[a[0]:b[0] + 1, a[1]:b[1] + 1, a[2]:b[2] + 1] = True
+        self.side = {}  # unflagged voxel -> inside the solid?
+
+    def _vox(self, pts):
+        v = np.floor((pts - self.o) / self.vs).astype(int)
+        out = (v < 0).any(1) | (v >= np.array(self.shape)).any(1)
+        v = np.clip(v, 0, np.array(self.shape) - 1)
+        return v, out
+
+    def flagged(self, pts):
+        v, out = self._vox(pts)
+        return self.grid[v[:, 0], v[:, 1], v[:, 2]] & ~out
+
+    def exact(self, pts):
+        """Exact distances for flagged points (valid wherever the true distance is below margin)."""
+        sel = np.flatnonzero(((self.tlo <= pts.max(0)) & (self.thi >= pts.min(0))).all(1))
+        if not len(sel):
+            return np.full(len(pts), np.inf)
+        sub = trimesh.Trimesh(self.mesh.vertices, self.mesh.faces[sel], process=False)
+        return PC.closest_point(sub, pts)[1]
+
+    def unflagged_inside(self, pts):
+        """True if any unflagged point lies inside the solid (decided once per voxel by one contains() call)."""
+        v, out = self._vox(pts)
+        keys = {tuple(r) for r in v[~out]}
+        new = [k for k in keys if k not in self.side]
+        if new:
+            c = self.o + (np.array(new) + 0.5) * self.vs
+            self.side.update(zip(new, (bool(x) for x in self.mesh.contains(c))))
+        return any(self.side[k] for k in keys)
+
+
+def _hangar_mesh_check(hn, get_md, mesh, watertight, pts, cap):
+    """Same result as _mesh_check(md, mesh, watertight, pts, cap) whenever the clearance is below hn.margin
+    (otherwise it returns cap or a value >= margin; callers only record contacts)."""
+    fl = hn.flagged(pts)
+    sub = pts[fl]
+    if watertight and hn.unflagged_inside(pts[~fl]):
+        return _mesh_check(get_md(), mesh, watertight, pts, cap)  # a point deep inside the solid: take the full path
+    if not len(sub):
+        return cap, None
+    ex = hn.exact(sub)
+    i = int(ex.argmin())
+    clear, pt = float(ex[i]), sub[i]
+    if watertight and mesh.contains(np.vstack([pts[:1], sub])).any():
+        return _mesh_check(get_md(), mesh, watertight, pts, cap)  # penetration: depth needs the full computation
+    return min(clear, cap), pt
+
+
 def _hangar_check(pts, lo, hi, floor_z, use_floor=True, use_ceiling=True):
     """(clearance, wall name, point): smallest signed distance of any envelope point to a hangar boundary."""
     cand = [(pts[:, 0] - lo[0], "wall_x_min"), (hi[0] - pts[:, 0], "wall_x_max"),
@@ -210,9 +277,15 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
     # a non-watertight object has no inside test: flag "nearest surface closer than the threshold" instead
     obj_thr = contact_tol_m if wt else max(contact_tol_m, nonwatertight_clearance_m)
     # hangar is ~100 m across: a 0.25 m coarse grid needs 46M triangles (3 GB), so use a 2 m grid (prefilter only, distances stay exact)
-    hmd = None if hangar_mesh is None else PC.MeshDistance(hangar_mesh, coarse_m=2.0)
+    _hmd = []  # built on first use: the fast path (HangarNear) rarely needs it
+    def get_hmd():
+        if not _hmd:
+            _hmd.append(PC.MeshDistance(hangar_mesh, coarse_m=2.0))
+        return _hmd[0]
+
     hwt = bool(hangar_mesh.is_watertight) if hangar_mesh is not None else True
     hthr = contact_tol_m if hwt else max(contact_tol_m, nonwatertight_clearance_m)
+    hn = None if hangar_mesh is None else HangarNear(hangar_mesh, hthr + max(float(p.get("radius_m", 0.0)) for p in P.values()) + 0.05)
 
     # ---- each unit against the object and the hangar, along its own samples
     for uid, tr in trs.items():
@@ -227,10 +300,10 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
                             "detection": "inside_test" if wt else "nearest_surface",
                             "contact_point_xyz": None if pt is None else pt.tolist()})
                 wheels = name == "ground_wheels"
-                if hmd is not None:  # real hangar geometry (structure), not just the box
+                if hangar_mesh is not None:  # real hangar geometry (structure), not just the box
                     hp = pts[pts[:, 2] < ceiling_z - cable_anchor_m] if name == "crane_cable" else pts  # cable is fixed to the roof
                     if len(hp):
-                        c, pt = _mesh_check(hmd, hangar_mesh, hwt, hp, cap_m)
+                        c, pt = _hangar_mesh_check(hn, get_hmd, hangar_mesh, hwt, hp, cap_m)
                         c -= rad if c > 0 else 0.0
                         on_floor = wheels and pt is not None and pt[2] <= floor_z + contact_tol_m + step_m
                         if c < hthr and not on_floor:
