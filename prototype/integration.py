@@ -204,11 +204,18 @@ class Simulator:
             blocked[h.ray_ids[h.positions[:, 2] < roof[h.ray_ids]]] = True
         return ~blocked.reshape(len(eyes), len(off)).any(1)
 
-    def tls_scan(self, station, d, rng, sigma_m, range_m, empty=False):
-        """TLS scan from `station` along unit rays `d`. Returns world-frame points (noisy)."""
-        hits = (self._empty if empty else self.world).raycast(station, d, range_m)
+    def tls_scan(self, station, d, rng, sigma_m, range_m, empty=False, normals=False):
+        """TLS scan from `station` along unit rays `d`. Returns world-frame points (noisy). normals=True, allowed on the
+        empty-hangar reference only, also returns the hangar MAP face normal at each return (a-priori map, never the object)."""
+        w = self._empty if empty else self.world
+        hits = w.raycast(station, d, range_m)
         dirs = d[hits.ray_ids]
-        return hits.positions + dirs * rng.normal(0, sigma_m, (len(dirs), 1))
+        pts = hits.positions + dirs * rng.normal(0, sigma_m, (len(dirs), 1))
+        if normals:
+            if not empty:
+                raise ValueError("normals are map data: only the empty-hangar reference scan returns them")
+            return pts, w.mesh.face_normals[hits.triangle_ids]
+        return pts
 
     @staticmethod
     def _stamp(c, t):
@@ -325,12 +332,92 @@ def _map_floor_z(hangar_mesh):
     return float(zs[np.argmax(np.bincount(inv, weights=hangar_mesh.area_faces[up]))])
 
 
-def ray_changes(live, ref, station, range_tol_m=0.01, dir_tol=2e-4):
+# Per-ray TLS change noise. Leica RTC360 datasheet: range noise 0.4 mm @ 10 m and 0.5 mm @ 20 m (0.3 mm + 0.01 mm/m),
+# angular accuracy 18". reg_mm: assumed live-vs-reference registration error (placeholder). k: sigmas per ray.
+TLS_CHANGE_NOISE = {"range_mm": 0.3, "range_mm_per_m": 0.01, "angle_arcsec": 18.0, "reg_mm": 1.0, "k": 3.0}
+# Extra coarse-search rays on the map floor, never denser than the scanner's step (tls.spacing_setting_mm_at_10m).
+FLOOR_BAND = {"enabled": True, "r_near_m": 2.0, "along_m": 0.25, "across_m": 0.1, "max_rays": 200000}
+
+
+def tls_height_sigma_m(r, cosi, noise=None):
+    """1-sigma error (m) of a live return's HEIGHT above the reference surface (along the reference normal) for the
+    difference of two independent returns, live and reference, at range r (m) and cos i = |ray . normal|. Range
+    noise acts along the ray (x cos i on the normal); angular error moves a return sideways by r * theta (x sin i).
+    At grazing incidence the angular term dominates: 4.4 mm per return at 51 m with 18"."""
+    p = {**TLS_CHANGE_NOISE, **(noise or {})}
+    r = np.asarray(r, float)
+    c = np.clip(np.abs(np.asarray(cosi, float)), 0.0, 1.0)
+    sr = p["range_mm"] + p["range_mm_per_m"] * r
+    sa = r * math.radians(p["angle_arcsec"] / 3600.0) * 1000.0
+    return 1e-3 * np.sqrt(2 * (sr * c) ** 2 + 2 * (sa * np.sqrt(1.0 - c ** 2)) ** 2 + p["reg_mm"] ** 2)
+
+
+def floor_band_dirs(station, hangar, step_rad=6e-4, r_near_m=2.0, along_m=0.25, across_m=0.1, max_rays=200000):
+    """Extra TLS rays that sample the MAP floor (hangar bounds and floor_z only, never the object) from `station`, row by
+    row. A row is one elevation; it meets the floor at distance rho. Rows are `along_m` apart on the floor, but never
+    closer than the scanner's own angular step `step_rad` (tls.spacing_setting_mm_at_10m): beyond rho = sqrt(along*h/
+    step) (20 m from a 1 m tripod at 0.6 mrad) the row spacing is the RTC360's own, rho^2*step/h (1.56 m at 51 m), so
+    the sim never sees the floor denser than the real scanner. Along a row, rays are max(step, across_m/rho) apart and
+    only those that meet the floor inside the map footprint are kept. The row phase comes from the station position so
+    stations at equal range do not share rows. The coarse search dome (150k rays, ~9 mrad) puts 0.1-0.2 rays on a
+    1 m x 2 cm plate 51 m from a 1 m tripod. along/across grow when the band would exceed `max_rays`. Returns (N, 3)."""
+    s = np.asarray(station, float)
+    lo, hi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
+    fz = hangar.get("floor_z")
+    fz = float(lo[2]) if fz is None else float(fz)
+    h = float(s[2]) - fz
+    if h <= 0 or max_rays <= 0:
+        return np.zeros((0, 3))
+    corners = np.array([[lo[0], lo[1]], [lo[0], hi[1]], [hi[0], lo[1]], [hi[0], hi[1]]])
+    rho_max = float(np.linalg.norm(corners - s[:2], axis=1).max())
+    phase = (s[0] * 12.9898 + s[1] * 78.233) % 1.0          # map/station data only
+    for _ in range(8):
+        out, r = [], r_near_m + phase * along_m
+        while r < rho_max:
+            dep = math.atan2(h, r)
+            a = np.arange(0.0, 2 * np.pi, max(step_rad, across_m / r))
+            x, y = s[0] + r * np.cos(a), s[1] + r * np.sin(a)
+            a = a[(x >= lo[0]) & (x <= hi[0]) & (y >= lo[1]) & (y <= hi[1])]
+            out.append(np.c_[math.cos(dep) * np.cos(a), math.cos(dep) * np.sin(a), np.full(len(a), -math.sin(dep))])
+            r = max(r + along_m, h / math.tan(dep - step_rad)) if dep > step_rad else np.inf
+        out = np.vstack(out) if out else np.zeros((0, 3))
+        if len(out) <= max_rays:
+            break
+        f = math.sqrt(len(out) / max_rays)
+        along_m, across_m, step_rad = along_m * f, across_m * f, step_rad * f
+    return out
+
+
+def floor_band_cfg(cfg):
+    """floor_band_dirs kwargs from cfg tls_change.floor_band (code defaults FLOOR_BAND), or None when disabled."""
+    b = {**FLOOR_BAND, **((cfg.get("tls_change") or {}).get("floor_band") or {})}
+    if not b.pop("enabled"):
+        return None
+    b.setdefault("step_rad", cfg["sensor_modes"]["tls"].get("spacing_setting_mm_at_10m", 6) / 10000.0)
+    return b
+
+
+def _search_planner(hangar, **kw):
+    """SmallPlanner for the TLS search. Its floor cut is `floor_tol` above bounds_min z: the slab bottom on the official
+    map (-0.5 m, floor 0.0 m), but the floor itself on a map without a slab, where every return under 5 cm (a 2 cm
+    plate) was cut. Here the cut is 5 cm UNDER the map floor height; background subtraction already removed the floor."""
+    lo = float(np.asarray(hangar["bounds_min"], float)[2])
+    fz = hangar.get("floor_z")
+    fz = lo if fz is None else float(fz)
+    return SmallPlanner(hangar, floor_tol=fz - 0.05 - lo, voxel=SEARCH_VOXEL_M, **kw)
+
+
+def ray_changes(live, ref, station, range_tol_m=0.01, dir_tol=2e-4, ref_normals=None, noise=None, return_weak=False):
     """Change detection along the ray (sensor data only): the live and the empty-hangar reference scan share the
     station and the ray directions, so each live return is matched to the reference return of the same ray (unit
     directions within `dir_tol`) and flagged when it is SHORTER by more than `range_tol_m` (something now stands in
     front of the hangar surface). Catches objects within the 0.25 m distance tolerance of the floor or a wall (a 2 cm
     plate on the floor). Returns (changed, matched) masks over `live`.
+    With `ref_normals` (hangar-map normal at each reference return) the live return's HEIGHT above the reference
+    surface, h = (r_ref - r_live) * cos i, must also exceed k * tls_height_sigma_m(r, i) (`noise`, TLS_CHANGE_NOISE).
+    A bare range threshold is unsafe at grazing incidence: two real scans' ranges on the floor differ by
+    sigma_h / cos i there (~5 cm at 20 m from a 1 m tripod), so 1 cm alone would flag most of the floor.
+    return_weak=True adds a third mask: the bare range rule alone (for hysteresis next to strong changes).
     shortcut: assumes the reference survey reuses the station positions and the dome (as the sim does)."""
     live, ref = np.asarray(live, float).reshape(-1, 3), np.asarray(ref, float).reshape(-1, 3)
     if not len(live) or not len(ref):
@@ -340,21 +427,38 @@ def ray_changes(live, ref, station, range_tol_m=0.01, dir_tol=2e-4):
     rl, rr = np.linalg.norm(dl, axis=1), np.linalg.norm(dr, axis=1)
     dd, j = cKDTree(dr / rr[:, None]).query(dl / rl[:, None])
     matched = dd < dir_tol
-    return matched & (rl < rr[j] - range_tol_m), matched
+    weak = matched & (rl < rr[j] - range_tol_m)
+    changed = weak.copy()
+    if ref_normals is not None:
+        n = np.asarray(ref_normals, float).reshape(-1, 3)[j]
+        cosi = np.abs(np.einsum("ij,ij->i", n, dr[j] / rr[j, None]))
+        k = {**TLS_CHANGE_NOISE, **(noise or {})}["k"]
+        changed &= (rr[j] - rl) * cosi > k * tls_height_sigma_m(rr[j], cosi, noise)
+    return (changed, matched, weak) if return_weak else (changed, matched)
 
 
 def _foreground(sim, stations, dirs_for, rng, sigma, planner, change=None):
-    live = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M) for s in stations]
-    ref = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M, empty=True) for s in stations]
-    ch = dict(range_tol_m=0.01, dir_tol=2e-4, enabled=True)
+    ch = dict(range_tol_m=0.01, dir_tol=2e-4, enabled=True, noise_scaled=True, noise=None, grow_m=0.25)
     ch.update(change or {})
-    changed = np.concatenate([ray_changes(l_, r_, s_, ch["range_tol_m"], ch["dir_tol"])[0] if ch["enabled"]
-                              else np.zeros(len(l_), bool) for l_, r_, s_ in zip(live, ref, stations)])
+    dirs = [dirs_for(s) for s in stations]
+    live = [sim.tls_scan(s, d_, rng, sigma, TLS_RANGE_M) for s, d_ in zip(stations, dirs)]
+    refn = [sim.tls_scan(s, d_, rng, sigma, TLS_RANGE_M, empty=True, normals=True) for s, d_ in zip(stations, dirs)]
+    ref = [r_ for r_, _ in refn]
+    rc = [ray_changes(l_, r_, s_, ch["range_tol_m"], ch["dir_tol"], n_ if ch["noise_scaled"] else None, ch["noise"],
+                      return_weak=True) if ch["enabled"] else (np.zeros(len(l_), bool),) * 3
+          for l_, (r_, n_), s_ in zip(live, refn, stations)]
+    changed = np.concatenate([c_[0] for c_ in rc])
+    weak = np.concatenate([c_[2] for c_ in rc])
     sid = np.concatenate([np.full(len(x), i) for i, x in enumerate(live)])  # which station's scan each point is from
     live, ref = np.vstack(live), np.vstack(ref)
     d, _ = cKDTree(ref).query(live)
     # shortcut: 0.25 m background tolerance; objects within it of walls/floor are recovered by ray_changes only
     is_fg = (d > 0.25) | changed
+    # Hysteresis: a return that passes only the bare range rule (an object's floor-contact band, h under k sigma) is
+    # kept when it lies within grow_m of a return that passed the noise-scaled test; alone it never starts an object.
+    lone = np.flatnonzero(weak & ~is_fg)
+    if len(lone) and is_fg.any():
+        is_fg[lone[cKDTree(live[is_fg]).query(live[lone], distance_upper_bound=ch["grow_m"])[0] <= ch["grow_m"]]] = True
     fg, fg_sid = live[is_fg], sid[is_fg]
     floor = fit_floor_plane(live[~is_fg], sim.known_hangar)  # live floor returns this run measured
     cap = {"sensor_id": "tls0", "points_sensor": fg, "pose": np.eye(4), "timestamp": 0.0,
@@ -378,11 +482,20 @@ def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
     if not stations:
         raise RuntimeError("no TLS station with 1 m clearance")
     sigma = tls["sigma_range_mm"] / 1000
-    planner = SmallPlanner(sim.known_hangar, min_cluster_points=3, voxel=SEARCH_VOXEL_M)
+    planner = _search_planner(sim.known_hangar, min_cluster_points=3)
     dome = _dirs(n_rays)
     fg, n_live, found = _foreground(sim, stations, lambda s: dome, rng, sigma, planner, cfg.get("tls_change"))
+    band, n_band = floor_band_cfg(cfg), []
+    if band and not found.found:
+        # Nothing in the dome: rescan with the floor band added. A thin floor object at grazing range gets ~0.1-0.2 dome
+        # rays per station (a 1 m x 2 cm plate 51 m from a 1 m tripod); the band gives it the scanner's real density.
+        def coarse(s):
+            b = floor_band_dirs(s, sim.known_hangar, **band)
+            n_band.append(len(b))
+            return np.vstack([dome, b])
+        fg, n_live, found = _foreground(sim, stations, coarse, rng, sigma, planner, cfg.get("tls_change"))
     log.append({"event": "search_coarse", "stations": [s.tolist() for s in stations], "live_points": n_live,
-                "foreground_points": len(fg), "found": bool(found.found)})
+                "foreground_points": len(fg), "found": bool(found.found), "floor_band_rays": n_band})
     for _ in range(MAX_ROI_PASSES if found.found else 0):
         pad = 1.0 + 0.25 * (found.bbox_max - found.bbox_min)   # grow the ROI so occluded parts are reached
         lo, hi = found.bbox_min - pad, found.bbox_max + pad
@@ -392,8 +505,8 @@ def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
             v = c - s
             return _dirs(n_rays, v, min(math.pi / 2, math.asin(min(1.0, r / np.linalg.norm(v))) + 0.02))
 
-        fg, n_live, new = _foreground(sim, stations, roi, rng, sigma,
-                                      SmallPlanner(sim.known_hangar, voxel=SEARCH_VOXEL_M), cfg.get("tls_change"))
+        fg, n_live, new = _foreground(sim, stations, roi, rng, sigma, _search_planner(sim.known_hangar),
+                                      cfg.get("tls_change"))
         grew = new.found and np.any(new.bbox_max - new.bbox_min > 1.02 * (found.bbox_max - found.bbox_min))
         found = new if new.found else found
         if not grew:
