@@ -173,6 +173,16 @@ class Simulator:
         dummy.apply_translation(self.known_hangar["bounds_max"] + 1000)
         self._empty = World(self.hangar_mesh, dummy)
 
+    def _roof_apex(self):
+        """Highest roof top of the hangar map (ray down from above on a 2 m grid), cached."""
+        if getattr(self, "_apex", None) is None:
+            lo, hi = self.known_hangar["bounds_min"], self.known_hangar["bounds_max"]
+            gx, gy = np.meshgrid(np.arange(lo[0], hi[0], 2.0), np.arange(lo[1], hi[1], 2.0))
+            o = np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, hi[2] + 1.0)]
+            h = self._empty.raycast(o, np.array([[0.0, 0.0, -1.0]]), np.inf)
+            self._apex = float(h.positions[:, 2].max()) if len(h.ray_ids) else float(hi[2])
+        return self._apex
+
     def map_cable_clear(self, eyes, radius_m, anchor_m=1.0):
         """Per crane eye: True when the cable column straight up to the roof (radius_m, centre + 4 rim rays) meets no
         hangar structure below `anchor_m` under the ceiling. Uses the a-priori hangar MAP only (the empty-hangar world),
@@ -183,12 +193,12 @@ class Simulator:
         o = (eyes[:, None, :] + off[None]).reshape(-1, 3)
         h = self._empty.raycast(o, np.array([[0.0, 0.0, 1.0]]), np.inf)
         # The roof is arched (Hangar_model.stl: apex 31.5 m, about 25 m at the walls): the anchor zone is `anchor_m` under the
-        # LOCAL roof height at each cable ray, read from the map by a ray down from above the apex. A flat `top` would call
-        # the roof itself an obstruction anywhere off the apex line. A rim ray that finds no roof from above falls back to `top`.
+        # ceiling, lowered by how far the LOCAL roof (ray down from above the apex) lies under the apex roof. A flat `top`
+        # would call the roof itself an obstruction anywhere off the apex line. Same rule as collision_log.RoofHeight.
         roof = np.full(len(o), top)
         hd = self._empty.raycast(np.c_[o[:, :2], np.full(len(o), top + anchor_m + 1.0)], np.array([[0.0, 0.0, -1.0]]), np.inf)
         if len(hd.ray_ids):
-            roof[hd.ray_ids[::-1]] = hd.positions[::-1, 2] - anchor_m   # first hit per ray wins (rays are ordered by distance)
+            roof[hd.ray_ids] = top - (self._roof_apex() - hd.positions[:, 2])
         blocked = np.zeros(len(o), bool)
         if len(h.ray_ids):
             blocked[h.ray_ids[h.positions[:, 2] < roof[h.ray_ids]]] = True

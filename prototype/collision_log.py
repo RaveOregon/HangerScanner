@@ -298,6 +298,38 @@ def _hangar_check(pts, lo, hi, floor_z, use_floor=True, use_ceiling=True):
     return best
 
 
+class RoofHeight:
+    """Local roof height z(x, y) of the real hangar mesh, from a grid of rays straight down from above the apex (one hit per
+    ray, the first = top of the roof). The roof is arched (apex 31.5 m, about 25 m at the walls), so the cable anchor zone
+    is `cable_anchor_m` under the ceiling, lowered by how far THIS roof point lies below the apex (`drop_at`): on a flat roof
+    the drop is 0 and the rule is the old one (ceiling - anchor). `drop_at` takes the lowest of the four surrounding nodes
+    (conservative: a lower roof skips less of the cable). A cell with no hit falls back to `top`. Same rule as
+    integration.Simulator.map_cable_clear."""
+
+    def __init__(self, mesh, top, cell=1.0):
+        lo, hi = np.asarray(mesh.bounds[0], float), np.asarray(mesh.bounds[1], float)
+        self.x0, self.y0, self.cell, self.top = lo[0], lo[1], float(cell), float(top)
+        xs = np.arange(lo[0], hi[0] + cell, cell)
+        ys = np.arange(lo[1], hi[1] + cell, cell)
+        gx, gy = np.meshgrid(xs, ys, indexing="ij")
+        o = np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, hi[2] + 1.0)]
+        z = np.full(len(o), self.top)
+        loc, ray, _ = mesh.ray.intersects_location(o, np.tile([0.0, 0.0, -1.0], (len(o), 1)), multiple_hits=False)
+        z[ray] = loc[:, 2]
+        self.z = z.reshape(gx.shape)
+        self.apex = float(self.z.max())
+
+    def drop_at(self, x, y):
+        return self.apex - self.at(x, y)
+
+    def at(self, x, y):
+        fx, fy = (np.asarray(x, float) - self.x0) / self.cell, (np.asarray(y, float) - self.y0) / self.cell
+        i0 = np.clip(np.floor(fx).astype(int), 0, self.z.shape[0] - 1)
+        j0 = np.clip(np.floor(fy).astype(int), 0, self.z.shape[1] - 1)
+        i1, j1 = np.minimum(i0 + 1, self.z.shape[0] - 1), np.minimum(j0 + 1, self.z.shape[1] - 1)
+        return np.minimum.reduce([self.z[i0, j0], self.z[i1, j0], self.z[i0, j1], self.z[i1, j1]])
+
+
 def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps=None, ceiling_z=None, floor_z=0.0,
                      parts=None, mission_time_cap_s=None, ds_m=0.25, step_m=0.08, dt_pair_s=0.5, contact_tol_m=0.01,
                      cap_m=2.0, pair_range_m=3.0, pair_step_m=0.04, mesh_dist=None, hangar_mesh=None,
@@ -328,6 +360,7 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
     hthr = contact_tol_m if hwt else max(contact_tol_m, nonwatertight_clearance_m)
     rmax = max(float(p.get("radius_m", 0.0)) for p in P.values())
     on = HangarNear(object_mesh, obj_thr + rmax + 0.05)  # object broad phase, same exact prefilter as the hangar mesh
+    roof = None if hangar_mesh is None else RoofHeight(hangar_mesh, ceiling_z)
     hn = None if hangar_mesh is None else HangarNear(hangar_mesh, hthr + max(float(p.get("radius_m", 0.0)) for p in P.values()) + 0.05)
 
     # ---- each unit against the object and the hangar, along its own samples
@@ -344,7 +377,9 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
                             "contact_point_xyz": None if pt is None else pt.tolist()})
                 wheels = name == "ground_wheels"
                 if hangar_mesh is not None:  # real hangar geometry (structure), not just the box
-                    hp = pts[pts[:, 2] < ceiling_z - cable_anchor_m] if name == "crane_cable" else pts  # cable is fixed to the roof
+                    # the cable is fixed to the roof: skip only its top `cable_anchor_m` under the LOCAL (arched) roof
+                    hp = (pts[pts[:, 2] < ceiling_z - cable_anchor_m - roof.drop_at(pts[:, 0], pts[:, 1])]
+                          if name == "crane_cable" else pts)
                     if len(hp):
                         c, pt = _hangar_mesh_check(hn, get_hmd, hangar_mesh, hwt, hp, cap_m)
                         c -= rad if c > 0 else 0.0

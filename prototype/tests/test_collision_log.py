@@ -241,3 +241,26 @@ def test_audit_object_events_equal_full_mesh_reference(monkeypatch):
             ref = CL.audit_trajectory(path, obj, HANGAR, **kw)
         assert any(e["other"] == "object" for e in new["events"])
         assert json.dumps(new["events"], default=str) == json.dumps(ref["events"], default=str)
+
+
+def _arched_roof():
+    """Two sloped slabs: roof top 10 m at y=0 falling to about 6 m at y=+-10 (the hangar box top stays 10)."""
+    a = np.arctan(4.0 / 10.0)
+    out = []
+    for sy in (-1, 1):
+        m = _box((40, 10.8, 0.5), (0, 0, 0))
+        m.apply_transform(trimesh.transformations.rotation_matrix(sy * a, [1, 0, 0]))
+        m.apply_translation([0, sy * 5.0, 7.8])
+        out.append(m)
+    return trimesh.util.concatenate(out)
+
+
+def test_cable_anchor_follows_the_arched_roof_and_a_truss_is_still_a_contact():
+    roof = _arched_roof()
+    path = [_pt(0.0, (0, 8, 2), "crane"), _pt(1.0, (0, 8, 2), "crane")]
+    r = CL.audit_trajectory(path, FAR_OBJECT, HANGAR, hangar_mesh=roof)
+    assert not [e for e in r["events"] if e["other"] == "hangar:mesh"]     # cable ends in the roof at y=8 (top ~7 m)
+    truss = _box((4, 0.4, 0.4), (0, 8, 4.5))                              # 2.5 m under the local roof, across the cable
+    r = CL.audit_trajectory(path, FAR_OBJECT, HANGAR, hangar_mesh=trimesh.util.concatenate([roof, truss]))
+    ev = _only_unplanned(r, unit="crane", other="hangar:mesh", part="crane_cable")
+    assert ev and all(4.0 < e["contact_point_xyz"][2] < 5.0 for e in ev)
