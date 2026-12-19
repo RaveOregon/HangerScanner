@@ -1,0 +1,20 @@
+﻿{
+    "command":  ".venv\\Scripts\\python.exe -m prototype.score_run --cloud prototype/outputs/small_coverage_stop/cloud_2mm.ply --object-stl data/official/b787_10.stl --samples 200000 --seed 3 --chunk 1000000 --mesh-points 20000 --out \u003cout\u003e",
+    "sample_count":  {
+                         "surface_samples":  200000,
+                         "point_to_mesh_cloud_points":  20000,
+                         "cloud_points":  40452868
+                     },
+    "rms_sample_to_cloud_mm":  20.82253581355464,
+    "rms_point_to_mesh_mm":  7.117777952781398,
+    "coverage_3mm":  0.245935,
+    "coverage_100mm":  0.334055,
+    "runtime_seconds":  {
+                            "total":  16.26,
+                            "coverage_and_sample_to_cloud":  13.89,
+                            "point_to_mesh":  2.17
+                        },
+    "peak_working_set_mb":  715.8,
+    "note":  "Two distinct RMS: sample_to_cloud (surface samples -\u003e cloud, within 100 mm, published ~20 mm definition) vs point_to_mesh (seeded random cloud points -\u003e mesh surface, point accuracy). Cloud is the truncated old small_coverage_stop partial mission; coverage identical to scoring_cli_smoke.json (unchanged).",
+    "tests":  ".venv\\Scripts\\python.exe -m pytest prototype/tests/test_score_run.py prototype/tests/test_chunk_score.py -q -\u003e 6 passed"
+}

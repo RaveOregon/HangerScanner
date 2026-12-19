@@ -1,0 +1,199 @@
+{
+ "generated_utc": "2026-12-19T01:31:09.336420+00:00",
+ "units": "m, z up, ground z=0, centred x=y=0",
+ "stl_dir": "prototype/outputs/oracles",
+ "shapes": {
+  "flat_plate": {
+   "bounds_min": [
+    -0.5,
+    -0.5,
+    0.0
+   ],
+   "bounds_max": [
+    0.5,
+    0.5,
+    0.01
+   ],
+   "size": [
+    1.0,
+    1.0,
+    0.01
+   ],
+   "faces": 12,
+   "area": 2.04,
+   "volume": 0.01,
+   "watertight": true,
+   "winding_consistent": true,
+   "ground_clearance": 0.0,
+   "down_area": 0.0,
+   "down_min_height": null,
+   "curved_area_fraction": 0.0,
+   "expected": {
+    "up_area": 1.0,
+    "down_area": 1.0
+   }
+  },
+  "cube": {
+   "bounds_min": [
+    -0.5,
+    -0.5,
+    0.0
+   ],
+   "bounds_max": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "faces": 12,
+   "area": 6.0,
+   "volume": 1.0,
+   "watertight": true,
+   "winding_consistent": true,
+   "ground_clearance": 0.0,
+   "down_area": 0.0,
+   "down_min_height": null,
+   "curved_area_fraction": 0.0,
+   "expected": {
+    "area": 6.0,
+    "up_area": 1.0,
+    "down_area": 1.0,
+    "curved": false
+   }
+  },
+  "tall_pole": {
+   "bounds_min": [
+    -0.05,
+    -0.05,
+    0.0
+   ],
+   "bounds_max": [
+    0.05,
+    0.05,
+    3.0
+   ],
+   "size": [
+    0.1,
+    0.1,
+    3.0
+   ],
+   "faces": 12,
+   "area": 1.22,
+   "volume": 0.03,
+   "watertight": true,
+   "winding_consistent": true,
+   "ground_clearance": 0.0,
+   "down_area": 0.0,
+   "down_min_height": null,
+   "curved_area_fraction": 0.0,
+   "expected": {
+    "top_height": 3.0,
+    "needs_crane_for_top": true,
+    "side_area": 1.2000000000000002
+   }
+  },
+  "table_with_underside": {
+   "bounds_min": [
+    -0.6,
+    -0.4,
+    0.0
+   ],
+   "bounds_max": [
+    0.6,
+    0.4,
+    0.65
+   ],
+   "size": [
+    1.2,
+    0.8,
+    0.65
+   ],
+   "faces": 60,
+   "area": 2.7248,
+   "volume": 0.05664,
+   "watertight": true,
+   "winding_consistent": true,
+   "ground_clearance": 0.0,
+   "down_area": 0.96,
+   "down_min_height": 0.6,
+   "curved_area_fraction": 0.0,
+   "expected": {
+    "underside_height": 0.6,
+    "underside_area": 0.9456,
+    "needs_low_ground_pose": true
+   }
+  },
+  "cylinder": {
+   "bounds_min": [
+    -0.3,
+    -0.3,
+    0.0
+   ],
+   "bounds_max": [
+    0.3,
+    0.3,
+    1.0
+   ],
+   "size": [
+    0.6,
+    0.6,
+    1.0
+   ],
+   "faces": 512,
+   "area": 2.450026,
+   "volume": 0.28263,
+   "watertight": true,
+   "winding_consistent": true,
+   "ground_clearance": 0.0,
+   "down_area": 0.0,
+   "down_min_height": null,
+   "curved_area_fraction": 0.769284,
+   "expected": {
+    "radius": 0.3,
+    "curved": true,
+    "side_area": 1.8849555921538759
+   }
+  },
+  "hollow_box": {
+   "bounds_min": [
+    -0.5,
+    -0.5,
+    0.0
+   ],
+   "bounds_max": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "faces": 24,
+   "area": 9.84,
+   "volume": 0.488,
+   "watertight": true,
+   "winding_consistent": true,
+   "ground_clearance": 0.0,
+   "down_area": 0.64,
+   "down_min_height": 0.9,
+   "curved_area_fraction": 0.0,
+   "expected": {
+    "cavity_unreachable": true,
+    "cavity_volume": 0.5120000000000001,
+    "outer_area": 6.0
+   }
+  }
+ },
+ "tests": {
+  "command": ".venv\\\\Scripts\\\\python.exe -m pytest prototype/tests/test_oracles.py -q",
+  "result": "12 passed, 1 warning in 1.34s",
+  "passed": 12,
+  "failed": 0
+ }
+}

@@ -1,0 +1,159 @@
+{
+ "settings": {
+  "mode": "stop_and_go",
+  "seed": 11,
+  "max_rays": 3000,
+  "tls_rays": 150000,
+  "score_samples": 20000,
+  "rescore_samples": 40000,
+  "rescore_seed": 7,
+  "floor_crop": {
+   "enabled": true,
+   "margin_m": 0.02
+  }
+ },
+ "objects": {
+  "L_shape_x2": {
+   "before": {
+    "runner_score_json": {
+     "coverage_3mm": 0.09615,
+     "coverage_100mm": 0.774,
+     "coverage_3mm_excl_floor_contact": null,
+     "coverage_100mm_excl_floor_contact": null,
+     "n_floor_contact_samples": null,
+     "rms_point_to_mesh_mm": 12.68733935867001,
+     "rms_sample_to_cloud_mm": 24.608049561313717,
+     "n_points": 67755
+    },
+    "rescore_same_samples": {
+     "coverage_3mm": 0.0968,
+     "coverage_100mm": 0.775225,
+     "coverage_3mm_excl_floor_contact": 0.1100528799681583,
+     "coverage_100mm_excl_floor_contact": 0.8455677489054415,
+     "n_samples": 40000,
+     "n_floor_contact_samples": 4826,
+     "floor_contact_area_frac": 0.12065,
+     "n_points": 67755,
+     "rms_point_to_mesh_mm": 11.764385847359055,
+     "cloud_points_below_2cm_frac": 0.00865
+    },
+    "floor_crop_report": null,
+    "n_captures": 33,
+    "partial": false,
+    "wall_s": 9.4
+   },
+   "after": {
+    "runner_score_json": {
+     "coverage_3mm": 0.09585,
+     "coverage_100mm": 0.7734,
+     "coverage_3mm_excl_floor_contact": 0.10920587900193689,
+     "coverage_100mm_excl_floor_contact": 0.8435114503816794,
+     "n_floor_contact_samples": 2446,
+     "rms_point_to_mesh_mm": 0.9140180981363839,
+     "rms_sample_to_cloud_mm": 24.961908374121453,
+     "n_points": 67114
+    },
+    "rescore_same_samples": {
+     "coverage_3mm": 0.09655,
+     "coverage_100mm": 0.774525,
+     "coverage_3mm_excl_floor_contact": 0.10979700915448912,
+     "coverage_100mm_excl_floor_contact": 0.8455108887246261,
+     "n_samples": 40000,
+     "n_floor_contact_samples": 4826,
+     "floor_contact_area_frac": 0.12065,
+     "n_points": 67114,
+     "rms_point_to_mesh_mm": 0.9136437317157629,
+     "cloud_points_below_2cm_frac": 0.0
+    },
+    "floor_crop_report": {
+     "method": "ransac_plane",
+     "margin_m": 0.02,
+     "fallback_z": null,
+     "plane_n": [
+      -0.0008458907856504499,
+      0.0018484420984873717,
+      0.9999979338631592
+     ],
+     "plane_z_at_origin": 0.0022948557043113477,
+     "plane_inlier_frac": 0.526207605344296,
+     "n_in": 67755,
+     "n_dropped": 641
+    },
+    "n_captures": 33,
+    "partial": false,
+    "wall_s": 8.9
+   }
+  },
+  "table_overhang_x2": {
+   "before": {
+    "runner_score_json": {
+     "coverage_3mm": 0.0475,
+     "coverage_100mm": 0.61915,
+     "coverage_3mm_excl_floor_contact": null,
+     "coverage_100mm_excl_floor_contact": null,
+     "n_floor_contact_samples": null,
+     "rms_point_to_mesh_mm": 22.095180581415992,
+     "rms_sample_to_cloud_mm": 35.421567995324054,
+     "n_points": 25498
+    },
+    "rescore_same_samples": {
+     "coverage_3mm": 0.048525,
+     "coverage_100mm": 0.618025,
+     "coverage_3mm_excl_floor_contact": 0.048921262224014515,
+     "coverage_100mm_excl_floor_contact": 0.6195937090432503,
+     "n_samples": 40000,
+     "n_floor_contact_samples": 324,
+     "floor_contact_area_frac": 0.0081,
+     "n_points": 25498,
+     "rms_point_to_mesh_mm": 22.214167937086202,
+     "cloud_points_below_2cm_frac": 0.0161
+    },
+    "floor_crop_report": null,
+    "n_captures": 15,
+    "partial": false,
+    "wall_s": 6.7
+   },
+   "after": {
+    "runner_score_json": {
+     "coverage_3mm": 0.04745,
+     "coverage_100mm": 0.61885,
+     "coverage_3mm_excl_floor_contact": 0.04781097284497959,
+     "coverage_100mm_excl_floor_contact": 0.6204342788049776,
+     "n_floor_contact_samples": 151,
+     "rms_point_to_mesh_mm": 0.9601201561634376,
+     "rms_sample_to_cloud_mm": 35.47423841960111,
+     "n_points": 25082
+    },
+    "rescore_same_samples": {
+     "coverage_3mm": 0.048475,
+     "coverage_100mm": 0.6178,
+     "coverage_3mm_excl_floor_contact": 0.04887085391672548,
+     "coverage_100mm_excl_floor_contact": 0.6194928924286722,
+     "n_samples": 40000,
+     "n_floor_contact_samples": 324,
+     "floor_contact_area_frac": 0.0081,
+     "n_points": 25082,
+     "rms_point_to_mesh_mm": 0.957542290805213,
+     "cloud_points_below_2cm_frac": 5e-05
+    },
+    "floor_crop_report": {
+     "method": "ransac_plane",
+     "margin_m": 0.02,
+     "fallback_z": null,
+     "plane_n": [
+      -0.006312427442499272,
+      -0.00662022895887433,
+      0.99995816203895
+     ],
+     "plane_z_at_origin": -0.0034161231928621573,
+     "plane_inlier_frac": 0.8304721030042919,
+     "n_in": 25498,
+     "n_dropped": 416
+    },
+    "n_captures": 15,
+    "partial": false,
+    "wall_s": 7.1
+   }
+  }
+ }
+}

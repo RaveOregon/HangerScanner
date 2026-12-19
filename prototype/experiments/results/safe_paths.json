@@ -1,0 +1,625 @@
+{
+ "item": "Repair unsafe Small mission paths",
+ "safety_gate": {
+  "bar": "accepted routes: 0 colliding swept segments and 0 eyes below 0.3 m (crane and ground heads), checked by safety_eval.TruthSafety",
+  "b787_ground_0p40": "PASS",
+  "b787_ground_0p36": "PASS",
+  "small_objects": "PASS"
+ },
+ "verdict": "Safe but not useful yet. Every accepted b787 route has 0 colliding segments and 0 eyes under 0.3 m, but only about 16% of planned views survive (587 of 3600) and the footprint coverage bound falls from 32% to 7%. Most losses come from the planner, not routing: 1943 eyes are already within 0.3 m of the true surface (unsensed geometry), and 1044 views are reachable only by legs the truth checker refuses. Zero-collision routing at useful coverage needs a planner redesign (eye clearance against an occupancy map from the second search, or a measured-surface clearance margin, plus route-aware view ordering); this item does not finish that.",
+ "b787_seed11": {
+  "ground_0p40": {
+   "views_planned": 3600,
+   "views_accepted": 587,
+   "rejected": {
+    "head_clearance": 1943,
+    "leg_truth_collision": 1044,
+    "leg_unroutable_on_sensed_data": 26
+   },
+   "accepted_colliding_segments": 0,
+   "accepted_segments": 694,
+   "accepted_eyes_below_0p3": 0,
+   "min_eye_clearance_lb_m": {
+    "crane": 0.30001922879380294,
+    "ground": 0.30342444025103565
+   },
+   "min_segment_clearance_m": 0.0901392639440356,
+   "straight_line_baseline_colliding": "451 of 3594",
+   "coverage_footprint_upper_bound": {
+    "planned_views": 0.3219,
+    "accepted_views": 0.0665,
+    "planned_low_ground_only": 0.0092,
+    "accepted_low_ground_only": 0.002,
+    "note": "share of 50k truth samples inside some view footprint (range/fov/incidence, no occlusion); an upper bound, not a score"
+   },
+   "low_ground_views": {
+    "planned": 83,
+    "accepted": 14,
+    "rejected": 69
+   },
+   "mission_path_time_s": 3654.798136795512,
+   "unit_time_s": {
+    "crane0": 3654.798136795512,
+    "crane1": 130.64778705268066,
+    "ground0": 64.01338425106567,
+    "ground1": 171.41095947229167,
+    "ground2": 81.92819611220075,
+    "ground3": 97.79197893306907
+   }
+  },
+  "ground_0p36": {
+   "views_planned": 3600,
+   "views_accepted": 585,
+   "rejected": {
+    "head_clearance": 1945,
+    "leg_truth_collision": 1044,
+    "leg_unroutable_on_sensed_data": 26
+   },
+   "accepted_colliding_segments": 0,
+   "accepted_segments": 689,
+   "accepted_eyes_below_0p3": 0,
+   "min_eye_clearance_lb_m": {
+    "crane": 0.30001922879380294,
+    "ground": 0.30342444025103565
+   },
+   "min_segment_clearance_m": 0.19509747584616344,
+   "straight_line_baseline_colliding": "449 of 3594",
+   "coverage_footprint_upper_bound": {
+    "planned_views": 0.3214,
+    "accepted_views": 0.0663,
+    "planned_low_ground_only": 0.0091,
+    "accepted_low_ground_only": 0.0019,
+    "note": "share of 50k truth samples inside some view footprint (range/fov/incidence, no occlusion); an upper bound, not a score"
+   },
+   "low_ground_views": {
+    "planned": 82,
+    "accepted": 12,
+    "rejected": 70
+   },
+   "mission_path_time_s": 3654.798136795512,
+   "unit_time_s": {
+    "crane0": 3654.798136795512,
+    "crane1": 130.64778705268066,
+    "ground0": 65.61338425106567,
+    "ground1": 153.66668790414934,
+    "ground2": 80.67705981267633,
+    "ground3": 109.7656468731083
+   }
+  }
+ },
+ "b787_raw": {
+  "seed": 11,
+  "object": "b787_10",
+  "settings": {
+   "rule": "head_default (crane.head_clearance)",
+   "planner_head_inflated_by_min_clearance": true,
+   "ground_grid_m": 0.5,
+   "checker_sample_m": 0.1,
+   "unknown_top_margins_m": [
+    1.0,
+    2.0,
+    4.0
+   ]
+  },
+  "variants": {
+   "ground_0p40": {
+    "label": "ground_0p40",
+    "ground_sensor_height_m": 0.4,
+    "ground_pose_heights_m": [
+     0.4,
+     1.0,
+     2.0
+    ],
+    "unrouted_plan": {
+     "views": 3600,
+     "crane": 2709,
+     "ground": 891,
+     "coverage": {
+      "n_cells": 9845,
+      "n_candidates": 20951,
+      "n_crane_eyes_raised": 89,
+      "crane_rule": "head_clearance",
+      "covered_frac": 0.6734382935500254,
+      "head": {
+       "radius_m": 0.8,
+       "up_m": 0.8999999999999999,
+       "down_m": 0.6,
+       "raise_max_m": 0.6
+      }
+     }
+    },
+    "straight_line_baseline": {
+     "n_segments": 3594,
+     "n_colliding": 451,
+     "min_segment_clearance_m": 0.0
+    },
+    "unrouted_eyes_baseline": {
+     "crane": {
+      "n_eyes": 2709,
+      "min_clearance_m": 0.0,
+      "min_clearance_lb_m": 0.0,
+      "worst_eye_index": 301,
+      "search_cap_m": 2.0,
+      "n_at_cap": 0,
+      "min_required_m": 0.3,
+      "n_below_min": 1120,
+      "n_touching": 49,
+      "n_eye_inside_solid_parity_diagnostic": 692,
+      "pass": false
+     },
+     "ground": {
+      "n_eyes": 891,
+      "min_clearance_m": 0.0,
+      "min_clearance_lb_m": 0.0,
+      "worst_eye_index": 3,
+      "search_cap_m": 2.0,
+      "n_at_cap": 0,
+      "min_required_m": 0.3,
+      "n_below_min": 823,
+      "n_touching": 245,
+      "n_eye_inside_solid_parity_diagnostic": 82,
+      "pass": false
+     }
+    },
+    "accepted_recheck": {
+     "checker": "safety_eval.TruthSafety sample_m=0.1 (fresh instance)",
+     "crane_eyes": 533,
+     "crane_eyes_below_min_clearance": 0,
+     "crane_eyes_touching": 0,
+     "crane_min_eye_clearance_lb_m": 0.30001922879380294,
+     "ground_eyes": 54,
+     "ground_eyes_below_min_clearance": 0,
+     "ground_min_eye_clearance_lb_m": 0.30342444025103565,
+     "n_segments": 694,
+     "n_colliding_segments": 0,
+     "min_segment_clearance_m": 0.0901392639440356,
+     "pass": true
+    },
+    "low_ground_views": {
+     "planned": 83,
+     "accepted": 14,
+     "rejected": 69
+    },
+    "coverage_effect_truth_footprint": {
+     "planned_views": 0.3219,
+     "accepted_views": 0.0665,
+     "planned_low_ground_only": 0.0092,
+     "accepted_low_ground_only": 0.002,
+     "note": "share of 50k truth samples inside some view footprint (range/fov/incidence, no occlusion); an upper bound, not a score"
+    },
+    "routed": {
+     "views_in": 3600,
+     "views_rejected_head_clearance": 1943,
+     "head_rejection_detail": {
+      "n_in": 3600,
+      "n_touching": 294,
+      "n_below_min_clearance": 1943,
+      "crane": {
+       "n_in": 2709,
+       "n_touching": 49,
+       "n_below_min_clearance": 1120,
+       "min_clearance_required_m": 0.3,
+       "err_m": 0.05,
+       "z_of_rejected": [
+        2.02,
+        2.08,
+        2.1,
+        2.21,
+        2.28,
+        2.3
+       ]
+      },
+      "ground": {
+       "n_in": 891,
+       "n_touching": 245,
+       "n_below_min_clearance": 823,
+       "min_clearance_required_m": 0.3,
+       "err_m": 0.05,
+       "z_of_rejected": [
+        0.4,
+        0.41,
+        0.42,
+        0.43,
+        0.46,
+        0.47
+       ]
+      }
+     },
+     "views_rejected_unroutable": 26,
+     "views_rejected_truth_collision": 1044,
+     "views_routed": 587,
+     "legs": {
+      "n_legs_direct": 524,
+      "n_legs_detour": 57,
+      "n_legs_escalated_margin": 0,
+      "straight_len_m": 492.0531173686014,
+      "routed_len_m": 751.5952213084109,
+      "truth_n_segments": 694,
+      "truth_n_colliding": 0,
+      "truth_min_segment_clearance_m": 0.0901392639440356
+     },
+     "mission_path_time_s": 3654.798136795512,
+     "unit_time_s": {
+      "crane0": 3654.798136795512,
+      "crane1": 130.64778705268066,
+      "ground0": 64.01338425106567,
+      "ground1": 171.41095947229167,
+      "ground2": 81.92819611220075,
+      "ground3": 97.79197893306907
+     },
+     "n_crane_views": 533,
+     "n_ground_views": 54
+    },
+    "seconds": 264.0
+   },
+   "ground_0p36": {
+    "label": "ground_0p36",
+    "ground_sensor_height_m": 0.36,
+    "ground_pose_heights_m": [
+     0.36,
+     1.0,
+     2.0
+    ],
+    "unrouted_plan": {
+     "views": 3600,
+     "crane": 2709,
+     "ground": 891,
+     "coverage": {
+      "n_cells": 9845,
+      "n_candidates": 20820,
+      "n_crane_eyes_raised": 89,
+      "crane_rule": "head_clearance",
+      "covered_frac": 0.6735398679532758,
+      "head": {
+       "radius_m": 0.8,
+       "up_m": 0.8999999999999999,
+       "down_m": 0.6,
+       "raise_max_m": 0.6
+      }
+     }
+    },
+    "straight_line_baseline": {
+     "n_segments": 3594,
+     "n_colliding": 449,
+     "min_segment_clearance_m": 0.0
+    },
+    "unrouted_eyes_baseline": {
+     "crane": {
+      "n_eyes": 2709,
+      "min_clearance_m": 0.0,
+      "min_clearance_lb_m": 0.0,
+      "worst_eye_index": 301,
+      "search_cap_m": 2.0,
+      "n_at_cap": 0,
+      "min_required_m": 0.3,
+      "n_below_min": 1120,
+      "n_touching": 49,
+      "n_eye_inside_solid_parity_diagnostic": 692,
+      "pass": false
+     },
+     "ground": {
+      "n_eyes": 891,
+      "min_clearance_m": 0.0,
+      "min_clearance_lb_m": 0.0,
+      "worst_eye_index": 3,
+      "search_cap_m": 2.0,
+      "n_at_cap": 0,
+      "min_required_m": 0.3,
+      "n_below_min": 825,
+      "n_touching": 250,
+      "n_eye_inside_solid_parity_diagnostic": 79,
+      "pass": false
+     }
+    },
+    "accepted_recheck": {
+     "checker": "safety_eval.TruthSafety sample_m=0.1 (fresh instance)",
+     "crane_eyes": 533,
+     "crane_eyes_below_min_clearance": 0,
+     "crane_eyes_touching": 0,
+     "crane_min_eye_clearance_lb_m": 0.30001922879380294,
+     "ground_eyes": 52,
+     "ground_eyes_below_min_clearance": 0,
+     "ground_min_eye_clearance_lb_m": 0.30342444025103565,
+     "n_segments": 689,
+     "n_colliding_segments": 0,
+     "min_segment_clearance_m": 0.19509747584616344,
+     "pass": true
+    },
+    "low_ground_views": {
+     "planned": 82,
+     "accepted": 12,
+     "rejected": 70
+    },
+    "coverage_effect_truth_footprint": {
+     "planned_views": 0.3214,
+     "accepted_views": 0.0663,
+     "planned_low_ground_only": 0.0091,
+     "accepted_low_ground_only": 0.0019,
+     "note": "share of 50k truth samples inside some view footprint (range/fov/incidence, no occlusion); an upper bound, not a score"
+    },
+    "routed": {
+     "views_in": 3600,
+     "views_rejected_head_clearance": 1945,
+     "head_rejection_detail": {
+      "n_in": 3600,
+      "n_touching": 299,
+      "n_below_min_clearance": 1945,
+      "crane": {
+       "n_in": 2709,
+       "n_touching": 49,
+       "n_below_min_clearance": 1120,
+       "min_clearance_required_m": 0.3,
+       "err_m": 0.05,
+       "z_of_rejected": [
+        2.02,
+        2.08,
+        2.1,
+        2.21,
+        2.28,
+        2.3
+       ]
+      },
+      "ground": {
+       "n_in": 891,
+       "n_touching": 250,
+       "n_below_min_clearance": 825,
+       "min_clearance_required_m": 0.3,
+       "err_m": 0.05,
+       "z_of_rejected": [
+        0.36,
+        0.39,
+        0.41,
+        0.42,
+        0.43,
+        0.46
+       ]
+      }
+     },
+     "views_rejected_unroutable": 26,
+     "views_rejected_truth_collision": 1044,
+     "views_routed": 585,
+     "legs": {
+      "n_legs_direct": 523,
+      "n_legs_detour": 56,
+      "n_legs_escalated_margin": 0,
+      "straight_len_m": 491.32701781228116,
+      "routed_len_m": 749.4843513445974,
+      "truth_n_segments": 689,
+      "truth_n_colliding": 0,
+      "truth_min_segment_clearance_m": 0.19509747584616344
+     },
+     "mission_path_time_s": 3654.798136795512,
+     "unit_time_s": {
+      "crane0": 3654.798136795512,
+      "crane1": 130.64778705268066,
+      "ground0": 65.61338425106567,
+      "ground1": 153.66668790414934,
+      "ground2": 80.67705981267633,
+      "ground3": 109.7656468731083
+     },
+     "n_crane_views": 533,
+     "n_ground_views": 52
+    },
+    "seconds": 292.7
+   }
+  }
+ },
+ "small_objects_seed11": {
+  "small_cube_x1:stop_and_go": {
+   "views_in": 4,
+   "rejected_head_clearance": 0,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 4,
+   "legs_detour": 0,
+   "checker_segments": 0,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": null,
+   "runner_safety_truth": {
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.0735,
+   "coverage_100mm": 0.91655,
+   "path_time_s": 0.6
+  },
+  "small_cube_x1:continuous": {
+   "views_in": 4,
+   "rejected_head_clearance": 2,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 2,
+   "legs_detour": 0,
+   "checker_segments": 0,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": null,
+   "runner_safety_truth": {
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.02875,
+   "coverage_100mm": 0.5747,
+   "path_time_s": 0.0
+  },
+  "tall_pole_x2:stop_and_go": {
+   "views_in": 25,
+   "rejected_head_clearance": 11,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 14,
+   "legs_detour": 3,
+   "checker_segments": 15,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": 0.39034849576347075,
+   "runner_safety_truth": {
+    "n_crane_eyes": 11,
+    "min_head_clearance_m": 0.4258752259369041,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 15,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.04695,
+   "coverage_100mm": 0.46275,
+   "path_time_s": 56.365963764183384
+  },
+  "tall_pole_x2:continuous": {
+   "views_in": 23,
+   "rejected_head_clearance": 11,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 12,
+   "legs_detour": 3,
+   "checker_segments": 13,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": 0.3904285746899727,
+   "runner_safety_truth": {
+    "n_crane_eyes": 9,
+    "min_head_clearance_m": 0.4267098603401313,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 13,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.1069,
+   "coverage_100mm": 0.6138,
+   "path_time_s": 27.375637425433098
+  },
+  "L_shape_x2:stop_and_go": {
+   "views_in": 50,
+   "rejected_head_clearance": 38,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 12,
+   "legs_detour": 8,
+   "checker_segments": 23,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": 0.24684518087210539,
+   "runner_safety_truth": {
+    "n_crane_eyes": 1,
+    "min_head_clearance_m": 0.3940634742339374,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 23,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.0395,
+   "coverage_100mm": 0.4523,
+   "path_time_s": 29.10463481277774
+  },
+  "L_shape_x2:continuous": {
+   "views_in": 52,
+   "rejected_head_clearance": 39,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 13,
+   "legs_detour": 9,
+   "checker_segments": 24,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": 0.2310249149364738,
+   "runner_safety_truth": {
+    "n_crane_eyes": 1,
+    "min_head_clearance_m": 0.36644138706890617,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 24,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.09865,
+   "coverage_100mm": 0.5405,
+   "path_time_s": 22.969669381070414
+  },
+  "table_overhang_x2:stop_and_go": {
+   "views_in": 37,
+   "rejected_head_clearance": 32,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 5,
+   "legs_detour": 0,
+   "checker_segments": 0,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": null,
+   "runner_safety_truth": {
+    "n_crane_eyes": 2,
+    "min_head_clearance_m": 0.5177145794881228,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.0164,
+   "coverage_100mm": 0.1957,
+   "path_time_s": 5.0
+  },
+  "table_overhang_x2:continuous": {
+   "views_in": 38,
+   "rejected_head_clearance": 32,
+   "rejected_unroutable": 0,
+   "rejected_truth_collision": 0,
+   "views_routed": 6,
+   "legs_detour": 0,
+   "checker_segments": 1,
+   "checker_colliding": 0,
+   "checker_min_segment_clearance_m": 0.5,
+   "runner_safety_truth": {
+    "n_crane_eyes": 3,
+    "min_head_clearance_m": 0.5181818864307374,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments": 1,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "n_views_not_attempted": 0,
+   "coverage_3mm": 0.0413,
+   "coverage_100mm": 0.2802,
+   "path_time_s": 2.4752786450591246
+  }
+ },
+ "how_routes_are_made": [
+  "Router (sensed cells + known hangar bounds only): crane legs go direct when the swept head (radius+0.25, up+0.25, down+0.25) is clear of sensed cells; else retreat from the surface (0.5-3 m, away from the view axis first), lift above the highest sensed cell + head up + unknown-top margin (1, 2, 4 m tried in order), cross, descend.",
+  "Ground legs: drop to the configured ground sensor height, go direct or A* on a 2-D grid around inflated sensed cells (no corner cutting), line-of-sight shortcut, rise to the view.",
+  "Planner head is inflated by crane.min_clearance_m so the sensed-cell rule asks for the same 0.3 m the truth gate asks for.",
+  "Truth gate (evaluation only, safety_eval.TruthSafety, sample 0.1 m): drop eyes under 0.3 m; check every leg and try the next unknown-top margin, else reject the destination view; finally re-check the whole plan and raise UnsafeRouteError if any segment collides. Nothing from the mesh enters the planner.",
+  "Ground sensor height and ground head cylinder are separate config values (layout.ground_min_pose_height_m / ground.pose_heights_m and ground.head_clearance). Crane head bar stays 0.3 m."
+ ],
+ "ground_height_note": "A 0.3 m deck plus camera is about 0.36 m (hardware_shortlist.md). Measured at 0.36 m and at 0.40 m. Low views (z < 0.5 m) are recorded with their coverage effect in low_ground_views and coverage_footprint_upper_bound.",
+ "preserved": "search, crop, bounded scoring, continuous padding and the moving-capture fix are unchanged; test_integration covers them",
+ "tests": {
+  "command": ".venv/Scripts/python -m pytest prototype/tests/test_integration.py -q",
+  "summary": "44 passed, 1 warning in 109.03s (0:01:49)",
+  "returncode": 0,
+  "seconds": 109.8,
+  "new_routing_tests": [
+   "test_crane_lifts_over_the_object_instead_of_crossing_it",
+   "test_crane_retreats_from_an_overhang_before_lifting",
+   "test_ground_bot_detours_around_the_object",
+   "test_unroutable_view_is_rejected_not_crossed",
+   "test_gate_rejects_a_plan_with_a_colliding_segment (per-leg reject + final raise with a blind gate)",
+   "test_oracle_drops_heads_too_close_to_the_object",
+   "test_routed_run_has_zero_colliding_segments_and_straight_run_does_not[stop_and_go|continuous]",
+   "test_ground_sensor_height_and_head_are_separate_config_values"
+  ],
+  "not_run": "full suite (as ordered); safety_eval tests are owned by another worker"
+ },
+ "risks": [
+  "clearance uses safety_eval surface samples (0.1 m); thin features under 0.1 m are not resolved",
+  "hangar shell is checked only as the bounds box, not the hangar mesh",
+  "routing makes crane0 the long pole (3655 s vs 131 s for crane1): balance runs before routing, so unit balance is now off",
+  "single seed; head and search numbers are placeholders"
+ ]
+}

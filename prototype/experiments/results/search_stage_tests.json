@@ -1,0 +1,214 @@
+{
+  "module": "prototype/search_stage.py",
+  "date": "2026-12-18T20:49:43-0500",
+  "exit_code": 0,
+  "n_tests": 19,
+  "n_passed": 19,
+  "wall_s": 4.2,
+  "tests": [
+    {
+      "name": "test_ray_update_free_occupied_unknown",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_no_hit_ray_frees_to_end_and_single_noise_hit_does_not_stick",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_ray_budget_metric_voxels_per_s",
+      "passed": true,
+      "time_s": 0.18
+    },
+    {
+      "name": "test_eye_clear_distance_and_column",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_sweep_height_needed_and_raise_for_tall_obstacle",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_ceiling_limit_skips_leg_and_marks_partial",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_wall_margin_and_budget_partial_whole_lines",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_heads_split_halves_time",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_frontier_candidates_over_unknown_top",
+      "passed": true,
+      "time_s": 0.03
+    },
+    {
+      "name": "test_frontier_blocked_by_unknown_los_and_ceiling_limit",
+      "passed": true,
+      "time_s": 0.01
+    },
+    {
+      "name": "test_oracle_cube_top_needs_sweep",
+      "passed": true,
+      "time_s": 0.21
+    },
+    {
+      "name": "test_oracle_flat_plate_and_cylinder_tops",
+      "passed": true,
+      "time_s": 0.41
+    },
+    {
+      "name": "test_oracle_tall_pole_raises_leg_and_finds_top",
+      "passed": true,
+      "time_s": 0.39
+    },
+    {
+      "name": "test_oracle_table_underside_kept_and_top_added",
+      "passed": true,
+      "time_s": 1.43
+    },
+    {
+      "name": "test_oracle_hollow_box_cavity_unseen_and_no_eye_inside",
+      "passed": true,
+      "time_s": 0.19
+    },
+    {
+      "name": "test_no_frontier_input_leaves_planning_unchanged",
+      "passed": true,
+      "time_s": 0.36
+    },
+    {
+      "name": "test_boundary_no_truth_imports_or_pose_truth",
+      "passed": true,
+      "time_s": 0.01
+    },
+    {
+      "name": "test_update_parity_with_reference_semantics",
+      "passed": true,
+      "time_s": 0.76
+    },
+    {
+      "name": "test_update_is_deterministic_and_batch_invariant_within_chunks",
+      "passed": true,
+      "time_s": 0.02
+    }
+  ],
+  "metrics": {
+    "ray_update": {
+      "rays": 20000,
+      "wall_s": 0.172,
+      "rays_per_s": 116068,
+      "grid_voxels": 406272,
+      "voxel_m": 0.25
+    },
+    "ceiling": {
+      "ceiling_limit_m": 11.5,
+      "lines_kept": 0,
+      "events": [
+        "leg_skipped_ceiling",
+        "raised_leg_0",
+        "raised_leg_1"
+      ]
+    },
+    "sweep_24m_bbox": {
+      "lines": 6,
+      "path_len_m": 154.4,
+      "time_s_two_heads": 154.4,
+      "swath_m": 8.08,
+      "spacing_m": 5.66,
+      "rays_planned": 5448000,
+      "budget_1pct_partial": true,
+      "lines_at_50pct_budget": 3
+    },
+    "frontier_manual_block": {
+      "n_frontier_cells": 36,
+      "n_frontier_used": 36,
+      "n_frontier_candidates": 180,
+      "n_raw": 180,
+      "n_out_of_bounds": 0,
+      "n_not_clear": 0,
+      "n_blocked_los": 0
+    },
+    "oracle_cube_x3": {
+      "up_facing_pts_tls_only": 0,
+      "up_facing_pts_after_sweep": 231,
+      "top_median_z_m": 3.0,
+      "sweep_lines": 2,
+      "sweep_height_m": 5.88,
+      "frontier_candidates": 43,
+      "occupied": 287,
+      "free": 277915,
+      "unknown": 128070,
+      "voxels": 406272,
+      "rays": 22400
+    },
+    "oracle_flat_plate_x3": {
+      "up_facing_pts": 444,
+      "tls_only": 0
+    },
+    "oracle_cylinder_x3": {
+      "top_cap_pts": 124,
+      "median_normal_deg_from_z": 0.0
+    },
+    "oracle_tall_pole_x2": {
+      "estimated_top_m": 5.88,
+      "true_top_m": 6.0,
+      "sweep_heights_m": [],
+      "events": [
+        "no_room_inside_walls"
+      ]
+    },
+    "oracle_table_x2": {
+      "top_pts_after_sweep": 220,
+      "underside_pts_after_sweep": 12,
+      "underside_pts_tls_only": 12
+    },
+    "oracle_hollow_box_x2": {
+      "occupied_voxels_in_cavity": 0,
+      "frontier_eyes_inside_box": 0,
+      "frontier_candidates": 20
+    },
+    "regression": {
+      "views_search_off": 21,
+      "identical_twice": true,
+      "concat_identity_when_none": true
+    },
+    "boundary": {
+      "imports": [
+        "__future__",
+        "math",
+        "numpy",
+        "prototype.coverage_planner",
+        "prototype.planner",
+        "scipy.spatial"
+      ],
+      "truth_side_imports": [],
+      "actual_pose_refs": 0
+    },
+    "parity": {
+      "rays_per_pass": 6050,
+      "passes": 3,
+      "logodds_identical": true,
+      "seen_identical": true,
+      "state_identical": true,
+      "up_flags_identical": true,
+      "frontier_eyes_identical": 126,
+      "occupied_voxels": 1283
+    }
+  },
+  "notes": [
+    "Oracle scans use oracle meshes as test-side truth to produce sensed rays; search_stage.py never imports them.",
+    "Metrics are on synthetic scenes in a 24x24x12 m hangar, not the 787; no hardware chosen.",
+    "shortcut: ray stepping at voxel/2 (not exact DDA); frontier LOS treats UNKNOWN as blocked.",
+    "Not run: integration.run wiring, coverage_planner frontier_views hook, 787 D0-D4 runs (other owners)."
+  ]
+}

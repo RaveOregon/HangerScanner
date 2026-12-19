@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+outputs/
+web/node_modules/
+.DS_Store
+page.html
+# Gated challenge assets: add only after redistribution is cleared.
+data/official/
+
+# Large generated files (snapshot rules)
+*.ply
+*.npz
+*.pkl
+prototype/outputs/
+*_patched*

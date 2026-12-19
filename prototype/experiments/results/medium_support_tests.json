@@ -1,0 +1,276 @@
+{
+ "item": "Implement runnable Medium fleet support",
+ "date": "2026-12-18",
+ "scope": "config checks + tiny non-787 smoke runs only; one process at a time; no b787 load; no score claimed",
+ "config_driven": {
+  "sensor_counts": "layout.crane_fine, layout.ground_fine, layout.ground_bots",
+  "per_bot_allocation": "ground.sensors_per_bot_list (validated against ground_fine and ground_bots)",
+  "crane_heads_and_aiming": "crane.heads + crane.head_offsets [{xyz, rpy_deg}] (relative pose in the head frame, shared head pose)",
+  "multi_head_bot": "ground.multi_head_offsets (a bot with k sensors uses the first k)",
+  "ground_heights": "ground.pose_heights_m and layout.ground_min_pose_height_m",
+  "ground_yaw": "ground.ring_azimuths (new; coverage_planner ring_azimuths arg, default 8)",
+  "pose_variants": "pose_assignment {ground, crane_head}; --pose-scenario X overrides every carrier",
+  "tracker_stop_overhead": "tracker.stop_overhead_s, else pose_scenarios.P2_tracker_stop_and_go.per_stop_overhead_s.base; added to crane dwell in stop-and-go",
+  "separation": "ground.bot_separation_min_m",
+  "baseline_only": "canonical 4 crane / 6 ground / 5 bots is just the medium.json default; test_fleet_allocation_is_config_driven_and_validated runs 2 heads x 2 + bots [2,2,1,1]"
+ },
+ "medium_json_baseline": {
+  "crane_carriers": 1,
+  "crane_sensors_on_head": 4,
+  "ground_bots": 5,
+  "sensors_per_bot": [
+   1,
+   1,
+   1,
+   1,
+   2
+  ],
+  "total_fine_sensors": 10,
+  "plus_placeholders": "TLS 1, safety lidar 1 (crane head), tracker 1 = 13 counted",
+  "pose": {
+   "ground": "P1_tls_targets",
+   "crane_head": "P2_tracker_stop_and_go",
+   "sigma_t_mm_per_axis": {
+    "crane": 0.55,
+    "ground": 0.997
+   },
+   "sigma_r_deg": {
+    "crane": 0.01,
+    "ground": 0.005
+   },
+   "tracker_stop_overhead_s": 20.0,
+   "tracker_count": 1
+  },
+  "head_offsets_m": "+-0.25 x, +-0.20 y, splayed 12 deg (PLACEHOLDER)",
+  "two_head_offsets_m": "0.3 m apart, second tilted 20 deg (PLACEHOLDER)"
+ },
+ "config_checks": {
+  "small_fleet_errors": [],
+  "medium_fleet_errors": [],
+  "medium_json_parses": true,
+  "small_behaviour_unchanged": "no crane.heads / sensors_per_bot_list in small.json -> 2 crane + 4 ground single-sensor carriers; all earlier Small tests pass"
+ },
+ "smoke_runs": {
+  "small_cube_x1": {
+   "command": ".venv/Scripts/python prototype/run_small.py --config prototype/config/medium.json --object small_cube_x1 --mode stop_and_go --sensor-mode motioncam --seed 11 --max-rays 3000 --score-samples 20000 --output-dir prototype/outputs/medium_smoke_cube",
+   "fleet": {
+    "carriers": 6,
+    "crane_carriers": 1,
+    "ground_bots": 5,
+    "sensors": 10,
+    "sensors_per_carrier": {
+     "crane0": 4,
+     "ground0": 1,
+     "ground1": 1,
+     "ground2": 1,
+     "ground3": 1,
+     "ground4": 2
+    }
+   },
+   "pose_scenarios": {
+    "crane": "P2_tracker_stop_and_go",
+    "ground": "P1_tls_targets",
+    "source": "config.pose_assignment"
+   },
+   "tracker_stop_overhead_s": 20.0,
+   "ground_separation": {
+    "n_bots": 4,
+    "min_separation_m": 0.5068522343589273,
+    "min_required_m": 1.0,
+    "n_violations": 9,
+    "dt_s": 0.5,
+    "worst": {
+     "d_m": 0.5068522343589273,
+     "pair": [
+      "ground2",
+      "ground3"
+     ],
+     "t_s": 0.0
+    },
+    "ok": false,
+    "note": "xy distance between carrier origins; footprint not subtracted"
+   },
+   "n_views_planned": 4,
+   "n_views_captured": 4,
+   "n_views_not_attempted": 0,
+   "n_captures": 5,
+   "n_captured_crane": 0,
+   "n_captured_ground": 5,
+   "path_time_s": 0.6,
+   "partial": false,
+   "runtime_s": 4.096950531005859,
+   "plan": {
+    "n_crane_views": 0,
+    "n_ground_views": 4,
+    "crane_dwell_s_incl_tracker": 25.0,
+    "unit_time_s": {
+     "ground0": 0.6,
+     "ground2": 0.6,
+     "ground3": 0.6,
+     "ground4": 0.6
+    }
+   },
+   "safety_truth": {
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "routing": {
+    "views_in": 5,
+    "views_routed": 4,
+    "views_rejected_head_clearance": 1,
+    "views_rejected_truth_collision": 0,
+    "views_rejected_unroutable": 0
+   },
+   "pose_sigma": {
+    "sigma_t_mm_per_axis": {
+     "crane": 0.55,
+     "ground": 0.9970790674097351
+    },
+    "sigma_r_deg": {
+     "crane": 0.01,
+     "ground": 0.005
+    }
+   },
+   "score_not_a_medium_score": {
+    "coverage_3mm": 0.0714,
+    "coverage_100mm": 0.7397
+   }
+  },
+  "tall_pole_x2": {
+   "command": ".venv/Scripts/python prototype/run_small.py --config prototype/config/medium.json --object tall_pole_x2 --mode stop_and_go --sensor-mode motioncam --seed 11 --max-rays 3000 --score-samples 20000 --output-dir prototype/outputs/medium_smoke_pole",
+   "fleet": {
+    "carriers": 6,
+    "crane_carriers": 1,
+    "ground_bots": 5,
+    "sensors": 10,
+    "sensors_per_carrier": {
+     "crane0": 4,
+     "ground0": 1,
+     "ground1": 1,
+     "ground2": 1,
+     "ground3": 1,
+     "ground4": 2
+    }
+   },
+   "pose_scenarios": {
+    "crane": "P2_tracker_stop_and_go",
+    "ground": "P1_tls_targets",
+    "source": "config.pose_assignment"
+   },
+   "tracker_stop_overhead_s": 20.0,
+   "ground_separation": {
+    "n_bots": 2,
+    "min_separation_m": 1.0386039793351516,
+    "min_required_m": 1.0,
+    "n_violations": 0,
+    "dt_s": 0.5,
+    "worst": {
+     "d_m": 1.0386039793351516,
+     "pair": [
+      "ground0",
+      "ground4"
+     ],
+     "t_s": 0.0
+    },
+    "ok": true,
+    "note": "xy distance between carrier origins; footprint not subtracted"
+   },
+   "n_views_planned": 14,
+   "n_views_captured": 14,
+   "n_views_not_attempted": 0,
+   "n_captures": 48,
+   "n_captured_crane": 44,
+   "n_captured_ground": 4,
+   "path_time_s": 303.8503833791488,
+   "partial": false,
+   "runtime_s": 5.292582273483276,
+   "plan": {
+    "n_crane_views": 11,
+    "n_ground_views": 3,
+    "crane_dwell_s_incl_tracker": 25.0,
+    "unit_time_s": {
+     "crane0": 303.8503833791488,
+     "ground0": 0.6,
+     "ground4": 3.16308206600901
+    }
+   },
+   "safety_truth": {
+    "n_crane_eyes": 11,
+    "min_head_clearance_m": 0.42512268088504884,
+    "n_eyes_below_min_clearance": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true
+   },
+   "routing": {
+    "views_in": 25,
+    "views_routed": 14,
+    "views_rejected_head_clearance": 11,
+    "views_rejected_truth_collision": 0,
+    "views_rejected_unroutable": 0
+   },
+   "pose_sigma": {
+    "sigma_t_mm_per_axis": {
+     "crane": 0.55,
+     "ground": 0.9970790674097351
+    },
+    "sigma_r_deg": {
+     "crane": 0.01,
+     "ground": 0.005
+    }
+   },
+   "score_not_a_medium_score": {
+    "coverage_3mm": 0.1138,
+    "coverage_100mm": 0.50215
+   }
+  },
+  "read": "Cube: 4 ground views, 5 captures (the two-head bot fires both sensors). Pole: 11 crane views x 4 head sensors = 44 crane captures, crane dwell 25 s = 5 s settle + 20 s tracker. Truth audit safe on both (0 colliding segments, min head clearance 0.43 m on the pole). Cube separation check FAILS: 4 bots park around a 0.5 m cube, min 0.51 m apart vs 1.0 m required (9 time steps). Detected, not resolved."
+ },
+ "tests": {
+  "focused_medium": {
+   "command": ".venv/Scripts/python -m pytest prototype/tests/test_integration.py -q -k \"fleet or rigid_head or per_carrier or separation_check or ring_azimuths or tracker_carrier or medium_tiny\"",
+   "result": "8 passed",
+   "names": [
+    "test_fleet_from_config_small_and_medium",
+    "test_fleet_allocation_is_config_driven_and_validated",
+    "test_rigid_head_offsets_share_the_head_pose",
+    "test_per_carrier_pose_scenarios_and_tracker_overhead",
+    "test_separation_check_flags_close_bots",
+    "test_ring_azimuths_config_drives_ground_yaw",
+    "test_continuous_rejected_for_a_tracker_carrier",
+    "test_medium_tiny_smoke_small_cube"
+   ]
+  },
+  "test_integration.py": "59 passed (149.6 s), includes sensed-point clearance, occupancy routing and retry tests",
+  "test_coverage_planner.py": "7 passed",
+  "test_planner.py": "8 passed",
+  "test_search_diagnosis.py": "7 passed",
+  "test_boundaries.py": "NOT RUN CLEANLY: first run 3 failed / 43 passed while the file was being rewritten; it now contains null bytes (113,799 bytes, modified 23:10:58) and pytest cannot load it. Not my file; owner should restore it."
+ },
+ "limitations": [
+  "no score for Medium is claimed; smoke coverage numbers are tiny-object sanity only",
+  "safety lidar: configured placeholder, no rays or keep-out, not in the cloud",
+  "tracker: only P2 sigma + stop overhead; station placement, line of sight and SMR geometry unmodeled",
+  "rigid head and two-head bot: relative poses only; housing, mast, cable, payload and crosstalk unmodeled",
+  "truth safety audit checks the head cylinder at the head pose; head sensor offsets (<= 0.32 m) sit inside the 0.5 m radius placeholder",
+  "P2 carrier rejects continuous mode (tracker needs a stop); a continuous Medium run must set --pose-scenario P1_tls_targets",
+  "bot separation is checked, not enforced: no deconfliction or time shifting; detour waypoints are timed as straight chords",
+  "views are split per carrier (1 crane head, 5 bots); the planner still picks views for one boresight per carrier, not per sensor",
+  "the 4-sensor head shares one dwell; its splayed sensors widen coverage but are not separately planned"
+ ],
+ "later_full_run_command_NOT_EXECUTED": ".venv/Scripts/python prototype/run_small.py --config prototype/config/medium.json --object b787_10 --mode stop_and_go --sensor-mode motioncam --seed 11 --output-dir prototype/outputs/medium_full_stop_s11",
+ "later_full_run_note": "one process only, when memory allows (>= 4 GB free); uses medium pose_assignment (ground P1, crane P2) and the 20 s tracker overhead",
+ "files_changed": [
+  "prototype/integration.py",
+  "prototype/coverage_planner.py (ring_azimuths arg)",
+  "prototype/config/medium.json (crane.heads, head_offsets, ground.multi_head_offsets, ring_azimuths, tracker)",
+  "prototype/tests/test_integration.py"
+ ],
+ "not_touched": [
+  "physical_clearance.py and its tests",
+  "safety_eval.py",
+  "test_boundaries.py"
+ ]
+}

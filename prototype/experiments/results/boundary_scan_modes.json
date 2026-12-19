@@ -1,0 +1,22 @@
+{
+    "before":  {
+                   "experiments/scan_modes.py":  {
+                                                     "bytes":  5546,
+                                                     "head":  "EF BB BF"
+                                                 },
+                   "tests/test_scan_modes.py":  {
+                                                    "bytes":  3583,
+                                                    "head":  "EF BB BF"
+                                                }
+               },
+    "result":  "49 passed, 1 warning in 8.82s (exit 0); boundaries passing",
+    "pytest_command":  ".venv\\Scripts\\python.exe -m pytest -q prototype/tests/test_boundaries.py prototype/tests/test_scan_modes.py prototype/tests/test_planner.py",
+    "after":  {
+                  "experiments/scan_modes.py":  {
+                                                    "bytes":  5543
+                                                },
+                  "tests/test_scan_modes.py":  {
+                                                   "bytes":  3580
+                                               }
+              }
+}

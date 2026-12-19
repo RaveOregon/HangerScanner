@@ -1,0 +1,276 @@
+{
+ "what": "plan-only Medium (medium.json) on b787_10, continuous, seed 11; no capture, no score; repo code unedited",
+ "fleet": {
+  "n_crane_carriers": 1,
+  "n_ground_carriers": 5,
+  "sensors": {
+   "crane0": 4,
+   "ground0": 1,
+   "ground1": 1,
+   "ground2": 1,
+   "ground3": 1,
+   "ground4": 2
+  }
+ },
+ "second_search_sweep": {
+  "n_lines": 6,
+  "path_len_m": 535.5600000000001,
+  "time_s": 535.5600000000001,
+  "height_m": 21.016171058800104,
+  "rays_cast": 192000,
+  "rays_planned": 3825600
+ },
+ "second_search_replan_wall_s": 7.2,
+ "route_time_params": {
+  "crane_v": 0.5,
+  "hoist": 0.15,
+  "crane_corner_s": 25.0,
+  "ground_v": 0.5,
+  "ground_corner_s": 10.0,
+  "rule": "leg time = max(horizontal/v, vertical/hoist); corner = heading change > 45 deg"
+ },
+ "planA": {
+  "label": "coverage planner + time balance, NOT routed (straight legs between views in visit order)",
+  "coverage_stats": {
+   "n_cells": 14158,
+   "n_candidates": 45451,
+   "n_views": 6009,
+   "n_crane": 5711,
+   "n_ground": 298,
+   "covered_frac": 0.9540895606724114,
+   "n_ground_low_0p4": 27
+  },
+  "planner_full_path_time_min": 100.9,
+  "unit_time_min": {
+   "crane0": 100.9,
+   "ground0": 1.9,
+   "ground1": 2.1,
+   "ground2": 1.7,
+   "ground3": 1.6,
+   "ground4": 3.9
+  },
+  "area_split_range_max": {
+   "crane_only": 0.472,
+   "ground_only": 0.012,
+   "both": 0.001,
+   "neither": 0.515,
+   "crane_share_of_seen_if_both_to_ground": 0.973,
+   "crane_share_of_seen_if_both_to_crane": 0.976
+  },
+  "route": {
+   "crane0": {
+    "n_views": 5711,
+    "n_poly_pts": 5711,
+    "len_m": 3025.5,
+    "horiz_m": 2565.2,
+    "vert_m": 1169.5,
+    "n_height_steps_gt0p5m": 323,
+    "n_height_steps_gt2m": 27,
+    "n_corners_gt45": 2870,
+    "n_reversals_gt135": 501,
+    "z_range_m": [
+     2.0,
+     17.19
+    ],
+    "t_travel_min_v_hoist": 158.4,
+    "t_corners_min_at_turn_s": 1195.8,
+    "t_route_min": 1354.3,
+    "t_planner_travel_only_min": 100.8
+   },
+   "ground0": {
+    "n_views": 60,
+    "n_poly_pts": 60,
+    "len_m": 56.8,
+    "horiz_m": 49.9,
+    "vert_m": 17.4,
+    "n_height_steps_gt0p5m": 17,
+    "n_height_steps_gt2m": 0,
+    "n_corners_gt45": 40,
+    "n_reversals_gt135": 5,
+    "z_range_m": [
+     0.4,
+     2.0
+    ],
+    "t_travel_min_v_hoist": 1.7,
+    "t_corners_min_at_turn_s": 6.7,
+    "t_route_min": 8.3,
+    "t_planner_travel_only_min": 1.9
+   },
+   "ground1": {
+    "n_views": 59,
+    "n_poly_pts": 59,
+    "len_m": 62.4,
+    "horiz_m": 58.3,
+    "vert_m": 10.5,
+    "n_height_steps_gt0p5m": 9,
+    "n_height_steps_gt2m": 0,
+    "n_corners_gt45": 41,
+    "n_reversals_gt135": 5,
+    "z_range_m": [
+     0.4,
+     2.0
+    ],
+    "t_travel_min_v_hoist": 1.9,
+    "t_corners_min_at_turn_s": 6.8,
+    "t_route_min": 8.8,
+    "t_planner_travel_only_min": 2.1
+   },
+   "ground2": {
+    "n_views": 60,
+    "n_poly_pts": 60,
+    "len_m": 51.4,
+    "horiz_m": 49.6,
+    "vert_m": 4.1,
+    "n_height_steps_gt0p5m": 2,
+    "n_height_steps_gt2m": 0,
+    "n_corners_gt45": 39,
+    "n_reversals_gt135": 9,
+    "z_range_m": [
+     0.4,
+     2.0
+    ],
+    "t_travel_min_v_hoist": 1.7,
+    "t_corners_min_at_turn_s": 6.5,
+    "t_route_min": 8.2,
+    "t_planner_travel_only_min": 1.7
+   },
+   "ground3": {
+    "n_views": 61,
+    "n_poly_pts": 61,
+    "len_m": 46.9,
+    "horiz_m": 44.3,
+    "vert_m": 5.4,
+    "n_height_steps_gt0p5m": 4,
+    "n_height_steps_gt2m": 0,
+    "n_corners_gt45": 39,
+    "n_reversals_gt135": 8,
+    "z_range_m": [
+     0.78,
+     2.0
+    ],
+    "t_travel_min_v_hoist": 1.5,
+    "t_corners_min_at_turn_s": 6.5,
+    "t_route_min": 8.0,
+    "t_planner_travel_only_min": 1.6
+   },
+   "ground4": {
+    "n_views": 58,
+    "n_poly_pts": 58,
+    "len_m": 116.4,
+    "horiz_m": 110.3,
+    "vert_m": 14.4,
+    "n_height_steps_gt0p5m": 13,
+    "n_height_steps_gt2m": 0,
+    "n_corners_gt45": 38,
+    "n_reversals_gt135": 11,
+    "z_range_m": [
+     0.4,
+     2.0
+    ],
+    "t_travel_min_v_hoist": 3.7,
+    "t_corners_min_at_turn_s": 6.3,
+    "t_route_min": 10.0,
+    "t_planner_travel_only_min": 3.9
+   }
+  }
+ },
+ "stages": {
+  "sim": {
+   "t_s": 0.3,
+   "ws_mb": 133,
+   "peak_mb": 158
+  },
+  "tls_search": {
+   "t_s": 5.4,
+   "ws_mb": 155,
+   "peak_mb": 242
+  },
+  "second_search": {
+   "t_s": 13.4,
+   "ws_mb": 174,
+   "peak_mb": 1658
+  },
+  "plan_A": {
+   "t_s": 50.8,
+   "ws_mb": 187,
+   "peak_mb": 1658
+  },
+  "A_metrics": {
+   "t_s": 54.0,
+   "ws_mb": 206,
+   "peak_mb": 1658
+  },
+  "plan_B": {
+   "t_s": 306.1,
+   "ws_mb": 205,
+   "peak_mb": 1658
+  },
+  "done": {
+   "t_s": 306.1,
+   "ws_mb": 205,
+   "peak_mb": 1658
+  }
+ },
+ "planB": {
+  "label": "sensed occupancy eye rule (inflate 0.3 m + raw-hit point rule) + OccupancyRouter, grid 0.5 m",
+  "eye_rule_inflate_m": 0.3,
+  "views_in": 6009,
+  "views_after_eye_rule": 1370,
+  "views_routed": 7,
+  "n_crane": 1,
+  "n_ground": 6,
+  "routing": {
+   "n_legs_direct": 0,
+   "n_legs_detour": 1,
+   "straight_len_m": 1.1835226886339156,
+   "routed_len_m": 2.3928423137573183,
+   "n_views_rejected": 1363,
+   "n_retried_later": 1363,
+   "n_legs_escalated_margin": 0
+  },
+  "area_split_range_max": {
+   "crane_only": 0.0,
+   "ground_only": 0.0,
+   "both": 0.0,
+   "neither": 1.0,
+   "crane_share_of_seen_if_both_to_ground": 0.345,
+   "crane_share_of_seen_if_both_to_crane": 0.345
+  },
+  "route": {
+   "crane0": {
+    "n_points": 1
+   },
+   "ground0": {
+    "n_views": 2,
+    "n_poly_pts": 4,
+    "len_m": 2.4,
+    "horiz_m": 0.9,
+    "vert_m": 1.5,
+    "n_height_steps_gt0p5m": 1,
+    "n_height_steps_gt2m": 0,
+    "n_corners_gt45": 0,
+    "n_reversals_gt135": 0,
+    "z_range_m": [
+     0.4,
+     1.5
+    ],
+    "t_travel_min_v_hoist": 0.0,
+    "t_corners_min_at_turn_s": 0.0,
+    "t_route_min": 0.0,
+    "t_planner_travel_only_min": 0.1
+   },
+   "ground1": {
+    "n_points": 1
+   },
+   "ground2": {
+    "n_points": 1
+   },
+   "ground3": {
+    "n_points": 1
+   },
+   "ground4": {
+    "n_points": 1
+   }
+  }
+ }
+}

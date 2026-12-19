@@ -1,0 +1,440 @@
+{
+ "item": "Medium layout options study",
+ "date": "2026-12-18",
+ "status": "ARITHMETIC ONLY. No measured coverage or runtime. Nothing here was run on the 787.",
+ "time_basis": "Time = reconciled model total (scan + TLS/plan/registration serial) on the 787, base params, ARITHMETIC ONLY, not measured. Range = [dark view, lux750 view] from medium_readiness sensor-class sensitivity. Excludes battery, occlusion, safe-route detours, frame skew.",
+ "reference": {
+  "small_canonical_cont": [
+   55,
+   72
+  ],
+  "small_canonical_stop_zivid": "150-275 (no tracker)",
+  "official_sample": "scan.ply 297,459 points, 3.9 MB; no time reference",
+  "cost_basis": "docs/design/canonical_layouts.md unit prices (low-high); bots $10.8-29.3k each; crane head $38k unverified; excludes compute, labor, 6DoF target, quotes. Small = ~215-306k.",
+  "memory_rule": "One b787 process at a time, host about 3 GB free: no option may be run now."
+ },
+ "sensitivities": {
+  "crane_speed_0p3_mps_A_lux": 58,
+  "note": "Continuous is crane-speed and view-area driven; stop-and-go is crane-settle and tracker-overhead driven."
+ },
+ "options": [
+  {
+   "id": "A",
+   "name": "Canonical 13-unit baseline",
+   "description": "1 TLS, 1 safety lidar, 1 tracker, 4 crane SL, 6 ground SL on 5 bots (one bot 2 heads). MotionCam-like continuous.",
+   "sensor_counts": {
+    "total": 13,
+    "tls": 1,
+    "safety_lidar": 1,
+    "tracker": 1,
+    "crane_fine": 4,
+    "ground_fine": 6,
+    "count_assumption": "13 requires lidar, tracker and TLS to count; 14 if 6DoF target counts; 10 imaging"
+   },
+   "carriers": {
+    "bots": 5,
+    "crane_head": 1,
+    "fixed": 2
+   },
+   "orientation": {
+    "crane": "rigid head, boresight mostly horizontal-to-up (audited: 382 of 533 eyes look up, -48..+85 deg)",
+    "ground": "sensor at 0.4 m, inward, pose heights 0.4/1.0/2.0, up45/down45 aiming",
+    "ground_yaw": "heading follows route; the 2-head bot assumed opposite yaw (inward + up45), unverified"
+   },
+   "estimated_time_min_787": {
+    "continuous_motioncam": [
+     33,
+     42
+    ],
+    "stop_zivid_with_tracker_stop_overhead": [
+     230,
+     451
+    ],
+    "note": "Reconciled base view 0.70 gives 37 (P10-P90 33-57 in docs)."
+   },
+   "rough_cost_usd_k": [
+    311,
+    488
+   ],
+   "memory_risk": {
+    "rating": "medium",
+    "raw_Mpts": 708,
+    "whole_cloud_GB": 37.1,
+    "streamed_GB": 10.6,
+    "why": "Raw 3 mm cloud (708 M pts continuous, 472 M stop) cannot be held whole; streaming mandatory. Process peak without cloud is an UNMEASURED 2-3.5 GB estimate."
+   },
+   "underside_visibility_potential": "Ground can reach floor-level undersides only at 0.4 m poses: prior 787 ground add +22.7 pp (20-fixed-sensor prior); safe plan kept only 54 ground of 587 views. Crane sees tops/sides only. No measured coverage.",
+   "pose_risk": "Crane pose from one tracker (P2 0.35+0.01d mm) needs LOS; ground 5 chains on TLS (P1, 0.35+0.04d), 10 m anchor distance. Tracker stop overhead 10-30 s/stop kills stop-and-go.",
+   "collision_risk": "Audited gate misses: 54 of 533 crane eyes have the cable column through the 787; ground body disc min 0.141 m, 6 route points < 0.3 m; 20 of 694 legs < 0.3 m, min 0.09 m; no bot-bot or crane-ground check.",
+   "falsified_if": [
+    "continuous time > 48 min in a measured lit-room run",
+    "skew > 1.0 mm uncorrected",
+    "safe plan keeps < 25% of planned views",
+    "tracker LOS fail > 20%",
+    "cost > $450k working target"
+   ],
+   "code_needed_beyond_today": [
+    "honor 5 bots / per-bot heads",
+    "tracker + lidar sim",
+    "per-carrier pose scenario"
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Crane-heavy, TLS-only pose (15 units)",
+   "description": "2 TLS (one per hangar half, anchor crane pose too), 1 lidar, no tracker, 6 crane SL, 6 ground SL on 5 bots.",
+   "sensor_counts": {
+    "total": 15,
+    "tls": 2,
+    "safety_lidar": 1,
+    "tracker": 0,
+    "crane_fine": 6,
+    "ground_fine": 6,
+    "count_assumption": "15 = 2 TLS + lidar + 12 fine; 5 spare under the 20 cap"
+   },
+   "carriers": {
+    "bots": 5,
+    "crane_head": 1,
+    "fixed": 2
+   },
+   "orientation": {
+    "crane": "rigid head, 6 heads in two rows, 3 aimed down/side, 2 up45, 1 oblique for wing leading edge (ASSUMED)",
+    "ground": "same as A"
+   },
+   "estimated_time_min_787": {
+    "continuous_motioncam": [
+     23,
+     29
+    ],
+    "stop_zivid_no_tracker_overhead": [
+     57,
+     102
+    ],
+    "note": "Biggest time lever in the study is crane sensor count x continuous. Stop-and-go without a tracker is only 57-102 min."
+   },
+   "rough_cost_usd_k": [
+    363,
+    487
+   ],
+   "memory_risk": {
+    "rating": "medium",
+    "raw_Mpts": 708,
+    "whole_cloud_GB": 37.1,
+    "streamed_GB": 10.6,
+    "why": "Same raw cloud as A; two TLS domes at 150k rays each add little."
+   },
+   "underside_visibility_potential": "Same crane/ground reach as A, with 50% more crane swath per pass. Undersides unchanged: ground-limited.",
+   "pose_risk": "HIGH. Crane head pose from TLS targets at 30-60 m lever: P1 slope 0.04 mm/m gives ~1.5-2.8 mm at 30-60 m, above the 1.05 mm registration budget. Prior pose study: a small tracker frame already fails and TLS is only the fallback at crane range.",
+   "collision_risk": "Same as A plus 6 heads on one rigid head: head cylinder 0.5 m may not contain a 6-sensor rack (body CAD missing); 54-eye column gap.",
+   "falsified_if": [
+    "crane-head p95 normal pose error > 1.5 mm at 30 m with TLS",
+    "6-head rack does not fit the 0.5 m head cylinder",
+    "time gain over A < 5 min in a measured run"
+   ],
+   "code_needed_beyond_today": [
+    "6-head rack geometry",
+    "TLS-based crane pose model"
+   ]
+  },
+  {
+   "id": "C",
+   "name": "Ground-heavy underside hedge (14 units)",
+   "description": "1 TLS, 1 lidar, 1 tracker, 3 crane SL, 8 ground SL on 6 bots (two bots 2 heads). Lower crane share 0.4.",
+   "sensor_counts": {
+    "total": 14,
+    "tls": 1,
+    "safety_lidar": 1,
+    "tracker": 1,
+    "crane_fine": 3,
+    "ground_fine": 8,
+    "count_assumption": "14 = lidar, tracker, TLS counted; 11 imaging"
+   },
+   "carriers": {
+    "bots": 6,
+    "crane_head": 1,
+    "fixed": 2
+   },
+   "orientation": {
+    "crane": "rigid head, 3 heads, all up/side",
+    "ground": "four bots at 0.4 m inward, two bots with 2 heads (inward + up90 grid-only), masts to 2.0 m for belly/wing roots"
+   },
+   "estimated_time_min_787": {
+    "continuous_motioncam": [
+     34,
+     44
+    ],
+    "stop_zivid_with_tracker_stop_overhead": [
+     241,
+     471
+    ],
+    "note": "Slower than A: crane count falls, and 0.4 crane share is an ASSUMED best-case that ground cannot honor (bots cannot reach upper surfaces)."
+   },
+   "rough_cost_usd_k": [
+    338,
+    540
+   ],
+   "memory_risk": {
+    "rating": "medium",
+    "raw_Mpts": 708,
+    "whole_cloud_GB": 37.1,
+    "streamed_GB": 10.6,
+    "why": "Same cloud; more ground chains to register."
+   },
+   "underside_visibility_potential": "Highest for undersides: 8 ground heads vs 6, 6 chains. But safe plan kept 14 of 83 low ground views, so more bots only help after route safety is fixed.",
+   "pose_risk": "6 ground pose chains on TLS (+1 vs A). Crane pose same as A.",
+   "collision_risk": "More bots in the 787 footprint: deconfliction (1.0 m separation) not modeled; body disc 0.141 m margin repeated 6 times.",
+   "falsified_if": [
+    "low-ground accepted views stay < 25% of planned",
+    "underside visible < 0.90 with 8 vs 6 ground",
+    "time > A by > 10 min"
+   ],
+   "code_needed_beyond_today": [
+    "6 bots honored",
+    "deconfliction"
+   ]
+  },
+  {
+   "id": "D",
+   "name": "Canonical counts, Zivid-like stop-and-go",
+   "description": "Same 13 units as A; both classes Zivid-like, stop-and-go, tracker stops at every crane stop.",
+   "sensor_counts": {
+    "total": 13,
+    "tls": 1,
+    "safety_lidar": 1,
+    "tracker": 1,
+    "crane_fine": 4,
+    "ground_fine": 6,
+    "count_assumption": "same as A; Zivid units quote-only so cost uses MotionCam prices as placeholder"
+   },
+   "carriers": {
+    "bots": 5,
+    "crane_head": 1,
+    "fixed": 2
+   },
+   "orientation": {
+    "crane": "head stops 5 s, boresight steady",
+    "ground": "stop 0.6 s"
+   },
+   "estimated_time_min_787": {
+    "stop_zivid_with_tracker_stop_overhead": [
+     230,
+     451
+    ],
+    "stop_zivid_settle2s": [
+     208,
+     405
+    ],
+    "stop_zivid_no_tracker_overhead": [
+     83,
+     149
+    ],
+    "note": "Never under 48 min on Medium."
+   },
+   "rough_cost_usd_k": [
+    311,
+    488
+   ],
+   "memory_risk": {
+    "rating": "medium-low",
+    "raw_Mpts": 472,
+    "whole_cloud_GB": 24.8,
+    "streamed_GB": 10.6,
+    "why": "472 M raw (no frame redundancy), lower than continuous."
+   },
+   "underside_visibility_potential": "Best view area in the dark (1.66 m2 at 1.7 m, but tops of the 787 are 17 m up, so crane stand-off is the same 1.0-1.7 m class). No motion skew.",
+   "pose_risk": "Per-stop tracker overhead (10-30 s) makes the crane 3x slower; pose is best (stop-and-go P2).",
+   "collision_risk": "Fewer moving-head sway risks; same gate gaps as A.",
+   "falsified_if": [
+    "any measured run under 120 min",
+    "crane settle > 5 s",
+    "tracker stop overhead > 20 s"
+   ],
+   "code_needed_beyond_today": [
+    "none beyond A"
+   ]
+  },
+  {
+   "id": "E",
+   "name": "Large-class 19 units (upper bound)",
+   "description": "2 TLS, 1 lidar, 1 tracker, 6 crane SL, 9 ground SL on 6 bots. 19 of 20 cap.",
+   "sensor_counts": {
+    "total": 19,
+    "tls": 2,
+    "safety_lidar": 1,
+    "tracker": 1,
+    "crane_fine": 6,
+    "ground_fine": 9,
+    "count_assumption": "19 counts non-imaging roles; 15 imaging; 1 slot spare, 20 if 6DoF target counts"
+   },
+   "carriers": {
+    "bots": 6,
+    "crane_head": 1,
+    "fixed": 3
+   },
+   "orientation": {
+    "crane": "as B",
+    "ground": "as C"
+   },
+   "estimated_time_min_787": {
+    "continuous_motioncam": [
+     23,
+     29
+    ],
+    "stop_zivid_with_tracker_stop_overhead": [
+     157,
+     307
+    ],
+    "note": "Same continuous time as B: crane sets the pace; extra ground bots add nothing."
+   },
+   "rough_cost_usd_k": [
+    440,
+    649
+   ],
+   "memory_risk": {
+    "rating": "medium-high",
+    "raw_Mpts": 708,
+    "whole_cloud_GB": 37.1,
+    "streamed_GB": 10.6,
+    "why": "Same cloud, 19 heads x capture buffers, 2 TLS."
+   },
+   "underside_visibility_potential": "Highest overall potential, but little extra over B for tops; undersides as C.",
+   "pose_risk": "Two TLS need a shared frame; tracker + TLS anchors. Most chains.",
+   "collision_risk": "Most carriers (6 bots + head) and most unmodeled interactions.",
+   "falsified_if": [
+    "cost > $450k plus carriers",
+    "time gain over B < 3 min",
+    "count rule excludes lidar/tracker"
+   ],
+   "code_needed_beyond_today": [
+    "everything in B and C"
+   ]
+  },
+  {
+   "id": "F",
+   "name": "Hybrid scan class (13 units)",
+   "description": "A with crane MotionCam-like continuous and ground Zivid-like stop-and-go.",
+   "sensor_counts": {
+    "total": 13,
+    "tls": 1,
+    "safety_lidar": 1,
+    "tracker": 1,
+    "crane_fine": 4,
+    "ground_fine": 6,
+    "count_assumption": "same as A; ground Zivid quote-only"
+   },
+   "carriers": {
+    "bots": 5,
+    "crane_head": 1,
+    "fixed": 2
+   },
+   "orientation": {
+    "crane": "as A, continuous",
+    "ground": "stopped, 0.8-1.7 m stand-off at 0.4-2.0 m heights, view 0.81-1.66 m2"
+   },
+   "estimated_time_min_787": {
+    "hybrid": [
+     33,
+     47
+    ],
+    "note": "Crane sets the time (continuous). Ground gets larger views, so fewer ground stops."
+   },
+   "rough_cost_usd_k": [
+    311,
+    488
+   ],
+   "memory_risk": {
+    "rating": "medium",
+    "raw_Mpts": 708,
+    "whole_cloud_GB": 37.1,
+    "streamed_GB": 10.6
+   },
+   "underside_visibility_potential": "Same as A; Zivid ground has a larger view in the dark, but stand-off 1.2-1.7 m needs more floor clearance under the 787 than the 0.4 m deck allows; may reduce underside reach.",
+   "pose_risk": "Ground pose stops are cheap (TLS, 0.6 s); crane tracker streams.",
+   "collision_risk": "Larger stand-off in tight undersides raises geometry-conflict risk.",
+   "falsified_if": [
+    "Zivid ground view < 0.8 m2 in lux",
+    "ground leg to eye clearance < 0.3 m at 1.2 m stand-off",
+    "hybrid time > A"
+   ],
+   "code_needed_beyond_today": [
+    "per-unit scan class",
+    "mixed continuous/stop in one mission (config T3 has 'Z_ground_M_crane_hybrid'; runner has one global mode)"
+   ]
+  },
+  {
+   "id": "H",
+   "name": "Margin-first baseline (13 units, A geometry with the audit gaps closed)",
+   "description": "A with: crane column-above check enforced, ground body-disc/wheel gate, leg margin 0.3 m, rework 1.3.",
+   "sensor_counts": {
+    "total": 13,
+    "tls": 1,
+    "safety_lidar": 1,
+    "tracker": 1,
+    "crane_fine": 4,
+    "ground_fine": 6,
+    "count_assumption": "same as A"
+   },
+   "carriers": {
+    "bots": 5,
+    "crane_head": 1,
+    "fixed": 2
+   },
+   "orientation": {
+    "crane": "as A; eyes whose upward column hits the mesh (54 of 533 = 10%) dropped or re-aimed",
+    "ground": "sensor 0.4 m (0.36 m deck+camera variant unrun), heading-aware body gate"
+   },
+   "estimated_time_min_787": {
+    "continuous_motioncam": [
+     37,
+     47
+    ],
+    "note": "A with rework 1.3 (gaps refilled); still <= 48 in dark, 47 in lux if rework holds."
+   },
+   "rough_cost_usd_k": [
+    311,
+    488
+   ],
+   "memory_risk": {
+    "rating": "medium",
+    "raw_Mpts": 708,
+    "whole_cloud_GB": 37.1,
+    "streamed_GB": 10.6
+   },
+   "underside_visibility_potential": "A minus the unsafe eyes; honest, lower than A. The safe b787 plan so far keeps 587 of 3600 views (6.65% footprint bound).",
+   "pose_risk": "Same as A.",
+   "collision_risk": "Lowest of all options by construction; closes audited gaps (cable, body, legs). Arm, tracker, TLS stands and bot-bot are still unmodeled.",
+   "falsified_if": [
+    "accepted views < 25% of planned",
+    "zero collisions fails on any seed",
+    "time > 60 min"
+   ],
+   "code_needed_beyond_today": [
+    "same as A plus column and body gates (owned by another worker)"
+   ]
+  }
+ ],
+ "findings": [
+  "Tracker stop overhead (20 s per crane stop) is the largest pose-arrangement effect: Zivid stop-and-go A is 230-451 min with it, 83-149 without.",
+  "Crane sensor count x continuous mode is the main time lever: A 33-42, B/E 23-29 min.",
+  "More ground bots (C, E) do not cut time; the crane is the bottleneck in every option.",
+  "No option makes stop-and-go reach 48 min with a tracker; only B (no tracker) gets within about 57 min in the dark.",
+  "Underside gain depends on route safety, not bot count: 14 of 83 low-ground views accepted."
+ ],
+ "recommendation": {
+  "first_gated_mission": {
+   "option": "H",
+   "why": "Runs on today's counts (crane_fine 4, ground_fine 6) and tests the honest gates. If it fails, A and the others are moot.",
+   "gates": "coverage 3 mm >= 0.60 kill / 0.80 pass; zero collisions; scan <= 48 simulated; one b787 process; peak RAM <= 8 GB."
+  },
+  "runner_up": {
+   "option": "B",
+   "why": "Tests the largest time lever (6 crane sensors) and whether a tracker is needed. Pose risk is high, so run only after H passes.",
+   "gates": "crane pose p95 <= 1.5 mm at 30 m with TLS-only"
+  }
+ },
+ "caveats": [
+  "Option A and H share time numbers except rework; C's 0.4 crane share is assumed.",
+  "Zivid costs are placeholders (quote only).",
+  "Option count labels depend on the unresolved organizer counting rule."
+ ]
+}

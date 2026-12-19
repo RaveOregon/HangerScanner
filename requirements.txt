@@ -1,0 +1,19 @@
+fastapi==0.168.3
+uvicorn==0.58.0
+python-multipart==0.0.37
+starlette==1.11.0
+pydantic==2.14.4
+numpy==1.26.4
+scipy==1.17.1
+trimesh==3.23.5
+rtree==1.4.1
+shapely==2.2.0
+networkx==3.7
+lxml==6.2.1
+pillow==13.0.0
+embreex==4.4.0.post1
+# prototype extras (imports found by grep)
+psutil
+reportlab
+pytest
+# embreex = ray-tracing accelerator (pyembree replacement); optional, trimesh falls back to slower rtree/numpy

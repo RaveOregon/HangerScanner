@@ -1,0 +1,640 @@
+{
+ "seed": 11,
+ "sensor_mode": "motioncam",
+ "cell_m": 0.25,
+ "tls_rays": 150000,
+ "settings": {
+  "legacy": {
+   "crane_rule": "legacy",
+   "head_radius_m": 0.5,
+   "head_up_m": 0.6,
+   "head_down_m": 0.3,
+   "head_raise_max_m": 0.6
+  },
+  "head_default": {
+   "crane_rule": "head_clearance",
+   "head_radius_m": 0.5,
+   "head_up_m": 0.6,
+   "head_down_m": 0.3,
+   "head_raise_max_m": 0.6
+  },
+  "head_conservative": {
+   "crane_rule": "head_clearance",
+   "head_radius_m": 0.8,
+   "head_up_m": 0.8,
+   "head_down_m": 0.5,
+   "head_raise_max_m": 1.0
+  }
+ },
+ "b787_10": {
+  "legacy": {
+   "n_cells": 9845,
+   "coverable_cells": 5377,
+   "coverable_frac": 0.5461655662772982,
+   "coverable_with_rule_off": 9694,
+   "greedy_covered_cells": 5377,
+   "greedy_covered_frac": 0.5461655662772982,
+   "n_views": 2447,
+   "n_crane_views": 1519,
+   "n_ground_views": 928,
+   "n_candidates_feasible": 19889,
+   "n_crane_eyes_raised": 0,
+   "crane_candidates": 8612,
+   "crane_fail_rule": 5306,
+   "reason_counts": {
+    "coverable": 5377,
+    "sparse_no_normal": 74,
+    "crane_column_rule": 4317,
+    "clearance_rule": 7,
+    "both_rules": 64,
+    "no_geometry_even_unruled": 6
+   },
+   "safety": {
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3
+    },
+    "planned_crane_eyes": 1519,
+    "planned_crane_eyes_with_sensed_cell_in_head_cylinder": 9,
+    "min_dist_planned_crane_eye_to_sensed_cell_m": 0.3266285659855689,
+    "min_clearance_m": 0.3,
+    "planned_crane_eyes_below_min_clearance": 0
+   },
+   "plan_wall_s": 4.1,
+   "note": "legacy rule; violations are measured against the default head cylinder",
+   "truth_samples_in_coverable_cell": {
+    "up": 0.07600136939404313,
+    "down": 0.31551159526832856,
+    "side": 0.45509011442321856,
+    "all": 0.30237728064729325
+   }
+  },
+  "head_default": {
+   "n_cells": 9845,
+   "coverable_cells": 9503,
+   "coverable_frac": 0.9652615540883698,
+   "coverable_with_rule_off": 9700,
+   "greedy_covered_cells": 9503,
+   "greedy_covered_frac": 0.9652615540883698,
+   "n_views": 5395,
+   "n_crane_views": 4624,
+   "n_ground_views": 771,
+   "n_candidates_feasible": 24782,
+   "n_crane_eyes_raised": 29,
+   "crane_candidates": 8612,
+   "crane_fail_rule": 418,
+   "reason_counts": {
+    "coverable": 9503,
+    "sparse_no_normal": 74,
+    "crane_column_rule": 197,
+    "clearance_rule": 3,
+    "both_rules": 62,
+    "no_geometry_even_unruled": 6
+   },
+   "safety": {
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3
+    },
+    "planned_crane_eyes": 4624,
+    "planned_crane_eyes_with_sensed_cell_in_head_cylinder": 0,
+    "min_dist_planned_crane_eye_to_sensed_cell_m": 0.31675942152579495,
+    "min_clearance_m": 0.3,
+    "planned_crane_eyes_below_min_clearance": 0
+   },
+   "plan_wall_s": 6.7,
+   "truth_samples_in_coverable_cell": {
+    "up": 0.4247175624786032,
+    "down": 0.7181046581567867,
+    "side": 0.7732161272896921,
+    "all": 0.6547635737317498
+   }
+  },
+  "head_conservative": {
+   "n_cells": 9845,
+   "coverable_cells": 7623,
+   "coverable_frac": 0.7743016759776536,
+   "coverable_with_rule_off": 9697,
+   "greedy_covered_cells": 7623,
+   "greedy_covered_frac": 0.7743016759776536,
+   "n_views": 4247,
+   "n_crane_views": 3370,
+   "n_ground_views": 877,
+   "n_candidates_feasible": 21895,
+   "n_crane_eyes_raised": 70,
+   "crane_candidates": 8612,
+   "crane_fail_rule": 3305,
+   "reason_counts": {
+    "coverable": 7623,
+    "sparse_no_normal": 74,
+    "crane_column_rule": 2074,
+    "clearance_rule": 3,
+    "both_rules": 65,
+    "no_geometry_even_unruled": 6
+   },
+   "safety": {
+    "head_cylinder_m": {
+     "radius": 0.8,
+     "up": 0.8,
+     "down": 0.5
+    },
+    "planned_crane_eyes": 3370,
+    "planned_crane_eyes_with_sensed_cell_in_head_cylinder": 0,
+    "min_dist_planned_crane_eye_to_sensed_cell_m": 0.5449371773897105,
+    "min_clearance_m": 0.3,
+    "planned_crane_eyes_below_min_clearance": 0
+   },
+   "plan_wall_s": 5.4,
+   "truth_samples_in_coverable_cell": {
+    "up": 0.30647038685381717,
+    "down": 0.6813473233977143,
+    "side": 0.597259735795315,
+    "all": 0.5374016142276341
+   }
+  }
+ },
+ "oracles": {
+  "small_cube_x1": {
+   "legacy": {
+    "coverable_cells": 27,
+    "n_cells": 27,
+    "greedy_covered_frac": 1.0,
+    "n_views": 5,
+    "n_crane_views": 0,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "legacy_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 5,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 10186635,
+     "n_footprint_samples": 89922,
+     "coverage_3mm_in_footprint": 1.0,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "legacy_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 5,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 66384,
+     "n_footprint_samples": 89922,
+     "coverage_3mm_in_footprint": 0.8546073263495029,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    }
+   },
+   "head_default": {
+    "coverable_cells": 27,
+    "n_cells": 27,
+    "greedy_covered_frac": 1.0,
+    "n_views": 5,
+    "n_crane_views": 0,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "head_default_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 5,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 10186339,
+     "n_footprint_samples": 89922,
+     "coverage_3mm_in_footprint": 1.0,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "head_default_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 5,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 66413,
+     "n_footprint_samples": 89922,
+     "coverage_3mm_in_footprint": 0.8554080202842463,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    }
+   }
+  },
+  "tall_pole_x2": {
+   "legacy": {
+    "coverable_cells": 96,
+    "n_cells": 96,
+    "greedy_covered_frac": 1.0,
+    "n_views": 30,
+    "n_crane_views": 18,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "legacy_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 17842314,
+     "n_footprint_samples": 52108,
+     "coverage_3mm_in_footprint": 1.0,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "legacy_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 116558,
+     "n_footprint_samples": 52108,
+     "coverage_3mm_in_footprint": 0.8841444691793966,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    }
+   },
+   "head_default": {
+    "coverable_cells": 96,
+    "n_cells": 96,
+    "greedy_covered_frac": 1.0,
+    "n_views": 30,
+    "n_crane_views": 18,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "head_default_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 17843103,
+     "n_footprint_samples": 52108,
+     "coverage_3mm_in_footprint": 1.0,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "head_default_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 116441,
+     "n_footprint_samples": 52108,
+     "coverage_3mm_in_footprint": 0.8816496507254165,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    }
+   }
+  },
+  "L_shape_x2": {
+   "legacy": {
+    "coverable_cells": 265,
+    "n_cells": 266,
+    "greedy_covered_frac": 0.9962406015037594,
+    "n_views": 50,
+    "n_crane_views": 1,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "legacy_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 24261177,
+     "n_footprint_samples": 43282,
+     "coverage_3mm_in_footprint": 1.0,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "legacy_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 158069,
+     "n_footprint_samples": 43282,
+     "coverage_3mm_in_footprint": 0.6963171757312508,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    }
+   },
+   "head_default": {
+    "coverable_cells": 265,
+    "n_cells": 266,
+    "greedy_covered_frac": 0.9962406015037594,
+    "n_views": 50,
+    "n_crane_views": 1,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "head_default_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 24260054,
+     "n_footprint_samples": 43282,
+     "coverage_3mm_in_footprint": 1.0,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "head_default_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 0,
+     "n_cloud_points": 158166,
+     "n_footprint_samples": 43282,
+     "coverage_3mm_in_footprint": 0.6949540224573726,
+     "coverage_100mm_in_footprint": 1.0,
+     "pose_err_mm_mean": 0.0
+    }
+   }
+  },
+  "table_overhang_x2": {
+   "legacy": {
+    "coverable_cells": 123,
+    "n_cells": 123,
+    "greedy_covered_frac": 1.0,
+    "n_views": 37,
+    "n_crane_views": 2,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "legacy_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 1,
+     "n_cloud_points": 20368248,
+     "n_footprint_samples": 31902,
+     "coverage_3mm_in_footprint": 0.9963638643345245,
+     "coverage_100mm_in_footprint": 0.9963638643345245,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "legacy_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 1,
+     "n_cloud_points": 133094,
+     "n_footprint_samples": 31902,
+     "coverage_3mm_in_footprint": 0.7892295153908846,
+     "coverage_100mm_in_footprint": 0.9963638643345245,
+     "pose_err_mm_mean": 0.0
+    }
+   },
+   "head_default": {
+    "coverable_cells": 123,
+    "n_cells": 123,
+    "greedy_covered_frac": 1.0,
+    "n_views": 37,
+    "n_crane_views": 2,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "head_default_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 1,
+     "n_cloud_points": 20369471,
+     "n_footprint_samples": 31902,
+     "coverage_3mm_in_footprint": 0.9963638643345245,
+     "coverage_100mm_in_footprint": 0.9963638643345245,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "head_default_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 1,
+     "n_cloud_points": 132945,
+     "n_footprint_samples": 31902,
+     "coverage_3mm_in_footprint": 0.7877249075293085,
+     "coverage_100mm_in_footprint": 0.9963638643345245,
+     "pose_err_mm_mean": 0.0
+    }
+   }
+  },
+  "hollow_side_cave_x2": {
+   "legacy": {
+    "coverable_cells": 268,
+    "n_cells": 268,
+    "greedy_covered_frac": 1.0,
+    "n_views": 62,
+    "n_crane_views": 5,
+    "n_crane_eyes_raised": 0,
+    "p0_native_check": {
+     "label": "legacy_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 2,
+     "n_cloud_points": 25744213,
+     "n_footprint_samples": 25155,
+     "coverage_3mm_in_footprint": 0.905982905982906,
+     "coverage_100mm_in_footprint": 0.905982905982906,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "legacy_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 2,
+     "n_cloud_points": 167923,
+     "n_footprint_samples": 25155,
+     "coverage_3mm_in_footprint": 0.6513615583383026,
+     "coverage_100mm_in_footprint": 0.905982905982906,
+     "pose_err_mm_mean": 0.0
+    }
+   },
+   "head_default": {
+    "coverable_cells": 268,
+    "n_cells": 268,
+    "greedy_covered_frac": 1.0,
+    "n_views": 62,
+    "n_crane_views": 6,
+    "n_crane_eyes_raised": 6,
+    "p0_native_check": {
+     "label": "head_default_P0_native",
+     "max_rays": 1000000000,
+     "resolution": [
+      2057,
+      1485
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 2,
+     "n_cloud_points": 25745926,
+     "n_footprint_samples": 25155,
+     "coverage_3mm_in_footprint": 0.905982905982906,
+     "coverage_100mm_in_footprint": 0.905982905982906,
+     "pose_err_mm_mean": 0.0
+    },
+    "p0_default_rays_check": {
+     "label": "head_default_P0",
+     "max_rays": 20000,
+     "resolution": [
+      166,
+      120
+     ],
+     "pose_scenario": "P0_perfect",
+     "n_views": 12,
+     "n_skipped_collision": 2,
+     "n_cloud_points": 167991,
+     "n_footprint_samples": 25155,
+     "coverage_3mm_in_footprint": 0.6506459948320413,
+     "coverage_100mm_in_footprint": 0.905982905982906,
+     "pose_err_mm_mean": 0.0
+    }
+   }
+  }
+ },
+ "summary": {
+  "b787_10_seed11_coverable_cells": {
+   "legacy": 5377,
+   "head_default": 9503,
+   "head_conservative": 7623,
+   "of": 9845
+  },
+  "coverable_frac": {
+   "legacy": 0.5462,
+   "head_default": 0.9653,
+   "head_conservative": 0.7743
+  },
+  "greedy_covered_frac": {
+   "legacy": 0.5462,
+   "head_default": 0.9653,
+   "head_conservative": 0.7743
+  },
+  "views_total_crane_ground": {
+   "legacy": [
+    2447,
+    1519,
+    928
+   ],
+   "head_default": [
+    5395,
+    4624,
+    771
+   ],
+   "head_conservative": [
+    4247,
+    3370,
+    877
+   ]
+  },
+  "truth_samples_in_coverable_cell_all": {
+   "legacy": 0.302,
+   "head_default": 0.655,
+   "head_conservative": 0.537
+  },
+  "oracle_p0_native_3mm_footprint_unchanged": true
+ },
+ "safety_checks": {
+  "rule": "head_clearance: cylinder radius head_radius_m, z in [eye-head_down_m, eye+head_up_m]; crane eye lifted above the highest offender (+head_down_m) only if all offenders are below the eye and lift <= head_raise_max_m, else rejected; min_clearance and hangar bounds still applied after the lift.",
+  "result": "0 planned crane eyes have a sensed cell inside their head cylinder (head_default 0/4624, head_conservative 0/3370); 0 below min_clearance 0.3 m (min distance 0.317 m / 0.545 m).",
+  "legacy_comparison": "the legacy rule allowed 9 of 1519 planned crane eyes with a sensed cell inside the default head cylinder (cells below/beside the eye, which the legacy test never checked): it was both over-broad above and blind below.",
+  "inputs": "sensed cells only; no object geometry, no actual_pose (test_boundaries rules)."
+ },
+ "findings": [
+  "Head rule raises b787 coverable cells 5377 -> 9503 (54.6% -> 96.5%); rule-off ceiling is 9700. Remaining losses: 197 head rule, 62 both rules, 74 sparse, 3 clearance, 6 no geometry.",
+  "Eye lifting adds little on b787 (29 eyes raised, 70 with the conservative cylinder); the gain comes mostly from replacing 'any cell above within 0.5 m' by a 0.6 m-tall cylinder, since the target surface sits 1.0 m from the eye.",
+  "View count goes UP (2447 -> 5395, crane 1519 -> 4624) because far more cells are now coverable. Not tuned here (next item); stop-and-go time will grow with crane views.",
+  "The conservative cylinder (r 0.8, up 0.8, down 0.5) still yields 7623 coverable (77.4%). head_up_m must stay below the stand-off (1.0 m) or the target surface itself counts as an obstacle (an earlier up=1.0 try gave 5397).",
+  "Oracle objects: coverable cells, greedy cover and P0 native 3 mm footprint coverage are identical for legacy and head rule (cube/pole/L/table 99.6-100%, cave 90.6%); the cave has 6 raised crane eyes and 6 crane views (5 before)."
+ ],
+ "risks_open": [
+  "No model of the crane mast/cable between roof and head: a head under the fuselage is accepted when the cylinder is clear. Needs crane kinematics (decision for the user).",
+  "Head dimensions (0.5 / 0.6 / 0.3 m, raise 0.6 m) are assumptions, not from config or a datasheet.",
+  "Single seed (11); sparse search cells are the only clearance data, so unsensed geometry near an eye is invisible to the rule (the simulator capture clearance check remains the backstop)."
+ ],
+ "tests": {
+  "command": ".venv/Scripts/python -m pytest prototype/tests/test_boundaries.py prototype/tests/test_coverage_planner.py prototype/tests/test_search_diagnosis.py prototype/tests/test_integration.py prototype/tests/test_planner.py -q",
+  "new_tests": [
+   "test_head_rule_no_planned_crane_eye_violates_head_clearance",
+   "test_head_rule_covers_at_least_legacy_and_raises_eyes",
+   "test_head_rule_never_lifts_through_geometry_above",
+   "test_plan_passes_crane_rule_to_planner"
+  ],
+  "changed_tests": "legacy-rule tests pin crane_rule='legacy' (belly test, column-rule diagnosis test)",
+  "result": "69 passed, 1 failed. The failure is test_boundaries.py::test_actual_pose_only_in_allowed_modules: ast.parse fails on prototype/experiments/scan_modes.py and prototype/tests/test_scan_modes.py (UTF-8 BOM, not files of this item). My files have no BOM and no actual_pose reference; the other 29 boundary tests pass."
+ }
+}

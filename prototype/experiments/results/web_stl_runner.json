@@ -1,0 +1,156 @@
+{
+  "item": "Wire uploaded STL into the web runner",
+  "date": "2026-12-18",
+  "changes": {
+    "prototype/run_small.py": "New --stl <path> (needs --output-dir). Writes <out>/config_used.json = --config (default prototype/config/small.json) with paths.object_stl set to the absolute upload path and an uploaded_stl object entry (copy of the official_stl b787_10 entry), then calls integration.main with --config <that> --object uploaded_stl. Without --stl argv passes through unchanged. Exit codes: 0 ok, 2 target not found, 10 UnsafeRouteError, 4 other error (stderr says which).",
+    "prototype/web/app.py": "DEFAULT_CMD passes --stl {stl} --output-dir {out} --seed {seed} --config {config}; no --max-views. Settings gains seed (SMALL_WEB_SEED, default 11) and config (SMALL_WEB_CONFIG, default small.json). Settings raises ValueError if the runner command (arg or SMALL_WEB_RUNNER_CMD) contains --no-truth-gate or --no-routing; the upload endpoint takes only the file. Job status gains error_code (timeout, unsafe_route, target_not_found, runner_error, runner_exit, no_ply, launch_error) and wall_time_s. Timeout: SMALL_WEB_TIMEOUT_S (default 3600 s).",
+    "prototype/web/tests/fake_runner.py": "new mode unsafe (exit 10)",
+    "prototype/web/tests/test_web_stl.py": "new: 10 tests incl. one real run"
+  },
+  "integration_patch": null,
+  "integration_patch_note": "Not needed. Simulator already loads paths.object_stl for an official_stl entry via simcore.load_world; ROOT / absolute path == absolute path. integration.py and coverage_planner.py untouched.",
+  "stl_access": "run_small.py never opens the mesh (test asserts no trimesh/load_world in it). The path only reaches cfg.paths.object_stl, read by Simulator (simcore) and the scorer, the same route as b787_10.",
+  "web_command_default": [
+    "{python}",
+    "C:\\Users\\steve\\Documents\\HangerScanner\\prototype\\run_small.py",
+    "--stl",
+    "{stl}",
+    "--output-dir",
+    "{out}",
+    "--seed",
+    "{seed}",
+    "--config",
+    "{config}"
+  ],
+  "web_command_example": ".venv/Scripts/python prototype/run_small.py --stl <job>/input.stl --output-dir <job>/out --seed 11 --config prototype/config/small.json",
+  "start_server": ".venv/Scripts/python -m uvicorn prototype.web.app:app --port 8787 (env: SMALL_WEB_TIMEOUT_S, SMALL_WEB_SEED, SMALL_WEB_CONFIG, SMALL_WEB_TOKEN)",
+  "forbidden_flags": [
+    "--no-truth-gate",
+    "--no-routing"
+  ],
+  "exit_reasons": {
+    "2": "target not found",
+    "10": "unsafe route",
+    "4": "runner error"
+  },
+  "outputs_per_job": [
+    "out/cloud.ply",
+    "out/score.json",
+    "out/run_log.json",
+    "out/config_used.json",
+    "runner.log"
+  ],
+  "tests": {
+    "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
+    "result": "37 passed in 25.7 s (27 existing + 10 new)",
+    "records": [
+      {
+        "test": "default_cmd_shape",
+        "passed": true,
+        "cmd": [
+          "{python}",
+          "C:\\Users\\steve\\Documents\\HangerScanner\\prototype\\run_small.py",
+          "--stl",
+          "{stl}",
+          "--output-dir",
+          "{out}",
+          "--seed",
+          "{seed}",
+          "--config",
+          "{config}"
+        ]
+      },
+      {
+        "test": "bypass_flag_rejected",
+        "passed": true,
+        "flag": "--no-truth-gate"
+      },
+      {
+        "test": "bypass_flag_rejected",
+        "passed": true,
+        "flag": "--no-routing"
+      },
+      {
+        "test": "bypass_flag_rejected",
+        "passed": true,
+        "flag": "--no-routing=1"
+      },
+      {
+        "test": "upload_cannot_set_flags",
+        "passed": true
+      },
+      {
+        "test": "run_small_prepare",
+        "passed": true
+      },
+      {
+        "test": "run_small_does_not_load_mesh",
+        "passed": true
+      },
+      {
+        "test": "failure_states",
+        "passed": true,
+        "states": {
+          "fail": {
+            "error": "runner exit 3",
+            "error_code": "runner_exit"
+          },
+          "unsafe": {
+            "error": "runner exit 10 (unsafe route)",
+            "error_code": "unsafe_route"
+          },
+          "noply": {
+            "error": "no cloud.ply produced",
+            "error_code": "no_ply"
+          },
+          "timeout": {
+            "error": "timeout",
+            "wall_time_s": 1.74
+          }
+        }
+      },
+      {
+        "test": "fake_runner_gets_upload",
+        "passed": true,
+        "wall_time_s": 0.142
+      },
+      {
+        "test": "real_small_stl_via_web",
+        "passed": true,
+        "status": "done",
+        "error": null,
+        "error_code": null,
+        "returncode": 0,
+        "wall_time_s": 8.724,
+        "files": [
+          "cloud.ply",
+          "config_used.json",
+          "run_log.json",
+          "score.json"
+        ],
+        "runner_log_tail": "  \"object\": \"uploaded_stl\",\n  \"mode\": \"continuous\",\n  \"sensor_mode\": \"motioncam\",\n  \"seed\": 11,\n  \"pose_scenario\": \"P1_tls_targets\",\n  \"partial\": false,\n  \"partial_reasons\": [],\n  \"n_captures\": 3,\n  \"safety_truth\": {\n   \"truth_side\": true,\n   \"head_cylinder_m\": {\n    \"radius\": 0.5,\n    \"up\": 0.6,\n    \"down\": 0.3,\n    \"placeholder\": true\n   },\n   \"min_clearance_required_m\": 0.3,\n   \"n_crane_eyes\": 0,\n   \"min_head_clearance_m\": null,\n   \"n_eyes_below_min_clearance\": 0,\n   \"surface_sample_spacing_m\": 0.00223606797749979,\n   \"n_segments\": 0,\n   \"n_segments_hit_mesh\": 0,\n   \"safe\": true,\n   \"note\": \"object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays\"\n  },\n  \"covered_frac_planner\": 0.8846153846153846,\n  \"covered_frac_planner_pre_gate\": 0.8846153846153846,\n  \"covered_frac_planner_note\": \"sensed-cell self-estimate after gates; upper bound, not a coverage score\",\n  \"time_terms_s\": {\n   \"path\": 0.0,\n   \"serial_search_plan_register\": 300,\n   \"second_search_sweep_incl_planned_hoist\": 0.0,\n   \"second_search_occupancy_replan_wall\": 0.0,\n   \"second_search_share_of_total\": 0.0,\n   \"note\": \"hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version\"\n  },\n  \"n_planned_path_points\": 3\n },\n \"runtime_s\": 6.270878791809082,\n \"output_dir\": \"C:\\\\Users\\\\steve\\\\.kiro\\\\crew\\\\scratch\\\\a722af92\\\\pytest-of-steve\\\\pytest-8\\\\test_real_small_stl_through_we0\\\\jobs\\\\ae173e8e002b4dc8a8de5f1aae0a4641\\\\out\"\n}\n",
+        "score_keys": [
+          "n_points",
+          "n_samples",
+          "tolerance_mm",
+          "scorer",
+          "chunk",
+          "mesh_points_cap",
+          "n_up_samples",
+          "n_down_samples",
+          "coverage_3mm",
+          "coverage_100mm",
+          "coverage_3mm_up",
+          "coverage_100mm_up"
+        ]
+      }
+    ]
+  },
+  "real_run": "Real web app + DEFAULT_CMD + --max-rays 3000 on a 0.5 m cube STL written by trimesh (small_cube_x1 size), via --stl (not --object). status done, returncode 0, wall 10.6 s, 3 captures, safety_truth.safe true; cloud.ply, score.json, run_log.json present. One process, no b787.",
+  "not_checked": [
+    "b787 upload through web (memory rule); default 3600 s timeout may be short for a full mission",
+    "prototype/tests/test_boundaries.py was rewritten 23:17 by another agent, is not UTF-8 and fails to collect; not mine, not run",
+    "unsafe_route and target_not_found states tested only via fake runner exit codes",
+    "uploaded STL is used in its own coordinates and units; a mesh in mm or off the hangar floor will fail search"
+  ]
+}

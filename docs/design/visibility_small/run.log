@@ -1,0 +1,10 @@
+[     4s] b787_10: n=9991 crane+fixed=58.97 +g_all=81.27 +g0.4=73.24 crane+ground_all=67.64 poses fx20 cr9515 gd22421 (3.8s)
+[    15s] tall_pole@x2: n=9667 crane+fixed=68.67 +g_all=85.36 +g0.4=72.96 crane+ground_all=71.35 poses fx20 cr2778 gd5931 (10.5s)
+[    39s] hollow_side_cave@x2: n=8692 crane+fixed=66.67 +g_all=100.0 +g0.4=99.97 crane+ground_all=100.0 poses fx20 cr7764 gd14732 (24.7s)
+[    66s] L_shape@x2: n=7470 crane+fixed=89.29 +g_all=93.29 +g0.4=93.29 crane+ground_all=93.29 poses fx20 cr11219 gd21410 (26.0s)
+[    97s] table_overhang@x2: n=9938 crane+fixed=58.9 +g_all=69.3 +g0.4=69.3 crane+ground_all=69.3 poses fx20 cr7077 gd13770 (31.0s)
+[   105s] tall_pole@x4: n=9693 crane+fixed=59.59 +g_all=68.33 +g0.4=61.95 crane+ground_all=37.98 poses fx20 cr4551 gd9675 (8.1s)
+[   121s] hollow_side_cave@x4: n=8637 crane+fixed=53.46 +g_all=100.0 +g0.4=54.64 crane+ground_all=100.0 poses fx20 cr13377 gd23910 (16.5s)
+[   134s] L_shape@x4: n=7507 crane+fixed=86.88 +g_all=99.37 +g0.4=90.25 crane+ground_all=96.96 poses fx20 cr12198 gd25999 (12.4s)
+[   157s] table_overhang@x4: n=9936 crane+fixed=58.55 +g_all=98.84 +g0.4=98.84 crane+ground_all=98.84 poses fx20 cr9411 gd19620 (22.9s)
+wrote C:\Users\steve\Documents\hangerscanner\docs\design\visibility_small\visibility_small.json 156.8 s complete

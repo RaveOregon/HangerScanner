@@ -1,0 +1,38 @@
+trials per case: 6; patch 200 mm; tol 3.0 mm
+case | capture spacing mm | views | point sigma | patch sigma | method | kept k/m2 | coverage 3 mm %
+A two views, pose in budget | 1.5 | 2 | 0.5 | 1.0 | raw (no thinning) | 878 | 100.0
+A two views, pose in budget | 1.5 | 2 | 0.5 | 1.0 | poisson r=2.5 | 132 | 99.9
+A two views, pose in budget | 1.5 | 2 | 0.5 | 1.0 | layer-gated r=2.5 tau=1.0 | 177 | 100.0
+A two views, pose in budget | 1.5 | 2 | 0.5 | 1.0 | voxel 3 mm, any point | 218 | 99.9
+A two views, pose in budget | 1.5 | 2 | 0.5 | 1.0 | voxel 3 mm, centroid | 218 | 100.0
+A two views, pose in budget | 1.5 | 2 | 0.5 | 1.0 | voxel 5 mm, centroid | 74 | 98.1
+B two views, pose in budget | 3.0 | 2 | 0.5 | 1.0 | raw (no thinning) | 220 | 100.0
+B two views, pose in budget | 3.0 | 2 | 0.5 | 1.0 | poisson r=2.5 | 114 | 100.0
+B two views, pose in budget | 3.0 | 2 | 0.5 | 1.0 | layer-gated r=2.5 tau=1.0 | 154 | 100.0
+B two views, pose in budget | 3.0 | 2 | 0.5 | 1.0 | voxel 3 mm, any point | 145 | 99.9
+B two views, pose in budget | 3.0 | 2 | 0.5 | 1.0 | voxel 3 mm, centroid | 145 | 100.0
+B two views, pose in budget | 3.0 | 2 | 0.5 | 1.0 | voxel 5 mm, centroid | 59 | 96.7
+C two views, pose over budget | 1.5 | 2 | 0.5 | 2.0 | raw (no thinning) | 866 | 100.0
+C two views, pose over budget | 1.5 | 2 | 0.5 | 2.0 | poisson r=2.5 | 135 | 99.8
+C two views, pose over budget | 1.5 | 2 | 0.5 | 2.0 | layer-gated r=2.5 tau=1.0 | 176 | 99.9
+C two views, pose over budget | 1.5 | 2 | 0.5 | 2.0 | voxel 3 mm, any point | 232 | 99.9
+C two views, pose over budget | 1.5 | 2 | 0.5 | 2.0 | voxel 3 mm, centroid | 232 | 100.0
+C two views, pose over budget | 1.5 | 2 | 0.5 | 2.0 | voxel 5 mm, centroid | 78 | 94.6
+D two views, pose well over | 1.5 | 2 | 0.5 | 2.5 | raw (no thinning) | 869 | 99.9
+D two views, pose well over | 1.5 | 2 | 0.5 | 2.5 | poisson r=2.5 | 132 | 89.8
+D two views, pose well over | 1.5 | 2 | 0.5 | 2.5 | layer-gated r=2.5 tau=1.0 | 176 | 94.2
+D two views, pose well over | 1.5 | 2 | 0.5 | 2.5 | voxel 3 mm, any point | 229 | 95.5
+D two views, pose well over | 1.5 | 2 | 0.5 | 2.5 | voxel 3 mm, centroid | 229 | 98.2
+D two views, pose well over | 1.5 | 2 | 0.5 | 2.5 | voxel 5 mm, centroid | 80 | 76.5
+E single view (underside-like) | 2.0 | 1 | 0.5 | 1.0 | raw (no thinning) | 244 | 100.0
+E single view (underside-like) | 2.0 | 1 | 0.5 | 1.0 | poisson r=2.5 | 91 | 96.2
+E single view (underside-like) | 2.0 | 1 | 0.5 | 1.0 | layer-gated r=2.5 tau=1.0 | 99 | 97.0
+E single view (underside-like) | 2.0 | 1 | 0.5 | 1.0 | voxel 3 mm, any point | 134 | 97.9
+E single view (underside-like) | 2.0 | 1 | 0.5 | 1.0 | voxel 3 mm, centroid | 134 | 99.6
+E single view (underside-like) | 2.0 | 1 | 0.5 | 1.0 | voxel 5 mm, centroid | 55 | 85.7
+F single view (underside-like) | 3.0 | 1 | 0.5 | 1.0 | raw (no thinning) | 108 | 99.7
+F single view (underside-like) | 3.0 | 1 | 0.5 | 1.0 | poisson r=2.5 | 108 | 99.7
+F single view (underside-like) | 3.0 | 1 | 0.5 | 1.0 | layer-gated r=2.5 tau=1.0 | 108 | 99.7
+F single view (underside-like) | 3.0 | 1 | 0.5 | 1.0 | voxel 3 mm, any point | 96 | 98.6
+F single view (underside-like) | 3.0 | 1 | 0.5 | 1.0 | voxel 3 mm, centroid | 96 | 99.4
+F single view (underside-like) | 3.0 | 1 | 0.5 | 1.0 | voxel 5 mm, centroid | 48 | 88.3

@@ -1,0 +1,135 @@
+﻿{
+    "generated_utc":  "2026-12-19T01:41:41.2895405Z",
+    "cwd":  "C:\\Users\\steve\\Documents\\hangerscanner",
+    "command":  "for each file: .venv\\Scripts\\python.exe -m pytest -q prototype/tests/\u003cfile\u003e.py",
+    "excluded":  "integration, coverage-planner, boundary tests",
+    "files":  [
+                  {
+                      "file":  "prototype/tests/test_estimation.py",
+                      "passed":  4,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  3.1,
+                      "summary":  "4 passed, 1 warning in 1.77s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_oracles.py",
+                      "passed":  12,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  2.9,
+                      "summary":  "12 passed, 1 warning in 1.92s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_paths.py",
+                      "passed":  11,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  1.9,
+                      "summary":  "11 passed in 0.98s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_planner.py",
+                      "passed":  8,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  1.4,
+                      "summary":  "8 passed in 0.75s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_pose_anchor.py",
+                      "passed":  5,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  1.4,
+                      "summary":  "5 passed in 0.72s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_scorer_parity.py",
+                      "passed":  5,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  178.4,
+                      "summary":  "5 passed, 1 warning in 177.59s (0:02:57)",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_sensor_models.py",
+                      "passed":  9,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  0.7,
+                      "summary":  "9 passed in 0.04s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_sensors.py",
+                      "passed":  7,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  0.8,
+                      "summary":  "7 passed in 0.16s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_simcore.py",
+                      "passed":  4,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  2.6,
+                      "summary":  "4 passed, 1 warning in 1.80s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_streaming.py",
+                      "passed":  11,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  1.4,
+                      "summary":  "11 passed in 0.75s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_chunk_score.py",
+                      "passed":  3,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  23.5,
+                      "summary":  "3 passed in 22.81s",
+                      "exists":  true
+                  },
+                  {
+                      "file":  "prototype/tests/test_score_run.py",
+                      "passed":  2,
+                      "failed":  0,
+                      "errors":  0,
+                      "skipped":  0,
+                      "wall_s":  2,
+                      "summary":  "2 passed, 1 warning in 1.35s",
+                      "exists":  true
+                  }
+              ],
+    "totals":  {
+                   "passed":  81,
+                   "failed":  0,
+                   "errors":  0,
+                   "skipped":  0,
+                   "wall_s":  220.1
+               }
+}

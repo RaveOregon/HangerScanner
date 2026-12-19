@@ -1,0 +1,47 @@
+{
+  "before_reference": {
+    "rays": 1000000,
+    "wall_s": 18.6,
+    "rays_per_s": 53775,
+    "peak_traced_alloc_mb_100k_rays_after_grid_built": 29.0,
+    "scratch_count_array_mb": 0.0,
+    "grid_mb": 27.8,
+    "grid_voxels": 5824000,
+    "occupied": 30830,
+    "free": 2176797
+  },
+  "after": {
+    "rays": 1000000,
+    "wall_s": 5.81,
+    "rays_per_s": 172025,
+    "peak_traced_alloc_mb_100k_rays_after_grid_built": 31.2,
+    "scratch_count_array_mb": 22.2,
+    "grid_mb": 27.8,
+    "grid_voxels": 5824000,
+    "occupied": 30830,
+    "free": 2176797
+  },
+  "speedup": 3.2,
+  "states_identical_at_scale": true,
+  "est_5M_rays_s": {
+    "before": 93.0,
+    "after": 29.1
+  },
+  "date": "2026-12-18T20:49:37-0500",
+  "tests": {
+    "n": 19,
+    "passed": 19,
+    "failed": [],
+    "exit_code": 0,
+    "parity_test": "test_update_parity_with_reference_semantics"
+  },
+  "method": [
+    "Reference = original np.unique-per-ray update (kept in the test file as _ReferenceGrid).",
+    "New = rays sorted by length into cache-sized blocks (<=16384 samples), per-axis 2D sample math, consecutive-duplicate removal instead of sort/unique, scratch-count scatter instead of np.unique.",
+    "Sample positions, voxel choice, per-chunk (4000 rays) log-odds sum then clip are unchanged, so results are bit-identical."
+  ],
+  "limits": [
+    "Pure numpy (no numba or compiler on this machine), so the gain is capped by element-wise passes; an exact compiled DDA would be faster still.",
+    "Rate depends on ray length: about 80 samples per ray here (5-14 m at 0.125 m steps)."
+  ]
+}

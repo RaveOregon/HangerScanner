@@ -1,0 +1,315 @@
+{
+  "suite": "test_scan_modes",
+  "synthetic_only": true,
+  "claim": "Synthetic like-for-like comparison; not a hangar result; no 787 mission was run.",
+  "tests": {
+    "test_same_route_both_modes_and_modes_used": "passed",
+    "test_continuous_faster_than_stop_and_go_everywhere": "passed",
+    "test_blur_and_speed_limits_hold": "passed",
+    "test_stop_and_go_captures_once_per_view_per_unit": "passed",
+    "test_completeness_stop_full_continuous_misses_at_most_two_views_per_unit": "passed",
+    "test_makespan_is_max_unit_time": "passed",
+    "test_stop_time_grows_with_view_count_and_length_monotone": "passed",
+    "test_zero_settle_stop_still_one_capture_per_view": "passed"
+  },
+  "passed": 8,
+  "total": 8,
+  "method": {
+    "route": "straight rows, 2 units (crane, ground), n_views per unit over length_m, standoff 2 m",
+    "sensor": "MOTIONCAM_LIKE (exposure 0.002 s); stop_and_go adds per-unit settle_s",
+    "unit_defaults": {
+      "crane": {
+        "max_speed": 0.5,
+        "max_accel": 0.2,
+        "settle_s": 5.0
+      },
+      "ground": {
+        "max_speed": 0.5,
+        "max_accel": 0.3,
+        "settle_s": 0.6
+      }
+    },
+    "rate_hz": 10.0,
+    "blur_max_m": 0.001,
+    "cover_radius_m": 0.5,
+    "note": "speed/accel are the min across units in both modes; speed also capped by blur/exposure in continuous"
+  },
+  "parameter_table": [
+    {
+      "n_views": 5,
+      "length_m": 5.0,
+      "cont_makespan_s": 12.5,
+      "stop_makespan_s": 45.51,
+      "speedup": 3.641,
+      "cont_captures": 150,
+      "stop_captures": 10,
+      "cont_samples": 254,
+      "stop_samples": 694,
+      "cont_unit_time_s": {
+        "crane": 12.5,
+        "ground": 12.5
+      },
+      "stop_unit_time_s": {
+        "crane": 45.51,
+        "ground": 23.51
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.8,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 5,
+      "length_m": 10.0,
+      "cont_makespan_s": 22.5,
+      "stop_makespan_s": 55.51,
+      "speedup": 2.467,
+      "cont_captures": 350,
+      "stop_captures": 10,
+      "cont_samples": 454,
+      "stop_samples": 894,
+      "cont_unit_time_s": {
+        "crane": 22.5,
+        "ground": 22.5
+      },
+      "stop_unit_time_s": {
+        "crane": 55.51,
+        "ground": 33.51
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.8,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 5,
+      "length_m": 20.0,
+      "cont_makespan_s": 42.5,
+      "stop_makespan_s": 75.51,
+      "speedup": 1.777,
+      "cont_captures": 750,
+      "stop_captures": 10,
+      "cont_samples": 854,
+      "stop_samples": 1294,
+      "cont_unit_time_s": {
+        "crane": 42.5,
+        "ground": 42.5
+      },
+      "stop_unit_time_s": {
+        "crane": 75.51,
+        "ground": 53.51
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.8,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 10,
+      "length_m": 5.0,
+      "cont_makespan_s": 12.5,
+      "stop_makespan_s": 81.02,
+      "speedup": 6.481,
+      "cont_captures": 150,
+      "stop_captures": 20,
+      "cont_samples": 254,
+      "stop_samples": 1184,
+      "cont_unit_time_s": {
+        "crane": 12.5,
+        "ground": 12.5
+      },
+      "stop_unit_time_s": {
+        "crane": 81.02,
+        "ground": 37.02
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.9,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 10,
+      "length_m": 10.0,
+      "cont_makespan_s": 22.5,
+      "stop_makespan_s": 93.46,
+      "speedup": 4.154,
+      "cont_captures": 350,
+      "stop_captures": 20,
+      "cont_samples": 454,
+      "stop_samples": 1432,
+      "cont_unit_time_s": {
+        "crane": 22.5,
+        "ground": 22.5
+      },
+      "stop_unit_time_s": {
+        "crane": 93.46,
+        "ground": 49.46
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.9,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 10,
+      "length_m": 20.0,
+      "cont_makespan_s": 42.5,
+      "stop_makespan_s": 113.53,
+      "speedup": 2.671,
+      "cont_captures": 750,
+      "stop_captures": 20,
+      "cont_samples": 854,
+      "stop_samples": 1834,
+      "cont_unit_time_s": {
+        "crane": 42.5,
+        "ground": 42.5
+      },
+      "stop_unit_time_s": {
+        "crane": 113.53,
+        "ground": 69.53
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.9,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 20,
+      "length_m": 5.0,
+      "cont_makespan_s": 12.5,
+      "stop_makespan_s": 145.63,
+      "speedup": 11.65,
+      "cont_captures": 150,
+      "stop_captures": 40,
+      "cont_samples": 254,
+      "stop_samples": 2036,
+      "cont_unit_time_s": {
+        "crane": 12.5,
+        "ground": 12.5
+      },
+      "stop_unit_time_s": {
+        "crane": 145.63,
+        "ground": 57.63
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.95,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 20,
+      "length_m": 10.0,
+      "cont_makespan_s": 22.5,
+      "stop_makespan_s": 163.75,
+      "speedup": 7.278,
+      "cont_captures": 350,
+      "stop_captures": 40,
+      "cont_samples": 454,
+      "stop_samples": 2398,
+      "cont_unit_time_s": {
+        "crane": 22.5,
+        "ground": 22.5
+      },
+      "stop_unit_time_s": {
+        "crane": 163.75,
+        "ground": 75.75
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.95,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 20,
+      "length_m": 20.0,
+      "cont_makespan_s": 42.5,
+      "stop_makespan_s": 189.22,
+      "speedup": 4.452,
+      "cont_captures": 750,
+      "stop_captures": 40,
+      "cont_samples": 854,
+      "stop_samples": 2908,
+      "cont_unit_time_s": {
+        "crane": 42.5,
+        "ground": 42.5
+      },
+      "stop_unit_time_s": {
+        "crane": 189.22,
+        "ground": 101.22
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.95,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 40,
+      "length_m": 5.0,
+      "cont_makespan_s": 12.5,
+      "stop_makespan_s": 267.82,
+      "speedup": 21.424,
+      "cont_captures": 150,
+      "stop_captures": 80,
+      "cont_samples": 254,
+      "stop_samples": 3600,
+      "cont_unit_time_s": {
+        "crane": 12.5,
+        "ground": 12.5
+      },
+      "stop_unit_time_s": {
+        "crane": 267.82,
+        "ground": 91.82
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.95,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 40,
+      "length_m": 10.0,
+      "cont_makespan_s": 22.5,
+      "stop_makespan_s": 292.4,
+      "speedup": 12.995,
+      "cont_captures": 350,
+      "stop_captures": 80,
+      "cont_samples": 454,
+      "stop_samples": 4090,
+      "cont_unit_time_s": {
+        "crane": 22.5,
+        "ground": 22.5
+      },
+      "stop_unit_time_s": {
+        "crane": 292.4,
+        "ground": 116.4
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.975,
+      "stop_completeness": 1.0
+    },
+    {
+      "n_views": 40,
+      "length_m": 20.0,
+      "cont_makespan_s": 42.5,
+      "stop_makespan_s": 329.12,
+      "speedup": 7.744,
+      "cont_captures": 750,
+      "stop_captures": 80,
+      "cont_samples": 854,
+      "stop_samples": 4826,
+      "cont_unit_time_s": {
+        "crane": 42.5,
+        "ground": 42.5
+      },
+      "stop_unit_time_s": {
+        "crane": 329.12,
+        "ground": 153.12
+      },
+      "cont_max_capture_speed": 0.5,
+      "cont_max_blur_m": 0.001,
+      "cont_completeness": 0.975,
+      "stop_completeness": 1.0
+    }
+  ]
+}

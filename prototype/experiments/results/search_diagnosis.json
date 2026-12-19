@@ -1,0 +1,1628 @@
+{
+ "seed": 11,
+ "settings": {
+  "tls_rays": 150000,
+  "truth_samples": 50000,
+  "check_samples": 200000,
+  "sensor_mode": "motioncam",
+  "standoff_m": 1.0,
+  "n_views_check": 12,
+  "seen_radius_m": 0.4
+ },
+ "objects": {
+  "small_cube_x1": {
+   "diagnosis": {
+    "object": "small_cube_x1",
+    "seed": 11,
+    "tls_rays": 150000,
+    "found": true,
+    "n_search_points": 2250,
+    "n_cells": 27,
+    "cell_m": 0.25,
+    "n_cells_no_normal": 0,
+    "coverable": {
+     "baseline": 27,
+     "no_column_rule": 27,
+     "no_clearance": 27,
+     "no_rules": 27
+    },
+    "cells_without_feasible_view": 0,
+    "cells_without_feasible_view_frac": 0.0,
+    "cell_reason_counts": {
+     "coverable": 27,
+     "sparse_no_normal": 0,
+     "crane_column_rule": 0,
+     "clearance_rule": 0,
+     "both_rules": 0,
+     "no_geometry_even_unruled": 0
+    },
+    "cell_reason_by_normal_class": {
+     "down": {
+      "coverable": 3,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "side": {
+      "coverable": 16,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "up": {
+      "coverable": 8,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "cell_reason_by_height": {
+     "<1m": {
+      "coverable": 27,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "candidates": {
+     "n_inbounds_candidates": 453,
+     "n_pass_clearance": 453,
+     "n_crane_candidates": 0,
+     "n_crane_fail_column": 0,
+     "n_crane_fail_clearance": 0
+    },
+    "planner_covered_frac_greedy": 1.0,
+    "n_views_greedy": 5,
+    "n_crane_views": 0,
+    "n_ground_views": 5,
+    "plan_wall_s": 0.1,
+    "truth_blind_spots": {
+     "n_samples": 50000,
+     "seen_radius_m": 0.4,
+     "stations": [
+      [
+       -38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       -38.0,
+       34.0,
+       1.0
+      ]
+     ],
+     "all": {
+      "n": 50000,
+      "tls_line_of_sight": 0.66966,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.33034
+     },
+     "up": {
+      "n": 8208,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "down": {
+      "n": 8309,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "side": {
+      "n": 33483,
+      "tls_line_of_sight": 1.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.0
+     },
+     "down_raised_z>0.05": {
+      "n": 0,
+      "tls_line_of_sight": null,
+      "sensed_by_search": null,
+      "in_coverable_cell": null,
+      "los_but_not_sensed": null,
+      "sensed_but_not_los": null
+     },
+     "by_height": {
+      "<1m": {
+       "n": 50000,
+       "tls_line_of_sight": 0.66966,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.16416
+      }
+     }
+    }
+   },
+   "p0_native_checks": {
+    "views_used": 5,
+    "unit_mix": {
+     "crane": 0,
+     "ground": 5
+    },
+    "n_truth_samples": 200000,
+    "checks": [
+     {
+      "label": "P1_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 5,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 66401,
+      "n_footprint_samples": 89922,
+      "coverage_3mm_in_footprint": 0.7768621694357332,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 2.009937724732029
+     },
+     {
+      "label": "P0_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 5,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 66388,
+      "n_footprint_samples": 89922,
+      "coverage_3mm_in_footprint": 0.8560307822334913,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P0_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 5,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 10187165,
+      "n_footprint_samples": 89922,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P1_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 5,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 10186600,
+      "n_footprint_samples": 89922,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.4698663416139592
+     }
+    ]
+   },
+   "wall_s": 55.3
+  },
+  "flat_plate_x1": {
+   "diagnosis": {
+    "object": "flat_plate_x1",
+    "seed": 11,
+    "found": false,
+    "n_search_points": 0,
+    "note": "search found no object; no cells to attribute"
+   },
+   "wall_s": 1.6
+  },
+  "tall_pole_x2": {
+   "diagnosis": {
+    "object": "tall_pole_x2",
+    "seed": 11,
+    "tls_rays": 150000,
+    "found": true,
+    "n_search_points": 10263,
+    "n_cells": 96,
+    "cell_m": 0.25,
+    "n_cells_no_normal": 0,
+    "coverable": {
+     "baseline": 96,
+     "no_column_rule": 96,
+     "no_clearance": 96,
+     "no_rules": 96
+    },
+    "cells_without_feasible_view": 0,
+    "cells_without_feasible_view_frac": 0.0,
+    "cell_reason_counts": {
+     "coverable": 96,
+     "sparse_no_normal": 0,
+     "crane_column_rule": 0,
+     "clearance_rule": 0,
+     "both_rules": 0,
+     "no_geometry_even_unruled": 0
+    },
+    "cell_reason_by_normal_class": {
+     "side": {
+      "coverable": 96,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "cell_reason_by_height": {
+     "<1m": {
+      "coverable": 16,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "1-2m": {
+      "coverable": 16,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "2-3m": {
+      "coverable": 16,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "3-5m": {
+      "coverable": 32,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "5-8m": {
+      "coverable": 16,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "candidates": {
+     "n_inbounds_candidates": 795,
+     "n_pass_clearance": 719,
+     "n_crane_candidates": 64,
+     "n_crane_fail_column": 0,
+     "n_crane_fail_clearance": 0
+    },
+    "planner_covered_frac_greedy": 1.0,
+    "n_views_greedy": 30,
+    "n_crane_views": 18,
+    "n_ground_views": 12,
+    "plan_wall_s": 0.1,
+    "truth_blind_spots": {
+     "n_samples": 50000,
+     "seen_radius_m": 0.4,
+     "stations": [
+      [
+       -38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       -38.0,
+       34.0,
+       1.0
+      ]
+     ],
+     "all": {
+      "n": 50000,
+      "tls_line_of_sight": 0.96878,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.03122
+     },
+     "up": {
+      "n": 798,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "down": {
+      "n": 763,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "side": {
+      "n": 48439,
+      "tls_line_of_sight": 1.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.0
+     },
+     "down_raised_z>0.05": {
+      "n": 0,
+      "tls_line_of_sight": null,
+      "sensed_by_search": null,
+      "in_coverable_cell": null,
+      "los_but_not_sensed": null,
+      "sensed_but_not_los": null
+     },
+     "by_height": {
+      "<1m": {
+       "n": 8737,
+       "tls_line_of_sight": 0.9126702529472359,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.0
+      },
+      "1-2m": {
+       "n": 8165,
+       "tls_line_of_sight": 1.0,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.0
+      },
+      "2-3m": {
+       "n": 8078,
+       "tls_line_of_sight": 1.0,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.0
+      },
+      "3-5m": {
+       "n": 16204,
+       "tls_line_of_sight": 1.0,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.0
+      },
+      "5-8m": {
+       "n": 8816,
+       "tls_line_of_sight": 0.9094827586206896,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.09051724137931035
+      }
+     }
+    }
+   },
+   "p0_native_checks": {
+    "views_used": 12,
+    "unit_mix": {
+     "crane": 6,
+     "ground": 6
+    },
+    "n_truth_samples": 200000,
+    "checks": [
+     {
+      "label": "P1_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 116388,
+      "n_footprint_samples": 52108,
+      "coverage_3mm_in_footprint": 0.8348430183465111,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.7028310077831839
+     },
+     {
+      "label": "P0_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 116529,
+      "n_footprint_samples": 52108,
+      "coverage_3mm_in_footprint": 0.8828970599524065,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P0_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 17841467,
+      "n_footprint_samples": 52108,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P1_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 17841211,
+      "n_footprint_samples": 52108,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.553653129345978
+     }
+    ]
+   },
+   "wall_s": 112.4
+  },
+  "L_shape_x2": {
+   "diagnosis": {
+    "object": "L_shape_x2",
+    "seed": 11,
+    "tls_rays": 150000,
+    "found": true,
+    "n_search_points": 17272,
+    "n_cells": 266,
+    "cell_m": 0.25,
+    "n_cells_no_normal": 0,
+    "coverable": {
+     "baseline": 265,
+     "no_column_rule": 265,
+     "no_clearance": 265,
+     "no_rules": 265
+    },
+    "cells_without_feasible_view": 1,
+    "cells_without_feasible_view_frac": 0.003759398496240629,
+    "cell_reason_counts": {
+     "coverable": 265,
+     "sparse_no_normal": 0,
+     "crane_column_rule": 0,
+     "clearance_rule": 0,
+     "both_rules": 0,
+     "no_geometry_even_unruled": 1
+    },
+    "cell_reason_by_normal_class": {
+     "down": {
+      "coverable": 0,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 1
+     },
+     "side": {
+      "coverable": 261,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "up": {
+      "coverable": 4,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "cell_reason_by_height": {
+     "<1m": {
+      "coverable": 153,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 1
+     },
+     "1-2m": {
+      "coverable": 112,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "candidates": {
+     "n_inbounds_candidates": 4907,
+     "n_pass_clearance": 2986,
+     "n_crane_candidates": 2,
+     "n_crane_fail_column": 0,
+     "n_crane_fail_clearance": 0
+    },
+    "planner_covered_frac_greedy": 0.9962406015037594,
+    "n_views_greedy": 50,
+    "n_crane_views": 1,
+    "n_ground_views": 49,
+    "plan_wall_s": 0.8,
+    "truth_blind_spots": {
+     "n_samples": 50000,
+     "seen_radius_m": 0.4,
+     "stations": [
+      [
+       -38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       -38.0,
+       34.0,
+       1.0
+      ]
+     ],
+     "all": {
+      "n": 50000,
+      "tls_line_of_sight": 0.71608,
+      "sensed_by_search": 0.99928,
+      "in_coverable_cell": 0.99272,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.2832
+     },
+     "up": {
+      "n": 6171,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "down": {
+      "n": 6022,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 0.9940219196280305,
+      "in_coverable_cell": 0.9662902690136167,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.9940219196280305
+     },
+     "side": {
+      "n": 37807,
+      "tls_line_of_sight": 0.9470203930489063,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 0.9957415293464174,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.052979606951093716
+     },
+     "down_raised_z>0.05": {
+      "n": 0,
+      "tls_line_of_sight": null,
+      "sensed_by_search": null,
+      "in_coverable_cell": null,
+      "los_but_not_sensed": null,
+      "sensed_but_not_los": null
+     },
+     "by_height": {
+      "<1m": {
+       "n": 31024,
+       "tls_line_of_sight": 0.6583612686952037,
+       "sensed_by_search": 0.9988396080453842,
+       "in_coverable_cell": 0.9882671480144405,
+       "up_share": 0.08296802475502836
+      },
+      "1-2m": {
+       "n": 15379,
+       "tls_line_of_sight": 1.0,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.0
+      },
+      "2-3m": {
+       "n": 3597,
+       "tls_line_of_sight": 0.0,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 1.0
+      }
+     }
+    }
+   },
+   "p0_native_checks": {
+    "views_used": 12,
+    "unit_mix": {
+     "crane": 1,
+     "ground": 11
+    },
+    "n_truth_samples": 200000,
+    "checks": [
+     {
+      "label": "P1_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 158223,
+      "n_footprint_samples": 43282,
+      "coverage_3mm_in_footprint": 0.6284367635506677,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.7071593544783534
+     },
+     {
+      "label": "P0_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 158178,
+      "n_footprint_samples": 43282,
+      "coverage_3mm_in_footprint": 0.6981655191534587,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P0_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 24260195,
+      "n_footprint_samples": 43282,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P1_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 24260277,
+      "n_footprint_samples": 43282,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.7081781466575117
+     }
+    ]
+   },
+   "wall_s": 132.8
+  },
+  "table_overhang_x2": {
+   "diagnosis": {
+    "object": "table_overhang_x2",
+    "seed": 11,
+    "tls_rays": 150000,
+    "found": true,
+    "n_search_points": 8645,
+    "n_cells": 123,
+    "cell_m": 0.25,
+    "n_cells_no_normal": 0,
+    "coverable": {
+     "baseline": 123,
+     "no_column_rule": 123,
+     "no_clearance": 123,
+     "no_rules": 123
+    },
+    "cells_without_feasible_view": 0,
+    "cells_without_feasible_view_frac": 0.0,
+    "cell_reason_counts": {
+     "coverable": 123,
+     "sparse_no_normal": 0,
+     "crane_column_rule": 0,
+     "clearance_rule": 0,
+     "both_rules": 0,
+     "no_geometry_even_unruled": 0
+    },
+    "cell_reason_by_normal_class": {
+     "down": {
+      "coverable": 50,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "side": {
+      "coverable": 64,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "up": {
+      "coverable": 9,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "cell_reason_by_height": {
+     "<1m": {
+      "coverable": 32,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "1-2m": {
+      "coverable": 91,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "candidates": {
+     "n_inbounds_candidates": 2206,
+     "n_pass_clearance": 2009,
+     "n_crane_candidates": 10,
+     "n_crane_fail_column": 0,
+     "n_crane_fail_clearance": 0
+    },
+    "planner_covered_frac_greedy": 1.0,
+    "n_views_greedy": 37,
+    "n_crane_views": 2,
+    "n_ground_views": 35,
+    "plan_wall_s": 0.2,
+    "truth_blind_spots": {
+     "n_samples": 50000,
+     "seen_radius_m": 0.4,
+     "stations": [
+      [
+       -38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       -38.0,
+       34.0,
+       1.0
+      ]
+     ],
+     "all": {
+      "n": 50000,
+      "tls_line_of_sight": 0.39586,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.60414
+     },
+     "up": {
+      "n": 15143,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "down": {
+      "n": 15064,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "side": {
+      "n": 19793,
+      "tls_line_of_sight": 1.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.0
+     },
+     "down_raised_z>0.05": {
+      "n": 14682,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 1.0,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 1.0
+     },
+     "by_height": {
+      "<1m": {
+       "n": 10088,
+       "tls_line_of_sight": 0.9621332275971451,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.0
+      },
+      "1-2m": {
+       "n": 39912,
+       "tls_line_of_sight": 0.25273100821807976,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 1.0,
+       "up_share": 0.3794097013429545
+      }
+     }
+    }
+   },
+   "p0_native_checks": {
+    "views_used": 12,
+    "unit_mix": {
+     "crane": 0,
+     "ground": 12
+    },
+    "n_truth_samples": 200000,
+    "checks": [
+     {
+      "label": "P1_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 1,
+      "n_cloud_points": 132967,
+      "n_footprint_samples": 31902,
+      "coverage_3mm_in_footprint": 0.7413014858002633,
+      "coverage_100mm_in_footprint": 0.9963638643345245,
+      "pose_err_mm_mean": 1.3132128121016617
+     },
+     {
+      "label": "P0_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 1,
+      "n_cloud_points": 133005,
+      "n_footprint_samples": 31902,
+      "coverage_3mm_in_footprint": 0.7859068396965707,
+      "coverage_100mm_in_footprint": 0.9963638643345245,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P0_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 1,
+      "n_cloud_points": 20368815,
+      "n_footprint_samples": 31902,
+      "coverage_3mm_in_footprint": 0.9963638643345245,
+      "coverage_100mm_in_footprint": 0.9963638643345245,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P1_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 1,
+      "n_cloud_points": 20368580,
+      "n_footprint_samples": 31902,
+      "coverage_3mm_in_footprint": 0.9963325183374083,
+      "coverage_100mm_in_footprint": 0.9963638643345245,
+      "pose_err_mm_mean": 1.8050824916753103
+     }
+    ]
+   },
+   "wall_s": 119.7
+  },
+  "hollow_side_cave_x2": {
+   "diagnosis": {
+    "object": "hollow_side_cave_x2",
+    "seed": 11,
+    "tls_rays": 150000,
+    "found": true,
+    "n_search_points": 25766,
+    "n_cells": 268,
+    "cell_m": 0.25,
+    "n_cells_no_normal": 0,
+    "coverable": {
+     "baseline": 268,
+     "no_column_rule": 268,
+     "no_clearance": 268,
+     "no_rules": 268
+    },
+    "cells_without_feasible_view": 0,
+    "cells_without_feasible_view_frac": 0.0,
+    "cell_reason_counts": {
+     "coverable": 268,
+     "sparse_no_normal": 0,
+     "crane_column_rule": 0,
+     "clearance_rule": 0,
+     "both_rules": 0,
+     "no_geometry_even_unruled": 0
+    },
+    "cell_reason_by_normal_class": {
+     "down": {
+      "coverable": 32,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "side": {
+      "coverable": 231,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "up": {
+      "coverable": 5,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "cell_reason_by_height": {
+     "<1m": {
+      "coverable": 100,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "1-2m": {
+      "coverable": 136,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "2-3m": {
+      "coverable": 32,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "candidates": {
+     "n_inbounds_candidates": 4679,
+     "n_pass_clearance": 3098,
+     "n_crane_candidates": 18,
+     "n_crane_fail_column": 1,
+     "n_crane_fail_clearance": 7
+    },
+    "planner_covered_frac_greedy": 1.0,
+    "n_views_greedy": 62,
+    "n_crane_views": 5,
+    "n_ground_views": 57,
+    "plan_wall_s": 0.8,
+    "truth_blind_spots": {
+     "n_samples": 50000,
+     "seen_radius_m": 0.4,
+     "stations": [
+      [
+       -38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       -38.0,
+       34.0,
+       1.0
+      ]
+     ],
+     "all": {
+      "n": 50000,
+      "tls_line_of_sight": 0.49836,
+      "sensed_by_search": 0.99052,
+      "in_coverable_cell": 0.98804,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.49216
+     },
+     "up": {
+      "n": 6795,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 0.9621780721118469,
+      "in_coverable_cell": 0.9536423841059603,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.9621780721118469
+     },
+     "down": {
+      "n": 6606,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 0.9671510747805026,
+      "in_coverable_cell": 0.9574629125037845,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.9671510747805026
+     },
+     "side": {
+      "n": 36599,
+      "tls_line_of_sight": 0.6808382742697888,
+      "sensed_by_search": 1.0,
+      "in_coverable_cell": 0.9999453536981885,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.31916172573021123
+     },
+     "down_raised_z>0.05": {
+      "n": 5318,
+      "tls_line_of_sight": 0.0,
+      "sensed_by_search": 0.9591951861602106,
+      "in_coverable_cell": 0.9481007897705904,
+      "los_but_not_sensed": 0.0,
+      "sensed_but_not_los": 0.9591951861602106
+     },
+     "by_height": {
+      "<1m": {
+       "n": 18698,
+       "tls_line_of_sight": 0.6305487217884266,
+       "sensed_by_search": 1.0,
+       "in_coverable_cell": 0.9996256284094556,
+       "up_share": 0.0
+      },
+      "1-2m": {
+       "n": 23621,
+       "tls_line_of_sight": 0.5187756657211803,
+       "sensed_by_search": 0.9908132593878328,
+       "in_coverable_cell": 0.9883154819863681,
+       "up_share": 0.0
+      },
+      "2-3m": {
+       "n": 7681,
+       "tls_line_of_sight": 0.11378726728290588,
+       "sensed_by_search": 0.9665408149980471,
+       "in_coverable_cell": 0.9589897148808749,
+       "up_share": 0.8846504361411275
+      }
+     }
+    }
+   },
+   "p0_native_checks": {
+    "views_used": 12,
+    "unit_mix": {
+     "crane": 0,
+     "ground": 12
+    },
+    "n_truth_samples": 200000,
+    "checks": [
+     {
+      "label": "P1_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 2,
+      "n_cloud_points": 167959,
+      "n_footprint_samples": 25155,
+      "coverage_3mm_in_footprint": 0.5633074935400517,
+      "coverage_100mm_in_footprint": 0.905982905982906,
+      "pose_err_mm_mean": 1.9270140817271129
+     },
+     {
+      "label": "P0_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 2,
+      "n_cloud_points": 167800,
+      "n_footprint_samples": 25155,
+      "coverage_3mm_in_footprint": 0.6523156430133175,
+      "coverage_100mm_in_footprint": 0.905982905982906,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P0_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 2,
+      "n_cloud_points": 25743791,
+      "n_footprint_samples": 25155,
+      "coverage_3mm_in_footprint": 0.905982905982906,
+      "coverage_100mm_in_footprint": 0.905982905982906,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P1_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 2,
+      "n_cloud_points": 25744946,
+      "n_footprint_samples": 25155,
+      "coverage_3mm_in_footprint": 0.8885311071357583,
+      "coverage_100mm_in_footprint": 0.905982905982906,
+      "pose_err_mm_mean": 1.5909626660286385
+     }
+    ]
+   },
+   "wall_s": 112.2
+  },
+  "b787_10": {
+   "diagnosis": {
+    "object": "b787_10",
+    "seed": 11,
+    "tls_rays": 150000,
+    "found": true,
+    "n_search_points": 10797,
+    "n_cells": 9845,
+    "cell_m": 0.25,
+    "n_cells_no_normal": 117,
+    "coverable": {
+     "baseline": 5377,
+     "no_column_rule": 9694,
+     "no_clearance": 5400,
+     "no_rules": 9765
+    },
+    "cells_without_feasible_view": 4468,
+    "cells_without_feasible_view_frac": 0.4538344337227018,
+    "cell_reason_counts": {
+     "coverable": 5377,
+     "sparse_no_normal": 74,
+     "crane_column_rule": 4317,
+     "clearance_rule": 7,
+     "both_rules": 64,
+     "no_geometry_even_unruled": 6
+    },
+    "cell_reason_by_normal_class": {
+     "down": {
+      "coverable": 1025,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 1882,
+      "clearance_rule": 0,
+      "both_rules": 11,
+      "no_geometry_even_unruled": 4
+     },
+     "none": {
+      "coverable": 42,
+      "sparse_no_normal": 74,
+      "crane_column_rule": 1,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "side": {
+      "coverable": 4178,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 2416,
+      "clearance_rule": 7,
+      "both_rules": 48,
+      "no_geometry_even_unruled": 2
+     },
+     "up": {
+      "coverable": 132,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 18,
+      "clearance_rule": 0,
+      "both_rules": 5,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "cell_reason_by_height": {
+     "<1m": {
+      "coverable": 183,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 0,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 6
+     },
+     "1-2m": {
+      "coverable": 321,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 1,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "2-3m": {
+      "coverable": 1174,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 45,
+      "clearance_rule": 0,
+      "both_rules": 0,
+      "no_geometry_even_unruled": 0
+     },
+     "3-5m": {
+      "coverable": 1500,
+      "sparse_no_normal": 41,
+      "crane_column_rule": 1323,
+      "clearance_rule": 7,
+      "both_rules": 15,
+      "no_geometry_even_unruled": 0
+     },
+     "5-8m": {
+      "coverable": 1236,
+      "sparse_no_normal": 33,
+      "crane_column_rule": 2798,
+      "clearance_rule": 0,
+      "both_rules": 31,
+      "no_geometry_even_unruled": 0
+     },
+     ">8m": {
+      "coverable": 963,
+      "sparse_no_normal": 0,
+      "crane_column_rule": 150,
+      "clearance_rule": 0,
+      "both_rules": 18,
+      "no_geometry_even_unruled": 0
+     }
+    },
+    "candidates": {
+     "n_inbounds_candidates": 28688,
+     "n_pass_clearance": 25060,
+     "n_crane_candidates": 8612,
+     "n_crane_fail_column": 5306,
+     "n_crane_fail_clearance": 140
+    },
+    "planner_covered_frac_greedy": 0.5461655662772982,
+    "n_views_greedy": 2447,
+    "n_crane_views": 1519,
+    "n_ground_views": 928,
+    "plan_wall_s": 4.7,
+    "truth_blind_spots": {
+     "n_samples": 49931,
+     "seen_radius_m": 0.4,
+     "stations": [
+      [
+       -38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       38.0,
+       -34.0,
+       1.0
+      ],
+      [
+       -38.0,
+       34.0,
+       1.0
+      ]
+     ],
+     "all": {
+      "n": 49931,
+      "tls_line_of_sight": 0.6700046063567724,
+      "sensed_by_search": 0.6859065510404359,
+      "in_coverable_cell": 0.30237728064729325,
+      "los_but_not_sensed": 0.07165888926718872,
+      "sensed_but_not_los": 0.08756083395085218
+     },
+     "up": {
+      "n": 14605,
+      "tls_line_of_sight": 0.28695652173913044,
+      "sensed_by_search": 0.459637110578569,
+      "in_coverable_cell": 0.07600136939404313,
+      "los_but_not_sensed": 0.05087298870249914,
+      "sensed_but_not_los": 0.2235535775419377
+     },
+     "down": {
+      "n": 14963,
+      "tls_line_of_sight": 0.8630622201430195,
+      "sensed_by_search": 0.7494486399786139,
+      "in_coverable_cell": 0.31551159526832856,
+      "los_but_not_sensed": 0.13119026933101652,
+      "sensed_but_not_los": 0.017576689166610975
+     },
+     "side": {
+      "n": 20363,
+      "tls_line_of_sight": 0.8028777685016942,
+      "sensed_by_search": 0.8015027255316014,
+      "in_coverable_cell": 0.45509011442321856,
+      "los_but_not_sensed": 0.042822766782890535,
+      "sensed_but_not_los": 0.041447723812797724
+     },
+     "down_raised_z>0.05": {
+      "n": 14963,
+      "tls_line_of_sight": 0.8630622201430195,
+      "sensed_by_search": 0.7494486399786139,
+      "in_coverable_cell": 0.31551159526832856,
+      "los_but_not_sensed": 0.13119026933101652,
+      "sensed_but_not_los": 0.017576689166610975
+     },
+     "by_height": {
+      "<1m": {
+       "n": 1072,
+       "tls_line_of_sight": 0.6856343283582089,
+       "sensed_by_search": 0.7723880597014925,
+       "in_coverable_cell": 0.7639925373134329,
+       "up_share": 0.041044776119402986
+      },
+      "1-2m": {
+       "n": 1515,
+       "tls_line_of_sight": 0.8541254125412542,
+       "sensed_by_search": 0.9293729372937294,
+       "in_coverable_cell": 0.9267326732673268,
+       "up_share": 0.09108910891089109
+      },
+      "2-3m": {
+       "n": 7589,
+       "tls_line_of_sight": 0.7537224930820925,
+       "sensed_by_search": 0.6826986427724338,
+       "in_coverable_cell": 0.63736987745421,
+       "up_share": 0.0010541573329819476
+      },
+      "3-5m": {
+       "n": 14455,
+       "tls_line_of_sight": 0.6529228640608786,
+       "sensed_by_search": 0.6327914216534071,
+       "in_coverable_cell": 0.23472846765824973,
+       "up_share": 0.21148391560013835
+      },
+      "5-8m": {
+       "n": 22249,
+       "tls_line_of_sight": 0.6424108948716796,
+       "sensed_by_search": 0.7019641332194705,
+       "in_coverable_cell": 0.13263517461458943,
+       "up_share": 0.4656838509595937
+      },
+      ">8m": {
+       "n": 3051,
+       "tls_line_of_sight": 0.6470009832841691,
+       "sensed_by_search": 0.677155031137332,
+       "in_coverable_cell": 0.5552277941658472,
+       "up_share": 0.3267781055391675
+      }
+     }
+    }
+   },
+   "p0_native_checks": {
+    "views_used": 12,
+    "unit_mix": {
+     "crane": 12,
+     "ground": 0
+    },
+    "n_truth_samples": 199647,
+    "checks": [
+     {
+      "label": "P1_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 231797,
+      "n_footprint_samples": 643,
+      "coverage_3mm_in_footprint": 0.8118195956454122,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.4977552225762654
+     },
+     {
+      "label": "P0_default_rays",
+      "max_rays": 20000,
+      "resolution": [
+       166,
+       120
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 231969,
+      "n_footprint_samples": 643,
+      "coverage_3mm_in_footprint": 0.8740279937791602,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P0_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P0_perfect",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 35556888,
+      "n_footprint_samples": 643,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 0.0
+     },
+     {
+      "label": "P1_native",
+      "max_rays": 1000000000,
+      "resolution": [
+       2057,
+       1485
+      ],
+      "pose_scenario": "P1_tls_targets",
+      "n_views": 12,
+      "n_skipped_collision": 0,
+      "n_cloud_points": 35557015,
+      "n_footprint_samples": 643,
+      "coverage_3mm_in_footprint": 1.0,
+      "coverage_100mm_in_footprint": 1.0,
+      "pose_err_mm_mean": 1.6911771795678472
+     }
+    ]
+   },
+   "wall_s": 154.0
+  }
+ },
+ "root_causes": [
+  {
+   "rank": 1,
+   "cause": "crane column rule rejects crane eyes whenever any sensed cell within 0.5 m xy is above the eye",
+   "evidence": "b787_10 seed 11: 9845 sensed cells, 5377 coverable (54.6%), 4468 without a feasible view (45.4%). 4317 lost to the column rule alone, 64 need column+clearance, 7 clearance only, 74 sparse (no normal), 6 no geometry even with rules off. Dropping the column rule makes 9694 coverable (98.5%). 5306 of 8612 crane candidates (61.6%) fail the rule. Lost cells: 1882 down-facing, 2416 side-facing, 18 up-facing; mostly 3-8 m (4121 cells). The rule fires on any fuselage/wing above the eye, i.e. the planner's own object.",
+   "share_of_lost_cells": 0.966
+  },
+  {
+   "rank": 2,
+   "cause": "clearance rule (0.3 m to any sensed cell)",
+   "evidence": "7 cells alone, 64 with the column rule; 140 of 8612 crane and 3628 of 28688 in-bounds candidates fail it. Negligible on b787 (<1.6% of lost cells). On synthetic objects it trims 9-39% of candidates (table 9%, cave 34%, L 39%) but loses no cells.",
+   "share_of_lost_cells": 0.016
+  },
+  {
+   "rank": 3,
+   "cause": "sparse search data",
+   "evidence": "117 b787 cells have no normal (<5 neighbours in 1 m); 74 of them are unreachable. 10797 search points for ~1000 m2 of skin.",
+   "share_of_lost_cells": 0.017
+  },
+  {
+   "rank": 4,
+   "cause": "truly unseen surface (search blind spots): planner only makes views from sensed cells",
+   "evidence": "b787 truth samples (49931): TLS line of sight 67.0%, sensed by search (0.4 m) 68.6%, in a baseline-coverable cell 30.2%. Up-facing (14605): LOS 28.7%, sensed 46.0%, coverable 7.6%. Down-facing (14963, all raised): LOS 86.3%, sensed 74.9%, coverable 31.6%. Side (20363): LOS 80.3%, sensed 80.2%, coverable 45.5%. Samples with LOS but no search point: 7.2% (up 5.1%, down 13.1%): the search itself drops them (0.25 m background subtraction, sparse dome). Coverable share by height: 3-5 m 23.5%, 5-8 m 13.3% (46.6% up-facing there).",
+   "note": "'sensed' uses a 0.4 m radius, so on small synthetic objects it is ~100% and says nothing; use tls_line_of_sight there."
+  },
+  {
+   "rank": 5,
+   "cause": "pixel grid cap (max_rays=20000, 166x120, ~5 mm pitch) caps 3 mm coverage",
+   "evidence": "Same views, P0_perfect: 3 mm footprint coverage is 0.856 (cube), 0.883 (pole), 0.698 (L), 0.786 (table), 0.652 (cave), 0.874 (b787) at 20000 rays and 1.000/1.000/1.000/0.996/0.906/1.000 at native 2057x1485. 100 mm coverage is identical across grids. Pose noise P1 costs 0.02-0.09 at 20000 rays and <=0.02 at native."
+  }
+ ],
+ "underside_and_upper_blind_spots": {
+  "b787_10": {
+   "up_facing": {
+    "n": 14605,
+    "tls_los": 0.287,
+    "sensed": 0.46,
+    "coverable": 0.076
+   },
+   "down_facing_raised": {
+    "n": 14963,
+    "tls_los": 0.863,
+    "sensed": 0.749,
+    "coverable": 0.316
+   }
+  },
+  "synthetic": "tls_line_of_sight is 0.0 for every up- and down-facing sample of cube, pole, L, table and cave from z=1 m stations: tops and undersides are never in TLS view. Table underside (14682 raised down samples) has LOS 0.0; the search still gets points via nearby side faces, so those cells are coverable. flat_plate_x1 (1 m x 1 m x 2 cm): search found nothing (no cells)."
+ },
+ "p0_native_conclusion": "At P0 and native resolution the planned view sets capture 99.6-100% of footprint samples at 3 mm on five of six objects (hollow cave 90.6%, bounded by 2 collision-skipped views). So the 3 mm loss at 20000 rays is a sampling artifact and the planner's footprint model is sound; the large loss is outside the footprint, i.e. unseen/unreachable surface. Only the first 12 greedy views per object were checked (no occlusion by other views); b787 footprints hold only 643 samples.",
+ "recommended_code_changes": [
+  "Replace the crane column rule with a rule that ignores the target's own surface: block an eye only if a sensed cell is above it AND within the sensor-to-eye column excluding cells within range of the aim point, or check the vertical segment eye->above for sensed cells beyond 0.3 m of the eye using the true crane footprint. Expect ~+4300 coverable b787 cells (54.6% -> 98.5%).",
+  "Keep crane_column_rule=False only as a diagnostic until the sim collision check (Simulator.capture clearance) is shown to reject real collisions; then rerun the uncapped Small mission and compare crane view count and collisions.",
+  "Do not touch the clearance rule yet (1.6% of lost cells).",
+  "Run all coverage numbers at native max_rays (or a documented cap) with P0 as the planner ceiling; 20000 rays hides 12-35 points of 3 mm coverage.",
+  "Raise search recall for tops/undersides: 7.2% of b787 samples have TLS line of sight but no search point; 71% of up-facing surface has no LOS. A second search stage (separate item) must supply upper-surface cells; fewer/other views cannot.",
+  "Log planner covered_frac next to scored coverage and report cells_without_feasible_view with its reason split on every run (plan.diag is available with diagnose=True; it costs ~2 min on b787)."
+ ],
+ "seed_and_settings": {
+  "seed": 11,
+  "sensor_mode": "motioncam",
+  "pose_scenarios": [
+   "P0_perfect",
+   "P1_tls_targets"
+  ],
+  "max_rays": [
+   20000,
+   "native (2057x1485)"
+  ],
+  "tls_rays": 150000,
+  "cell_m": 0.25,
+  "objects": "config synthetic oracle objects + b787_10; second seed not run"
+ },
+ "targeted_tests": {
+  "command": ".venv/Scripts/python -m pytest prototype/tests/test_boundaries.py prototype/tests/test_search_diagnosis.py prototype/tests/test_coverage_planner.py prototype/tests/test_integration.py prototype/tests/test_planner.py -q",
+  "result": "63 passed",
+  "new_tests": 4,
+  "boundary_note": "search_diagnosis.py no longer references actual_pose; pose error is measured against the nominal pose"
+ },
+ "not_checked": [
+  "single seed",
+  "view-set checks use first 12 greedy views, no cross-view occlusion",
+  "integration.py unchanged",
+  "b787 pose-error figures predate the actual_pose removal (same values for stop-and-go)"
+ ]
+}

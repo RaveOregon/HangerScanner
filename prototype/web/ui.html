@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small runner</title>
+<style>
+  :root { --bg:#10151c; --fg:#e6edf3; --mut:#8b98a5; --card:#18202a; --ok:#3fb950; --bad:#f85149; --run:#d29922; --acc:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:40rem; margin:0 auto; padding:1rem; }
+  h1 { font-size:1.4rem; margin:.5rem 0 1rem; }
+  .card { background:var(--card); border-radius:8px; padding:1rem; margin-bottom:1rem; }
+  input[type=file] { width:100%; margin:.5rem 0; color:var(--fg); }
+  button, a.btn { display:inline-block; min-height:44px; padding:.6rem 1rem; border:0; border-radius:6px;
+    background:var(--acc); color:#04121f; font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .links { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
+  .badge { display:inline-block; padding:.1rem .6rem; border-radius:99px; font-weight:600; color:#04121f; }
+  .queued,.running { background:var(--run); } .done { background:var(--ok); } .failed { background:var(--bad); }
+  #err { color:var(--bad); min-height:1.4em; margin:.5rem 0 0; }
+  #meta { color:var(--mut); word-break:break-all; }
+  @media (max-width:480px) { main { padding:.5rem; } button, a.btn { width:100%; text-align:center; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Small runner</h1>
+  <form id="form" class="card">
+    <label for="file">STL file (.stl)</label>
+    <input id="file" name="file" type="file" accept=".stl" required>
+    <label for="tok">Access token (only if the server requires one)</label>
+    <input id="tok" type="password" autocomplete="off" style="width:100%;margin:.5rem 0;min-height:44px">
+    <button id="go" type="submit">Upload and run</button>
+    <p id="err" role="alert" aria-live="assertive"></p>
+  </form>
+  <section id="job" class="card" hidden aria-live="polite">
+    <div>Status: <span id="status" class="badge">-</span></div>
+    <div id="meta"></div>
+    <div id="jerr" style="color:var(--bad)"></div>
+    <div class="links" id="links"></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const LABELS = { ply: 'Download PLY', score: 'Score (JSON)', run_log: 'Run log (JSON)', log: 'Runner output', viewer: 'Open in viewer' };
+let timer = null;
+
+async function errText(r) {
+  try { const j = await r.json(); return typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); }
+  catch { return 'HTTP ' + r.status; }
+}
+
+function render(j) {
+  $('job').hidden = false;
+  const s = $('status'); s.textContent = j.status; s.className = 'badge ' + j.status;
+  $('meta').textContent = j.filename + ' - ' + j.bytes + ' bytes - job ' + j.job_id;
+  $('jerr').textContent = j.error ? 'Error: ' + j.error : '';
+  const box = $('links'); box.textContent = '';
+  for (const k of ['viewer', 'ply', 'score', 'run_log', 'log']) {
+    if (!j.links || !j.links[k]) continue;
+    const a = document.createElement('a'); a.className = 'btn'; a.href = j.links[k]; a.textContent = LABELS[k];
+    if (k === 'ply') a.download = 'cloud.ply';
+    box.appendChild(a);
+  }
+}
+
+async function poll(id) {
+  clearTimeout(timer);
+  try {
+    const r = await fetch('/jobs/' + id);
+    if (!r.ok) { $('jerr').textContent = 'Status error: ' + await errText(r); return; }
+    const j = await r.json(); render(j);
+    if (j.status === 'queued' || j.status === 'running') timer = setTimeout(() => poll(id), 1000);
+    else $('go').disabled = false;
+  } catch (e) { $('jerr').textContent = 'Lost connection, retrying...'; timer = setTimeout(() => poll(id), 3000); }
+}
+
+$('form').onsubmit = async e => {
+  e.preventDefault(); $('err').textContent = '';
+  const f = $('file').files[0];
+  if (!f) { $('err').textContent = 'Choose an .stl file first.'; return; }
+  if (!f.name.toLowerCase().endsWith('.stl')) { $('err').textContent = 'Only .stl files are accepted.'; return; }
+  $('go').disabled = true;
+  try {
+    const r = await fetch('/jobs', { method: 'POST', body: new FormData($('form')) });
+    if (!r.ok) { $('err').textContent = 'Upload failed: ' + await errText(r); $('go').disabled = false; return; }
+    poll((await r.json()).job_id);
+  } catch (x) { $('err').textContent = 'Upload failed: network error.'; $('go').disabled = false; }
+};
+</script>
+</body>
+</html>
+

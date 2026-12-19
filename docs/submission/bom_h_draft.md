@@ -1,0 +1,147 @@
+# Hangar Scan: Draft BOM Pack, Candidate Layout H
+
+Status: DRAFT. Candidate arithmetic only. **No hardware is selected.** Built from `docs/submission/bom_draft.md` (hardware lines), `docs/design/structure_costs.md` (structures) and `prototype/experiments/results/medium_layout_options.json` (option H counts). Format follows the organizer's `data/official/sample-bom.pdf` (item, price, source, Notes). Prices are USD.
+
+Price labels used in every table:
+
+- **[V]** public price seen on a vendor or dealer page.
+- **[HC]** public price taken from `docs/design/external_reports/hardware_catalog.md`, not re-checked.
+- **[Q]** quote only. No public price exists.
+- **[E]** our estimate, no source. Do not treat as a price.
+
+Each line shows a Low and a High unit price. Low uses used or lowest reseller prices. High uses dealer or highest reseller prices. Totals are Low and High sums, not quotes.
+
+## 1. Layout H: 13 perception sensors (14 if the 6DoF target counts)
+
+Option H (margin-first baseline): 1 TLS, 1 safety lidar, 1 laser tracker with 6DoF target, 4 crane fine sensors on one rigid head, 6 ground fine sensors on 5 AMRs (one AMR carries 2). Sensor count 13, or 14 if the T-Mac target counts. Both are under the limit of 20. The organizer has not said how a tracker target counts. Hardware lines are the same as the Medium draft because H uses the same counts.
+
+| Group | Qty | Make / model | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
+|---|---|---|---|---|---|---|---|---|
+| Search / anchor | 1 | Leica RTC360 TLS | 38,273 | 75,000 | Low [HC] used (Machinio, could not re-open). High [V] FLT demo (list 87,291.65) | https://www.machinio.com/models/leica/rtc360 ; http://www.fltgeosystems.com/used-surveying-equipment/3d-laser-scanners/demo-leica-rtc360-laser-scanner-kit-demo-rtc360/ | 38,273 | 75,000 |
+| Crane safety | 1 | Hesai XT32 lidar | 3,500 | 6,250 | [HC] Kartaview (low), Cratus M1X (high) | https://www2.hesaitech.com/product/xt32-xt32m-xt16/ | 3,500 | 6,250 |
+| World pose | 1 | Leica AT960 laser tracker (XR model needed for 60 m 6DoF) | 16,900 | 74,900 | Low [HC] used AT960-LR. High [V] dealer list, model unstated. XR price unknown | https://dotsurveying.com/laser-tracker/leica-absolute-tracker-at960 | 16,900 | 74,900 |
+| World pose | 1 | Leica T-Mac 6DoF target | 20,000 | 40,000 | [Q] quote only. Range is [E], unsourced | https://hexagon.com/industries/general-manufacturing/laser-tracker-automation | 20,000 | 40,000 |
+| Crane fine | 4 | Photoneo MotionCam-3D Color S+ | 15,540 | 16,050 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-splus/ | 62,160 | 64,200 |
+| Ground fine | 6 | Photoneo MotionCam-3D Color M (5 AMRs, one carries 2) | 16,270 | 19,404 | [HC] graftek, Red (low) / Blue (high) | https://graftek.com/product/motioncam-3d-color-m-blue/ | 97,620 | 116,424 |
+
+Group subtotals (H sensors):
+
+| Group | Low | High |
+|---|---|---|
+| Search / anchor (TLS) | 38,273 | 75,000 |
+| Crane safety lidar | 3,500 | 6,250 |
+| World pose (tracker + target, target is [Q]/[E]) | 36,900 | 114,900 |
+| Crane fine sensors | 62,160 | 64,200 |
+| Ground fine sensors | 97,620 | 116,424 |
+| **Sensor subtotal (13, or 14 with target)** | **238,453** | **376,774** |
+
+## 2. Carriers and crane head
+
+| Group | Qty | Make / model | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
+|---|---|---|---|---|---|---|---|---|
+| Ground carrier | 5 | AgileX Ranger Mini 3.0 | 10,800 | 17,500 | [V] RobotLAB 10,800-11,900. High is [HC] Robots International | https://www.robotlab.com/store/ranger-mini-for-research/ | 54,000 | 87,500 |
+| Crane head allowance | 1 | Crane head / carrier (not a product) | 38,000 | 38,000 | [E] figure from the sample BOM, unverified for this design | data/official/sample-bom.pdf | 38,000 | 38,000 |
+
+| Group | Low | High |
+|---|---|---|
+| Ground carriers (5) | 54,000 | 87,500 |
+| Crane head allowance | 38,000 | 38,000 |
+| **Carrier subtotal** | **92,000** | **125,500** |
+
+## 3. Structures (all [E], from `docs/design/structure_costs.md`)
+
+Vendor pages for these parts did not load when the estimate was made. No structure price is [V]. Every line below is our estimate, not a quote.
+
+| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
+|---|---|---|---|---|---|---|---|---|
+| Crane head | 1 | Sensor-head frame: aluminium extrusion (low) or carbon tube and machined plates (high), 4 sensor mounts | 3,000 | 9,000 | [E] rigid frame, few metres of span | none | 3,000 | 9,000 |
+| Crane head | 1 | Hoist / cable interface: swivel, quick-release, load cell, hook adapter | 1,500 | 5,000 | [E] standard rigging; high is a certified lifting fixture | none | 1,500 | 5,000 |
+| Crane head | 1 | Anti-sway: passive tag lines (low) or active gyro unit (high) | 0 | 15,000 | [E] low assumes none is bought | none | 0 | 15,000 |
+| Tracker | 1 | Tracker tripod / stand and mount plate | 1,500 | 5,000 | [E] heavy metrology stand; AT960 under 14 kg | none | 1,500 | 5,000 |
+| Tracker | 12 to 24 | Surveyed targets: 1.5 in magnetic nests and spheres | 150 | 200 | [E] low 12 at 150, high 24 at 200 | none | 1,800 | 4,800 |
+| Tracker | 40 | Printed fiducial tags and mounts | 5 | 15 | [E] | none | 200 | 600 |
+| Ground | 5 | AMR sensor masts and mounts | 600 | 2,000 | [E] one per AMR | none | 3,000 | 10,000 |
+| Ground | 5 | AMR charging docks | 800 | 2,500 | [E] Ranger Mini charges in about 1.5 h | none | 4,000 | 12,500 |
+| Network | 1 | Industrial PoE / PTP switch (managed, 10GigE uplink) | 1,500 | 6,000 | [E] needed for sensor timing | none | 1,500 | 6,000 |
+| Network | 1 | Cabling: crane festoon or drag chain, shielded Ethernet, power, strain relief | 2,000 | 8,000 | [E] crane run length unknown | none | 2,000 | 8,000 |
+| Network | 4 | Junction boxes and enclosures | 150 | 500 | [E] head, tracker, TLS, charging area | none | 600 | 2,000 |
+| Crane head | 1 | Safety lidar mount (Hesai XT32) | 300 | 1,000 | [E] bracket on head frame | none | 300 | 1,000 |
+| Ground | 5 | DC-DC converters and fusing for AMR sensors | 100 | 300 | [E] 24 V feed from AMR battery | none | 500 | 1,500 |
+
+| Structures group | Low | High |
+|---|---|---|
+| **Structures subtotal (compute outside)** | **19,900** | **80,400** |
+
+Compute is listed apart because the BOM excludes it by default (all [E]):
+
+| Group | Qty | Item | Unit low | Unit high | Price basis | Source URL | Line low | Line high |
+|---|---|---|---|---|---|---|---|---|
+| Compute | 1 | Crane-head edge compute (industrial PC or Jetson-class) | 2,000 | 6,000 | [E] | none | 2,000 | 6,000 |
+| Compute | 5 | AMR edge PCs | 800 | 2,000 | [E] | none | 4,000 | 10,000 |
+| Compute | 1 | Base-station GPU workstation | 4,000 | 10,000 | [E] | none | 4,000 | 10,000 |
+
+| Compute group | Low | High |
+|---|---|---|
+| **Compute subtotal (optional line)** | **10,000** | **26,000** |
+
+## 4. Layout H totals
+
+| Group | Low | High |
+|---|---|---|
+| Sensors (13-14) | 238,453 | 376,774 |
+| Ground carriers (5) | 54,000 | 87,500 |
+| Crane head allowance | 38,000 | 38,000 |
+| Structures (compute outside) | 19,900 | 80,400 |
+| **Layout H candidate total (compute outside)** | **350,353** | **582,674** |
+| Compute (optional) | 10,000 | 26,000 |
+| **Layout H total with compute** | **360,353** | **608,674** |
+
+For comparison, the Medium draft total with structures at $0 is 330,453 to 502,274. The difference is the structures line.
+
+## 5. Notes for premium items
+
+| Item | Why it costs more | What would remove it |
+|---|---|---|
+| Leica RTC360 TLS (38k to 87k) | Only option with a published datasheet accuracy of 1.9 mm at 10 m and 5.3 mm at 40 m. The dealer price is about 35k above the older used price, so the spread is large. | If the TLS only anchors and searches, a BLK360 G2 (28,665 list [HC], used 7,200 [HC]) or FARO Focus ([Q]) may do. |
+| Leica AT960 tracker + T-Mac target (36.9k to 114.9k) | H relies on the tracker for world pose of the crane head. Only a tracker meets the world-anchor budget of about 1.2 mm p95. The 6DoF range is 10, 20, 40, 60 m for SR, MR, LR, XR ([dotsurveying](https://www.dotsurveying.com/laser-tracker/leica-absolute-tracker-at960)), so the 80 x 72 m hangar may need the XR or a second station. | A TLS-anchored registration test. If it passes, no tracker is needed. |
+| Photoneo MotionCam-3D S+ (crane, 15.5k to 16.1k each) | Only option with a public price. Captures while moving, so no crane settle time. | Zivid 2+ MR130 has lower noise and 5 MP, but is [Q] only and stops to shoot. |
+| Photoneo MotionCam-3D M (ground, 16.3k to 19.4k each) | Same reasons as S+. Six units give the underside views. | Zivid 2+ MR60, [Q] only. |
+| Ground carriers (10.8k to 17.5k each) | Ranger Mini is the only sourced price, has 105 mm ground clearance, and is omnidirectional. | MiR250 or OTTO 100 add safety certification but are [Q] only. |
+| Crane head allowance (38k [E]) | One figure copied from the sample BOM. No design-specific source. | A quote or build estimate for the real head. |
+| Anti-sway (0 to 15k [E]) | Largest swing among structures. H may not need it if tracker pose is good enough. | Decide after the pose test. |
+| AMR docks and masts (up to 12.5k and 10k [E]) | Both scale with the AMR count. | Fewer AMRs, or a shared charging dock. |
+
+## 6. Exclusions
+
+Not in any total above:
+
+- Compute, unless the "with compute" line is used.
+- Integration labour, installation, survey of the target network, mount calibration, commissioning, software, training.
+- Site survey, safety certification, insurance, shipping, tax, spares.
+- A second tracker station (about 17k-75k, plus a stand and nests, and one sensor count).
+- Any added Zivid or other hardware not listed.
+
+## 7. Assumptions
+
+- Option H counts come from `medium_layout_options.json`: 13 units (1 TLS, 1 lidar, 1 tracker, 4 crane fine, 6 ground fine), 5 bots, 1 crane head. The JSON rough cost for H is 311k to 488k. It does not include structures.
+- Low and High price bases differ per line. A sum of Lows is not a quote.
+- Photoneo prices are from graftek via the catalog, so they are [HC].
+- Structure prices are all [E]. No structure price was seen on a vendor page.
+- AMR pose is about +/-60 mm and +/-4 degrees. Fine pose must come from registration or the tracker.
+- Ground clearance under the aircraft is assumed about 0.3 m. The 0.36 m deck-plus-sensor height conflicts with it. The mast design (AMR masts line) must fix this, or the clearance must be measured.
+- Crane head load: structures and sensors weigh about 15 to 30 kg [E], before the lidar and target, on top of the crane head allowance. The crane rating is unknown.
+- **Hangar triangle count:** the official Environment page says the hangar mesh has 35,794 triangles. The file `data/official/Hangar_model.stl` has 34,156 (a difference of 1,638). We treat the file as the source of truth. We have not asked the organizer.
+- Currency is USD. No discounts or volume pricing.
+- AgileX driver and URDF files are "All rights reserved". We do not copy them.
+- Layout H performance (coverage, time) is not measured. Option H time of 37 to 47 minutes is arithmetic only.
+
+## 8. Open items
+
+- Quotes: Zivid MR130 and MR60, T-Mac, AT960-XR, MiR250, OTTO 100, FARO Focus.
+- Real crane head and structures cost, and crane payload limit.
+- Sensor count rule for the TLS, lidar and target.
+- Confirm hangar triangle count with the organizer.
+
+## 9. System write-up
+
+**[PLACEHOLDER: SYSTEM WRITE-UP TO BE ADDED. Four sections: architecture, search, pose and registration, collision handling and run modes. Fill from measured results only.]**

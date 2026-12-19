@@ -1,0 +1,4 @@
+[{"event":"start","args":{"object":"b787_10","mode":"stop_and_go","max_views":40}},
+{"event":"plan","views":59,"path_points":3,"full_path_time_s":180},
+{"event":"capture","position":[0,0,1]},{"event":"capture","position":[5,0,2]},{"event":"capture","position":[5,5,3]},
+{"event":"done","result":{"object":"b787_10","mode":"stop_and_go","n_captures":40,"n_attempted":72,"time_is_full_path":false,"total_time_s":480.5,"sensor_ids":{"crane0":1,"crane1":2,"ground0":3,"ground2":4,"ground3":5},"score":{"coverage_3mm":0.0025,"coverage_100mm":0.0048,"rms_mm":1.04}}}]

@@ -1,0 +1,74 @@
+{
+  "module": "prototype/continuous_adapter.py",
+  "pytest_exit_code": 0,
+  "passed": 8,
+  "total": 8,
+  "pytest_wall_s": 0.752,
+  "tests": {
+    "test_speed_capped_by_blur_and_gating": {
+      "outcome": "passed",
+      "duration_s": 0.0431
+    },
+    "test_motion_limit_gates_capture_even_when_path_allows": {
+      "outcome": "passed",
+      "duration_s": 0.0253
+    },
+    "test_stop_and_go_sensor_never_continuous": {
+      "outcome": "passed",
+      "duration_s": 0.0535
+    },
+    "test_timestamps_monotonic_and_start_at_t0": {
+      "outcome": "passed",
+      "duration_s": 0.0817
+    },
+    "test_per_unit_time_and_per_unit_spec": {
+      "outcome": "passed",
+      "duration_s": 0.1637
+    },
+    "test_empty_path": {
+      "outcome": "passed",
+      "duration_s": 0.0001
+    },
+    "test_single_view_and_out_of_range_not_captured": {
+      "outcome": "passed",
+      "duration_s": 0.0452
+    },
+    "test_runner_fields_and_velocity": {
+      "outcome": "passed",
+      "duration_s": 0.0444
+    }
+  },
+  "simulated_mission_timing": {
+    "motioncam_continuous": {
+      "plan_wall_s": 0.1671,
+      "views": 18,
+      "samples": 654,
+      "captures": 630,
+      "unit_time_s": {
+        "c0": 32.506,
+        "c1": 32.506
+      },
+      "makespan_s": 32.506,
+      "unit_mode": {
+        "c0": "continuous",
+        "c1": "continuous"
+      }
+    },
+    "zivid_stop_and_go": {
+      "plan_wall_s": 0.1471,
+      "views": 18,
+      "samples": 590,
+      "captures": 18,
+      "unit_time_s": {
+        "c0": 29.377,
+        "c1": 29.377
+      },
+      "makespan_s": 29.377,
+      "unit_mode": {
+        "c0": "stop_and_go",
+        "c1": "stop_and_go"
+      }
+    }
+  },
+  "note": "mission times are simulated seconds from synthetic 2x9-view lines (16 m), not a hangar run"
+}

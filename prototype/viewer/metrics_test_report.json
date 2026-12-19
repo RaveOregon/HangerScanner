@@ -1,0 +1,39 @@
+﻿{
+    "generated":  "2026-12-19T02:02:20Z",
+    "commands":  [
+                     "node prototype/viewer/_t.mjs",
+                     "node --check \u003cmodule script extracted from index.html\u003e"
+                 ],
+    "node_version":  "v24.15.0",
+    "exit_codes":  {
+                       "_t.mjs":  0,
+                       "node --check index.html module":  0
+                   },
+    "assertions":  {
+                       "smoke_787 flagged partial (40/59 captured)":  true,
+                       "smoke_787 crane/ground 2/3":  true,
+                       "smoke_787 coverage+rms":  true,
+                       "small_full_stop flagged partial (58/59 captured)":  true,
+                       "synthetic partial: capped + path 3 pts":  true,
+                       "no done event -\u003e partial":  true,
+                       "both RMS fixture: separate values":  true,
+                       "both RMS fixture: legacy not shown as fallback":  true,
+                       "legacy-only fixture: labeled fallback, new cells empty":  true,
+                       "legacy: new RMS not inferred from rms_mm":  true,
+                       "partial warnings unchanged with both RMS":  true
+                   },
+    "files_changed":  [
+                          "prototype/viewer/index.html",
+                          "prototype/viewer/summary.mjs",
+                          "prototype/viewer/_t.mjs"
+                      ],
+    "display":  {
+                    "point_to_mesh":  "7.118 mm (fixture 7.1178)",
+                    "sample_to_cloud":  "20.823 mm (fixture 20.8225)",
+                    "legacy_only":  "1.500 mm (legacy rms_mm fallback)"
+                },
+    "not_checked":  [
+                        "Browser DOM render (only summarize/rmsDisplay logic and module syntax tested)",
+                        "No large PLY loaded"
+                    ]
+}

@@ -1,0 +1,26 @@
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 6695c2e..ac52093 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -101,9 +101,11 @@ def pose_sigmas(cfg: dict, scenario: str) -> tuple[float, float]:
+         k, deg = 1.0, s["orientation_deg"]
+     elif scenario == "P2_tracker_stop_and_go":
+         k, deg = 1.0, s["orientation_deg"]
++    elif scenario == "P5_tracker_continuous":
++        k, deg = s["dynamic_factor"], s["orientation_deg"]  # v*sync error is not added: the sensor model applies noise.timestamp_error_s
+     else:
+         raise ValueError(f"unsupported pose scenario {scenario!r}")
+-    if scenario == "P2_tracker_stop_and_go":
++    if scenario in ("P2_tracker_stop_and_go", "P5_tracker_continuous"):
+         d = s["dist_to_tracker_m"]["base"]; n = lat = 0.35 + 0.01 * d
+     else:
+         d = s["dist_to_nearest_anchor_m"]["base"]
+@@ -1606,7 +1608,7 @@ def build_parser():
+     ap.add_argument("--max-views", type=int, default=None, help="cap captures (smoke tests)")
+     ap.add_argument("--output-dir", default=None)
+     ap.add_argument("--pose-scenario", default=None, help="one scenario for every carrier; default: config pose_assignment, else P1",
+-                    choices=["P0_perfect", "P1_tls_targets", "P2_tracker_stop_and_go", "P4_stress"])
++                    choices=["P0_perfect", "P1_tls_targets", "P2_tracker_stop_and_go", "P4_stress", "P5_tracker_continuous"])
+     ap.add_argument("--max-rays", type=int, default=20000, help="pixel grid cap per capture")
+     ap.add_argument("--tls-rays", type=int, default=150000)
+     ap.add_argument("--score-samples", type=int, default=200000)

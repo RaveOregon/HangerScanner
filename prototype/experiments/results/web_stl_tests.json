@@ -1,0 +1,104 @@
+{
+  "tests": [
+    {
+      "test": "default_cmd_shape",
+      "passed": true,
+      "cmd": [
+        "{python}",
+        "C:\\Users\\steve\\Documents\\HangerScanner\\prototype\\run_small.py",
+        "--stl",
+        "{stl}",
+        "--output-dir",
+        "{out}",
+        "--seed",
+        "{seed}",
+        "--config",
+        "{config}"
+      ]
+    },
+    {
+      "test": "bypass_flag_rejected",
+      "passed": true,
+      "flag": "--no-truth-gate"
+    },
+    {
+      "test": "bypass_flag_rejected",
+      "passed": true,
+      "flag": "--no-routing"
+    },
+    {
+      "test": "bypass_flag_rejected",
+      "passed": true,
+      "flag": "--no-routing=1"
+    },
+    {
+      "test": "upload_cannot_set_flags",
+      "passed": true
+    },
+    {
+      "test": "run_small_prepare",
+      "passed": true
+    },
+    {
+      "test": "run_small_does_not_load_mesh",
+      "passed": true
+    },
+    {
+      "test": "failure_states",
+      "passed": true,
+      "states": {
+        "fail": {
+          "error": "runner exit 3",
+          "error_code": "runner_exit"
+        },
+        "unsafe": {
+          "error": "runner exit 10 (unsafe route)",
+          "error_code": "unsafe_route"
+        },
+        "noply": {
+          "error": "no cloud.ply produced",
+          "error_code": "no_ply"
+        },
+        "timeout": {
+          "error": "timeout",
+          "wall_time_s": 1.664
+        }
+      }
+    },
+    {
+      "test": "fake_runner_gets_upload",
+      "passed": true,
+      "wall_time_s": 0.103
+    },
+    {
+      "test": "real_small_stl_via_web",
+      "passed": true,
+      "status": "done",
+      "error": null,
+      "error_code": null,
+      "returncode": 0,
+      "wall_time_s": 6.925,
+      "files": [
+        "cloud.ply",
+        "config_used.json",
+        "run_log.json",
+        "score.json"
+      ],
+      "runner_log_tail": "\": false,\n  \"object\": \"uploaded_stl\",\n  \"mode\": \"continuous\",\n  \"sensor_mode\": \"motioncam\",\n  \"seed\": 11,\n  \"pose_scenario\": \"P1_tls_targets\",\n  \"partial\": false,\n  \"partial_reasons\": [],\n  \"n_captures\": 4,\n  \"safety_truth\": {\n   \"truth_side\": true,\n   \"head_cylinder_m\": {\n    \"radius\": 0.5,\n    \"up\": 0.6,\n    \"down\": 0.3,\n    \"placeholder\": true\n   },\n   \"min_clearance_required_m\": 0.3,\n   \"n_crane_eyes\": 0,\n   \"min_head_clearance_m\": null,\n   \"n_eyes_below_min_clearance\": 0,\n   \"surface_sample_spacing_m\": 0.00223606797749979,\n   \"n_segments\": 0,\n   \"n_segments_hit_mesh\": 0,\n   \"safe\": true,\n   \"note\": \"object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays\"\n  },\n  \"covered_frac_planner\": 0.8461538461538461,\n  \"covered_frac_planner_pre_gate\": 0.8461538461538461,\n  \"covered_frac_planner_note\": \"sensed-cell self-estimate after gates; upper bound, not a coverage score\",\n  \"time_terms_s\": {\n   \"path\": 0.0,\n   \"serial_search_plan_register\": 300,\n   \"second_search_sweep_incl_planned_hoist\": 0.0,\n   \"second_search_occupancy_replan_wall\": 0.0,\n   \"second_search_share_of_total\": 0.0,\n   \"note\": \"hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version\"\n  },\n  \"n_planned_path_points\": 4\n },\n \"runtime_s\": 5.028326749801636,\n \"output_dir\": \"C:\\\\Users\\\\steve\\\\AppData\\\\Local\\\\Temp\\\\pytest-of-steve\\\\pytest-1\\\\test_real_small_stl_through_we0\\\\jobs\\\\cb64b8712f854b42b95e0a8cfbbe0d87\\\\out\"\n}\n",
+      "score_keys": [
+        "n_points",
+        "n_samples",
+        "tolerance_mm",
+        "scorer",
+        "chunk",
+        "mesh_points_cap",
+        "n_up_samples",
+        "n_down_samples",
+        "coverage_3mm",
+        "coverage_100mm",
+        "coverage_3mm_up",
+        "coverage_100mm_up"
+      ]
+    }
+  ]
+}

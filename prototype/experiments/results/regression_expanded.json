@@ -1,0 +1,152 @@
+﻿{
+    "command":  "C:\\Users\\steve\\Documents\\hangerscanner\\.venv\\Scripts\\python.exe -m pytest prototype/tests/\u003cfile\u003e -q -p no:cacheprovider (per file, 240 s timeout, cwd hangerscanner)",
+    "excluded":  [
+                     "test_integration.py",
+                     "test_coverage_planner.py",
+                     "test_search_diagnosis.py"
+                 ],
+    "generated":  "2026-12-18T21:06:46.8401446-05:00",
+    "duration_s":  201,
+    "totals":  {
+                   "files":  19,
+                   "pass":  18,
+                   "fail":  1,
+                   "timeout":  0
+               },
+    "files":  [
+                  {
+                      "file":  "test_boundaries.py",
+                      "status":  "fail",
+                      "exit_code":  1,
+                      "summary":  "1 failed, 31 passed, 1 warning in 1.48s",
+                      "seconds":  2.2
+                  },
+                  {
+                      "file":  "test_chunk_score.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "3 passed in 18.34s",
+                      "seconds":  18.9
+                  },
+                  {
+                      "file":  "test_continuous_adapter.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "8 passed in 0.60s",
+                      "seconds":  1.3
+                  },
+                  {
+                      "file":  "test_estimation.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "4 passed, 1 warning in 1.26s",
+                      "seconds":  2
+                  },
+                  {
+                      "file":  "test_oracles.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "12 passed, 1 warning in 1.28s",
+                      "seconds":  2
+                  },
+                  {
+                      "file":  "test_paths.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "11 passed in 0.70s",
+                      "seconds":  1.3
+                  },
+                  {
+                      "file":  "test_planner.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "8 passed in 0.70s",
+                      "seconds":  1.3
+                  },
+                  {
+                      "file":  "test_pose_anchor.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "5 passed in 0.73s",
+                      "seconds":  1.3
+                  },
+                  {
+                      "file":  "test_scan_modes.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "9 passed in 6.24s",
+                      "seconds":  6.8
+                  },
+                  {
+                      "file":  "test_score_run.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "3 passed, 1 warning in 1.60s",
+                      "seconds":  2.2
+                  },
+                  {
+                      "file":  "test_scorer_parity.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "5 passed, 1 warning in 137.16s (0:02:17)",
+                      "seconds":  137.7
+                  },
+                  {
+                      "file":  "test_search_pipeline.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "8 passed, 1 warning in 5.27s",
+                      "seconds":  6.1
+                  },
+                  {
+                      "file":  "test_search_scan.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "9 passed, 1 warning in 1.45s",
+                      "seconds":  2.3
+                  },
+                  {
+                      "file":  "test_search_stage.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "19 passed, 1 warning in 6.71s",
+                      "seconds":  7.5
+                  },
+                  {
+                      "file":  "test_sensor_models.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "9 passed in 0.05s",
+                      "seconds":  0.7
+                  },
+                  {
+                      "file":  "test_sensors.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "7 passed in 0.18s",
+                      "seconds":  0.9
+                  },
+                  {
+                      "file":  "test_simcore.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "4 passed, 1 warning in 2.53s",
+                      "seconds":  3.4
+                  },
+                  {
+                      "file":  "test_streaming.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "11 passed in 0.82s",
+                      "seconds":  1.8
+                  },
+                  {
+                      "file":  "test_summarize_results.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "3 passed in 0.18s",
+                      "seconds":  1.4
+                  }
+              ],
+    "note":  "status derived from the pytest summary line (exit codes were not captured); exit_code is inferred"
+}

@@ -1,0 +1,720 @@
+{
+ "item": "product-model loading path",
+ "module": "prototype/model_assets.py",
+ "tests": "prototype/tests/test_model_assets.py",
+ "pytest": "7 passed, 1 warning in 2.29s",
+ "tests_covered": [
+  "Zivid meters + link frame (rpy z pi/2 swaps x/y) + datasheet size",
+  "Zivid FOV assets M130/M60/L110/XL250 + 2.5deg tilt in optical joint",
+  "Photoneo PhoXi S/M mm->m via URDF scale 0.001",
+  "MiR250 wheel/caster continuous joints, axes, track 0.2015, wheel radius 0.100",
+  "manifest JSON roundtrip, relative mesh paths exist, license file+commit",
+  "missing files: Zivid 2 M70 FOV mesh, PhoXi XS mesh, absent macro, absent URDF, empty ROOT",
+  "plain URDF parse + FK"
+ ],
+ "manifest_api": "python -m prototype.model_assets <out.json>  |  M.build_manifest() / M.write_manifest(path)",
+ "manifest_fields": "product, license{spdx,holder,file,source_repo,commit,maker_official}, links[{name,root_from_link,visual[],collision[]}], joints[{name,type,parent,child,origin,axis}], optical_frame, fov_link, caveats; mesh shape: mesh path (rel to assets/models), scale, unit_scale_to_m, native_units, origin(+matrix), bounds_native/link_m/root_m, triangles, watertight",
+ "products_loaded": [
+  {
+   "product": "ZIVID_2_PLUS_M130",
+   "license": "BSD-3-Clause",
+   "commit": "1c67a65",
+   "n_links": 3,
+   "joint_types": [
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "base_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/visual/zivid_2_plus.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 4520,
+     "watertight": true,
+     "extent_native": [
+      0.169026,
+      0.119983,
+      0.057201
+     ],
+     "extent_link_m": [
+      0.119983,
+      0.169026,
+      0.057201
+     ]
+    },
+    {
+     "link": "base_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/collision/zivid_2_plus_convex_hull.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 296,
+     "watertight": true,
+     "extent_native": [
+      0.167884,
+      0.120367,
+      0.056271
+     ],
+     "extent_link_m": [
+      0.120367,
+      0.167884,
+      0.056271
+     ]
+    },
+    {
+     "link": "fov_mesh_frame",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/field_of_view/zivid_2_plus_m130_fov.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 288,
+     "watertight": false,
+     "extent_native": [
+      1.219488,
+      1.2,
+      1.020331
+     ],
+     "extent_link_m": [
+      1.2,
+      1.219488,
+      1.020331
+     ]
+    }
+   ]
+  },
+  {
+   "product": "ZIVID_2_PLUS_M60",
+   "license": "BSD-3-Clause",
+   "commit": "1c67a65",
+   "n_links": 3,
+   "joint_types": [
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "base_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/visual/zivid_2_plus.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 4520,
+     "watertight": true,
+     "extent_native": [
+      0.169026,
+      0.119983,
+      0.057201
+     ],
+     "extent_link_m": [
+      0.119983,
+      0.169026,
+      0.057201
+     ]
+    },
+    {
+     "link": "base_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/collision/zivid_2_plus_convex_hull.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 296,
+     "watertight": true,
+     "extent_native": [
+      0.167884,
+      0.120367,
+      0.056271
+     ],
+     "extent_link_m": [
+      0.120367,
+      0.167884,
+      0.056271
+     ]
+    },
+    {
+     "link": "fov_mesh_frame",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/field_of_view/zivid_2_plus_m60_fov.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 260,
+     "watertight": false,
+     "extent_native": [
+      1.095646,
+      0.8,
+      0.876686
+     ],
+     "extent_link_m": [
+      0.8,
+      1.095646,
+      0.876686
+     ]
+    }
+   ]
+  },
+  {
+   "product": "ZIVID_2_PLUS_L110",
+   "license": "BSD-3-Clause",
+   "commit": "1c67a65",
+   "n_links": 3,
+   "joint_types": [
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "base_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/visual/zivid_2_plus.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 4520,
+     "watertight": true,
+     "extent_native": [
+      0.169026,
+      0.119983,
+      0.057201
+     ],
+     "extent_link_m": [
+      0.119983,
+      0.169026,
+      0.057201
+     ]
+    },
+    {
+     "link": "base_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/collision/zivid_2_plus_convex_hull.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 296,
+     "watertight": true,
+     "extent_native": [
+      0.167884,
+      0.120367,
+      0.056271
+     ],
+     "extent_link_m": [
+      0.120367,
+      0.167884,
+      0.056271
+     ]
+    },
+    {
+     "link": "fov_mesh_frame",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/field_of_view/zivid_2_plus_l110_fov.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 264,
+     "watertight": false,
+     "extent_native": [
+      1.69301,
+      1.0,
+      1.35266
+     ],
+     "extent_link_m": [
+      1.0,
+      1.69301,
+      1.35266
+     ]
+    }
+   ]
+  },
+  {
+   "product": "ZIVID_3_XL250",
+   "license": "BSD-3-Clause",
+   "commit": "1c67a65",
+   "n_links": 3,
+   "joint_types": [
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "base_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/visual/zivid_3.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 7276,
+     "watertight": true,
+     "extent_native": [
+      0.335512,
+      0.132531,
+      0.06987
+     ],
+     "extent_link_m": [
+      0.132531,
+      0.335512,
+      0.06987
+     ]
+    },
+    {
+     "link": "base_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/collision/zivid_3_convex_hull.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 196,
+     "watertight": true,
+     "extent_native": [
+      0.336,
+      0.132,
+      0.068
+     ],
+     "extent_link_m": [
+      0.132,
+      0.336,
+      0.068
+     ]
+    },
+    {
+     "link": "fov_mesh_frame",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "zivid-ros/meshes/field_of_view/zivid_3_xl250_fov.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 244,
+     "watertight": false,
+     "extent_native": [
+      3.537258,
+      3.7,
+      3.537258
+     ],
+     "extent_link_m": [
+      3.7,
+      3.537258,
+      3.537258
+     ]
+    }
+   ]
+  },
+  {
+   "product": "PhoXi_S",
+   "license": "MIT",
+   "commit": "690aa29",
+   "n_links": 2,
+   "joint_types": [
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "scanner",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "phoxi_camera/meshes/visual/PhoXi_S.f.STL",
+     "native_units": "mm",
+     "unit_scale_to_m": 0.001,
+     "triangles": 74724,
+     "watertight": false,
+     "extent_native": [
+      76.554636,
+      67.900003,
+      295.600006
+     ],
+     "extent_link_m": [
+      0.2956,
+      0.0679,
+      0.076568
+     ]
+    },
+    {
+     "link": "scanner",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "phoxi_camera/meshes/collision/PhoXi_S.c.STL",
+     "native_units": "mm",
+     "unit_scale_to_m": 0.001,
+     "triangles": 5000,
+     "watertight": false,
+     "extent_native": [
+      76.559874,
+      67.899423,
+      295.600006
+     ],
+     "extent_link_m": [
+      0.2956,
+      0.067899,
+      0.07657
+     ]
+    }
+   ]
+  },
+  {
+   "product": "PhoXi_M",
+   "license": "MIT",
+   "commit": "690aa29",
+   "n_links": 2,
+   "joint_types": [
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "scanner",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "phoxi_camera/meshes/visual/PhoXi_M.f.STL",
+     "native_units": "mm",
+     "unit_scale_to_m": 0.001,
+     "triangles": 74984,
+     "watertight": false,
+     "extent_native": [
+      76.554636,
+      67.900003,
+      415.600006
+     ],
+     "extent_link_m": [
+      0.4156,
+      0.0679,
+      0.076574
+     ]
+    },
+    {
+     "link": "scanner",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "phoxi_camera/meshes/collision/PhoXi_M.c.STL",
+     "native_units": "mm",
+     "unit_scale_to_m": 0.001,
+     "triangles": 5000,
+     "watertight": false,
+     "extent_native": [
+      76.559874,
+      67.899423,
+      415.600006
+     ],
+     "extent_link_m": [
+      0.4156,
+      0.067899,
+      0.076576
+     ]
+    }
+   ]
+  },
+  {
+   "product": "MiR250",
+   "license": "BSD-3-Clause",
+   "commit": "0f32785",
+   "n_links": 17,
+   "joint_types": [
+    "continuous",
+    "fixed"
+   ],
+   "shapes": [
+    {
+     "link": "base_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/visual/mir_250_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 23208,
+     "watertight": false,
+     "extent_native": [
+      0.80033,
+      0.58033,
+      0.26871
+     ],
+     "extent_link_m": [
+      0.80033,
+      0.58033,
+      0.26871
+     ]
+    },
+    {
+     "link": "base_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/collision/mir_250_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 4442,
+     "watertight": false,
+     "extent_native": [
+      0.79948,
+      0.579541,
+      0.265658
+     ],
+     "extent_link_m": [
+      0.79948,
+      0.579541,
+      0.265658
+     ]
+    },
+    {
+     "link": "left_wheel_link",
+     "kind": "visual",
+     "type": "cylinder",
+     "radius_m": 0.1,
+     "length_m": 0.038
+    },
+    {
+     "link": "left_wheel_link",
+     "kind": "collision",
+     "type": "cylinder",
+     "radius_m": 0.1,
+     "length_m": 0.038
+    },
+    {
+     "link": "right_wheel_link",
+     "kind": "visual",
+     "type": "cylinder",
+     "radius_m": 0.1,
+     "length_m": 0.038
+    },
+    {
+     "link": "right_wheel_link",
+     "kind": "collision",
+     "type": "cylinder",
+     "radius_m": 0.1,
+     "length_m": 0.038
+    },
+    {
+     "link": "fl_caster_rotation_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 18121,
+     "watertight": false,
+     "extent_native": [
+      0.091288,
+      0.059022,
+      0.122174
+     ],
+     "extent_link_m": [
+      0.091288,
+      0.059022,
+      0.122174
+     ]
+    },
+    {
+     "link": "fl_caster_rotation_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 905,
+     "watertight": false,
+     "extent_native": [
+      0.091368,
+      0.059272,
+      0.122673
+     ],
+     "extent_link_m": [
+      0.091368,
+      0.059272,
+      0.122673
+     ]
+    },
+    {
+     "link": "fl_caster_wheel_link",
+     "kind": "visual",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "fl_caster_wheel_link",
+     "kind": "collision",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "fr_caster_rotation_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 18121,
+     "watertight": false,
+     "extent_native": [
+      0.091288,
+      0.059022,
+      0.122174
+     ],
+     "extent_link_m": [
+      0.091288,
+      0.059022,
+      0.122174
+     ]
+    },
+    {
+     "link": "fr_caster_rotation_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 905,
+     "watertight": false,
+     "extent_native": [
+      0.091368,
+      0.059272,
+      0.122673
+     ],
+     "extent_link_m": [
+      0.091368,
+      0.059272,
+      0.122673
+     ]
+    },
+    {
+     "link": "fr_caster_wheel_link",
+     "kind": "visual",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "fr_caster_wheel_link",
+     "kind": "collision",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "bl_caster_rotation_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 18121,
+     "watertight": false,
+     "extent_native": [
+      0.091288,
+      0.059022,
+      0.122174
+     ],
+     "extent_link_m": [
+      0.091288,
+      0.059022,
+      0.122174
+     ]
+    },
+    {
+     "link": "bl_caster_rotation_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 905,
+     "watertight": false,
+     "extent_native": [
+      0.091368,
+      0.059272,
+      0.122673
+     ],
+     "extent_link_m": [
+      0.091368,
+      0.059272,
+      0.122673
+     ]
+    },
+    {
+     "link": "bl_caster_wheel_link",
+     "kind": "visual",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "bl_caster_wheel_link",
+     "kind": "collision",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "br_caster_rotation_link",
+     "kind": "visual",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 18121,
+     "watertight": false,
+     "extent_native": [
+      0.091288,
+      0.059022,
+      0.122174
+     ],
+     "extent_link_m": [
+      0.091288,
+      0.059022,
+      0.122174
+     ]
+    },
+    {
+     "link": "br_caster_rotation_link",
+     "kind": "collision",
+     "type": "mesh",
+     "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+     "native_units": "m",
+     "unit_scale_to_m": 1.0,
+     "triangles": 905,
+     "watertight": false,
+     "extent_native": [
+      0.091368,
+      0.059272,
+      0.122673
+     ],
+     "extent_link_m": [
+      0.091368,
+      0.059272,
+      0.122673
+     ]
+    },
+    {
+     "link": "br_caster_wheel_link",
+     "kind": "visual",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    },
+    {
+     "link": "br_caster_wheel_link",
+     "kind": "collision",
+     "type": "cylinder",
+     "radius_m": 0.0625,
+     "length_m": 0.032
+    }
+   ]
+  }
+ ],
+ "products_skipped": [],
+ "evidence": {
+  "zivid_2plus_visual_extent_m": "0.120x0.169x0.057 in link frame (raw 0.169x0.120x0.057)",
+  "phoxi_S_visual_extent_m": "0.2956 long axis (raw 295.6 mm)",
+  "phoxi_M_visual_extent_m": "0.4156",
+  "mir250_base_extent_m": "0.800x0.580x0.269",
+  "mir_joints": "2 drive wheels + 4 caster rotation + 4 caster wheel continuous; imu/laser/us/surface fixed"
+ },
+ "gaps": [
+  "xacro is a subset evaluator, not real xacro: only property/arg/if/unless/macro and + - * / float(); other tags skipped. Verified on these files only.",
+  "MiR wheels are cylinders in the URDF; wheel.stl is listed as extra_mesh only. SICK S300 laser mesh not copied, so laser links have no geometry.",
+  "Zivid FOV meshes are open shells (per docs); no caps added. FOV bounds are mesh bounds, not frustum angles.",
+  "Photoneo is PhoXi S/M look-alike, not MotionCam-3D; no FOV mesh. Scanner mount origin is identity (caller-supplied in upstream xacro); sensor origin from values xacro.",
+  "Zivid 2 M70/L100 and PhoXi XS/L/others named in xacro have no mesh; reported as ModelAssetError, not in manifest.",
+  "Zivid optical frame uses uncalibrated spec values.",
+  "No viewer integration tested; manifest consumer not written (out of scope). Mesh axis/handedness vs viewer not checked.",
+  "Joint limits/dynamics not exported; only type, axis, origin.",
+  "_sources.txt is UTF-16; loader handles both encodings."
+ ]
+}

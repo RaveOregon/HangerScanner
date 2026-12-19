@@ -1,0 +1,245 @@
+﻿{
+  "schema_version": 1,
+  "title": "DRAFT sensor configuration pack, Small and Medium candidates",
+  "date": "2026-12-18",
+  "status": "DRAFT. NOT A HARDWARE SELECTION. No product is selected. Every entry is a candidate for simulation and the trade study.",
+  "selection_status": "none_selected",
+  "sources": {
+    "shortlist": "docs/design/hardware_shortlist.md",
+    "model_assets": "docs/design/model_assets.md",
+    "sensor_models": "prototype/config/sensor_models.json",
+    "layouts": "docs/design/canonical_layouts.md"
+  },
+  "units": {
+    "fov_deg": "degrees, horizontal x vertical",
+    "range_m": "metres",
+    "spacing_mm": "mm lateral sample pitch at the stated distance",
+    "noise_sigma_mm": "mm, 1 sigma along the line of sight",
+    "capture_rate_hz": "hertz",
+    "price_usd": "US dollars"
+  },
+  "status_legend": {
+    "datasheet": "manufacturer datasheet or vendor page value",
+    "derived": "computed from datasheet figures or read off a datasheet chart (about +/-15%)",
+    "distributor": "reseller or dealer figure, not manufacturer",
+    "verified_this_pass": "[V] in the shortlist, seen on a fetched page",
+    "inherited_unchecked": "[HC] copied from hardware_catalog.md, not re-checked",
+    "quote_only": "no public price, a vendor quote is needed",
+    "estimated": "assumption with no source",
+    "unverified": "no source found",
+    "placeholder": "stand-in value to keep the simulator running; replace before any real use"
+  },
+  "sensor_count_rule": {
+    "limit": 20,
+    "note": "Whether the tracker's active 6DoF target (T-Mac) counts is an open organizer question. Counts below show it as 0 or 1."
+  },
+  "small": {
+    "layout": "Small, 7 sensors, 4 AMRs plus 1 crane head",
+    "count_total": 7,
+    "count_with_active_target": 7,
+    "count_under_20": true,
+    "sensors": [
+      {
+        "id": "small_tls",
+        "make_model": "Leica RTC360",
+        "role": "wide TLS / search and world anchor",
+        "quantity": 1,
+        "count_toward_20": 1,
+        "fov_deg": {"h": 360, "v": 300, "status": "datasheet_via_distributor"},
+        "range_m": {"min": 0.5, "max": 130, "status": "datasheet_via_distributor"},
+        "resolution": "3/6/12 mm point spacing at 10 m; 2 Mpts/s",
+        "noise": {"accuracy_3d_mm": {"10m": 1.9, "20m": 2.9, "40m": 5.3}, "range_noise_mm_at_10m": 0.4, "below_10m": "not published", "status": "derived from sensors.csv chart reads"},
+        "capture_rate": "full dome under 2 min with HDR; not a streaming sensor",
+        "pose_source": "fixed station; surveyed once; anchors the world frame via targets",
+        "datasheet_url": "https://martojal.com/product/leica-rtc360-3d-laser-scanner/",
+        "price_usd": {"low": 38273, "high": 75000, "list_new": 87292, "status": "disputed: used $38.3k (inherited_unchecked) vs dealer $73k-$75k (verified_this_pass)"},
+        "source_status": "datasheet link is a reseller page, Leica PDF not fetched; price disputed"
+      },
+      {
+        "id": "small_crane_fine",
+        "make_model": "Photoneo MotionCam-3D Color S+",
+        "role": "crane fine sensor",
+        "quantity": 2,
+        "count_toward_20": 2,
+        "fov_deg": {"h": 46.4, "v": 34.2, "status": "derived, inherited_unchecked"},
+        "range_m": {"min": 0.63, "optimal": 0.9, "max": 1.574, "status": "inherited_unchecked"},
+        "resolution": "1680x1200 static; 0.52 mm spacing at 0.9 m",
+        "noise": {"temporal_sigma_mm": 0.15, "calibration_accuracy_sigma_mm": 1.0, "status": "distributor table"},
+        "capture_rate": {"max_hz": 20, "exposure_s": 0.01, "mode": "scans while moving", "status": "datasheet via distributor"},
+        "pose_source": "crane telemetry plus TLS registration (no tracker in Small); rigid head offset unmeasured",
+        "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/",
+        "price_usd": {"each_low": 15540, "each_high": 16050, "status": "distributor (graftek), inherited_unchecked"},
+        "source_status": "no URDF or CAD for MotionCam; PhoXi S/M mesh is look-alike only"
+      },
+      {
+        "id": "small_ground_fine",
+        "make_model": "Photoneo MotionCam-3D Color M",
+        "role": "ground fine sensor, one per AMR",
+        "quantity": 4,
+        "count_toward_20": 4,
+        "fov_deg": {"h": 49.3, "v": 33.6, "status": "inherited_unchecked"},
+        "range_m": {"min": 0.497, "max": 0.939, "status": "verified_this_pass"},
+        "resolution": "1680x1200 static, 1120x800 dynamic; 0.40 mm at 0.7 m",
+        "noise": {"temporal_sigma_mm": 0.1, "calibration_accuracy_sigma_mm": 0.5, "status": "distributor table"},
+        "capture_rate": {"max_hz": 20, "exposure_s": 0.01, "mode": "scans while moving", "status": "datasheet via distributor"},
+        "pose_source": "AMR odometry is coarse (MiR250 +/-60/85 mm, +/-4 deg, unverified for the chosen AMR); pose comes from TLS-anchored registration",
+        "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/",
+        "price_usd": {"each_low": 16270, "each_high": 19404, "status": "distributor (graftek), Red low / Blue high"},
+        "source_status": "short 0.5-0.94 m band; clearance conflict: AMR deck about 0.30-0.35 m puts sensor near 0.36 m"
+      }
+    ],
+    "carriers": [
+      {"make_model": "AgileX Ranger Mini 3.0", "quantity": 4, "counts_toward_20": false, "price_usd": {"each_low": 10800, "each_high": 17500, "status": "verified_this_pass at RobotLAB; high is another reseller"}, "datasheet_url": "https://www.robotlab.com/store/ranger-mini-for-research/", "source_status": "ranger_ros2 license is All rights reserved; do not copy its URDF"},
+      {"make_model": "crane head allowance", "quantity": 1, "counts_toward_20": false, "price_usd": {"each": 38000, "status": "estimated, sample BOM figure, unverified"}}
+    ],
+    "candidate_bom_usd": {"low": 215633, "high": 292716, "excludes": "compute, cabling, mounts, power, labour", "status": "arithmetic only, not a quote"}
+  },
+  "medium": {
+    "layout": "Medium, 13 sensors, 5 AMRs plus 1 crane head",
+    "count_total": 13,
+    "count_with_active_target": 14,
+    "count_under_20": true,
+    "sensors": [
+      {
+        "id": "medium_tls",
+        "make_model": "Leica RTC360",
+        "role": "TLS / search and world anchor",
+        "quantity": 1,
+        "count_toward_20": 1,
+        "fov_deg": {"h": 360, "v": 300, "status": "datasheet_via_distributor"},
+        "range_m": {"min": 0.5, "max": 130, "status": "datasheet_via_distributor"},
+        "resolution": "3/6/12 mm at 10 m; 2 Mpts/s",
+        "noise": {"accuracy_3d_mm": {"10m": 1.9, "20m": 2.9, "40m": 5.3}, "status": "derived from sensors.csv"},
+        "capture_rate": "full dome under 2 min; not streaming",
+        "pose_source": "fixed station, anchors world frame",
+        "datasheet_url": "https://martojal.com/product/leica-rtc360-3d-laser-scanner/",
+        "price_usd": {"low": 38273, "high": 75000, "status": "disputed"},
+        "source_status": "see small_tls"
+      },
+      {
+        "id": "medium_safety_lidar",
+        "make_model": "Hesai XT32",
+        "role": "crane safety lidar (not a fine scanner)",
+        "quantity": 1,
+        "count_toward_20": 1,
+        "fov_deg": {"h": 360, "v": 31, "status": "datasheet, from sensor_models.json"},
+        "range_m": {"min": 0.05, "max": 120, "status": "datasheet, from sensor_models.json"},
+        "resolution": "32 channels, 0.18 deg horizontal; 3.1 mm spacing at 1 m, 9.4 mm at 3 m (derived)",
+        "noise": {"point_precision_mm": 5.0, "accuracy_mm": 10.0, "status": "datasheet, from sensor_models.json"},
+        "capture_rate": {"hz": 10, "status": "datasheet, from sensor_models.json"},
+        "pose_source": "rigid on crane head, pose from tracker",
+        "datasheet_url": "https://www2.hesaitech.com/product/xt32-xt32m-xt16/",
+        "price_usd": {"low": 3500, "high": 6250, "status": "inherited_unchecked"},
+        "source_status": "values from sensor_models.json; price is distributor, not re-checked in the shortlist"
+      },
+      {
+        "id": "medium_crane_fine",
+        "make_model": "Photoneo MotionCam-3D Color S+",
+        "role": "crane fine sensor",
+        "quantity": 4,
+        "count_toward_20": 4,
+        "fov_deg": {"h": 46.4, "v": 34.2, "status": "derived, inherited_unchecked"},
+        "range_m": {"min": 0.63, "optimal": 0.9, "max": 1.574, "status": "inherited_unchecked"},
+        "resolution": "1680x1200 static; 0.52 mm at 0.9 m",
+        "noise": {"temporal_sigma_mm": 0.15, "calibration_accuracy_sigma_mm": 1.0, "status": "distributor table"},
+        "capture_rate": {"max_hz": 20, "exposure_s": 0.01, "status": "datasheet via distributor"},
+        "pose_source": "tracker measures head pose (6DoF target); 4 sensors share one rigid pose",
+        "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/",
+        "price_usd": {"each_low": 15540, "each_high": 16050, "status": "distributor, inherited_unchecked"},
+        "source_status": "no MotionCam URDF or CAD"
+      },
+      {
+        "id": "medium_ground_fine",
+        "make_model": "Photoneo MotionCam-3D Color M",
+        "role": "ground fine sensor, 5 AMRs, one AMR carries 2",
+        "quantity": 6,
+        "count_toward_20": 6,
+        "fov_deg": {"h": 49.3, "v": 33.6, "status": "inherited_unchecked"},
+        "range_m": {"min": 0.497, "max": 0.939, "status": "verified_this_pass"},
+        "resolution": "1680x1200 static; 0.40 mm at 0.7 m",
+        "noise": {"temporal_sigma_mm": 0.1, "calibration_accuracy_sigma_mm": 0.5, "status": "distributor table"},
+        "capture_rate": {"max_hz": 20, "exposure_s": 0.01, "status": "datasheet via distributor"},
+        "pose_source": "TLS-anchored registration, 5 pose chains; AMR odometry coarse",
+        "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/",
+        "price_usd": {"each_low": 16270, "each_high": 19404, "status": "distributor"},
+        "source_status": "clearance conflict as in Small"
+      },
+      {
+        "id": "medium_tracker",
+        "make_model": "Leica AT960-XR laser tracker (option A, see tracker_options)",
+        "role": "world-pose tracker for crane head, kept separate from TLS",
+        "quantity": 1,
+        "count_toward_20": 1,
+        "fov_deg": {"h": 360, "v": null, "status": "6DoF acceptance +/-55 deg, WFT, inherited_unchecked"},
+        "range_m": {"max_6dof_diameter": 60, "t_mac_tracked_radius": 30, "status": "verified_this_pass: XR 60 m diameter, T-Mac 30 m radius"},
+        "resolution": "position MPE 15 um + 6 um/m; T-Mac rotation 0.01 deg vendor typical",
+        "noise": {"rotation_deg": 0.01, "alt_rotation_deg_unverified": 0.03, "position_mm_at_30m_from_rotation": 5.2, "status": "vendor figure; 0.03 deg is unverified"},
+        "capture_rate": {"max_hz": 1000, "status": "datasheet, needs Real-Time Feature Pack"},
+        "pose_source": "is itself the pose source for the crane head via the T-Mac",
+        "datasheet_url": "https://hexagon.com/-/media/project/one-web/master-site/mi/products-mi/leica-absolute-tracker-at960/hexagon-mi-at960-datasheet-a4_en.pdf",
+        "price_usd": {"low": 16900, "high": 74900, "alt_new_140000": true, "status": "model of the $74.9k list is not stated; XR price unknown"},
+        "source_status": "one station covers 30 m radius, hangar diagonal is 108 m; a second station may be needed (+1 count)"
+      },
+      {
+        "id": "medium_active_target",
+        "make_model": "Leica T-Mac 6DoF target",
+        "role": "active 6DoF target on crane head",
+        "quantity": 1,
+        "count_toward_20": "0 or 1, unresolved organizer question",
+        "fov_deg": null,
+        "range_m": {"max": 30, "status": "verified_this_pass"},
+        "resolution": null,
+        "noise": null,
+        "capture_rate": null,
+        "pose_source": "n/a, tracked by AT960",
+        "datasheet_url": "unverified",
+        "price_usd": {"low": 20000, "high": 40000, "status": "quote_only, estimated, unsourced"},
+        "source_status": "placeholder entry: estimate only"
+      }
+    ],
+    "carriers": [
+      {"make_model": "AgileX Ranger Mini 3.0", "quantity": 5, "counts_toward_20": false, "price_usd": {"each_low": 10800, "each_high": 17500, "status": "see small"}},
+      {"make_model": "crane head allowance", "quantity": 1, "counts_toward_20": false, "price_usd": {"each": 38000, "status": "estimated"}}
+    ],
+    "candidate_bom_usd": {"low": 330453, "high": 502274, "excludes": "compute, cabling, mounts, power, labour; includes T-Mac estimate", "status": "arithmetic only, not a quote"}
+  },
+  "alternates": {
+    "note": "Separate option lists. Each role has three candidates. None is chosen.",
+    "crane_fine_options": [
+      {"make_model": "Photoneo MotionCam-3D Color S+", "fov_deg": "46.4 x 34.2", "range_m": "0.63-1.574", "spacing": "0.52 mm at 0.9 m", "noise_sigma_mm": "0.15 temporal; 1.0 calibration", "capture": "20 Hz, in motion", "price_usd": "15540-16050 distributor", "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/", "source_status": "distributor"},
+      {"make_model": "Zivid 2+ MR130", "fov_deg": "33.9 x 28.4", "range_m": "0.8-2.7", "spacing": "0.25 mm at 1.0 m; 0.50 mm at 2.0 m", "noise_sigma_mm": "dark/750 lux: 0.145/0.24 at 1.0 m; 0.265/0.85 at 1.5 m; 0.55/1.8 at 2.0 m", "capture": "25 ms-1.5 s, stop-and-shoot", "price_usd": "quote_only; estimated 9k-15k unsourced", "datasheet_url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202+%20MR130%20Datasheet.pdf", "source_status": "datasheet, chart reads +/-15%; CAD is BSD-3 in zivid-ros"},
+      {"make_model": "Zivid 3 XL250", "fov_deg": "39 x 39", "range_m": "1.5-4.5", "spacing": "0.37 mm at 1.5 m", "noise_sigma_mm": "0.25 at 2.5 m, vendor compare page", "capture": ">=25 ms, stop-and-shoot", "price_usd": "quote_only; estimated 15k-25k unsourced", "datasheet_url": "https://www.zivid.com/en/compare-and-select-3d", "source_status": "inherited_unchecked; ambient-light curve not read"}
+    ],
+    "ground_fine_options": [
+      {"make_model": "Photoneo MotionCam-3D Color M", "fov_deg": "49.3 x 33.6", "range_m": "0.497-0.939", "spacing": "0.40 mm at 0.7 m", "noise_sigma_mm": "0.1 temporal; 0.5 calibration", "capture": "20 Hz, in motion", "price_usd": "16270-19404 distributor", "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/", "source_status": "range verified; rest distributor"},
+      {"make_model": "Zivid 2+ MR60", "fov_deg": "50.8 x 41.9", "range_m": "0.35-1.1", "spacing": "0.28 mm at 0.7 m", "noise_sigma_mm": "0.08 point precision, dark, vendor", "capture": "25 ms-class, stop-and-shoot (estimated)", "price_usd": "quote_only; estimated 8k-13k unsourced", "datasheet_url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202+%20M60%20Datasheet.pdf", "source_status": "legacy M60 sheet; MR60 is current"},
+      {"make_model": "Zivid 2+ LR110", "fov_deg": "52.9 x 42.5", "range_m": "0.7-1.7", "spacing": "0.285 mm at 0.7 m; 0.41 mm at 1.0 m", "noise_sigma_mm": "dark/750 lux: 0.105/0.16 at 0.7 m; 0.205/0.43 at 1.0 m; 0.5/1.75 at 1.5 m", "capture": "30 ms-1.0 s, stop-and-shoot", "price_usd": "quote_only; estimated 9k-14k unsourced", "datasheet_url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202+%20LR110%20Datasheet.pdf", "source_status": "datasheet, chart reads +/-15%"}
+    ],
+    "tls_options": [
+      {"make_model": "Leica RTC360", "range_m": "0.5-130", "noise": "1.9 mm at 10 m, 5.3 mm at 40 m", "capture": "under 2 min per dome", "price_usd": "38k-87k disputed", "datasheet_url": "https://martojal.com/product/leica-rtc360-3d-laser-scanner/", "source_status": "disputed price; Leica PDF not fetched"},
+      {"make_model": "FARO Focus Premium Max 400", "range_m": "0.5-400", "noise": "2 mm at 10 m, 3.5 mm at 25 m", "capture": "about 28 s flash scans", "price_usd": "quote_only; web 22k-44k unverified", "datasheet_url": "https://www.geosense.gr/wp-content/uploads/2022/01/Faro-Focus-Premium-Max-Core-Datasheet.pdf", "source_status": "datasheet via third-party host"},
+      {"make_model": "Leica BLK360 G2", "range_m": "0.5-45", "noise": "4 mm at 10 m, 7-8 mm at 20 m", "capture": "7-75 s", "price_usd": "28665 list; used 7200", "datasheet_url": "https://secure.fltgeosystems.com/laser-scanners-3d/leica-blk360-g2-laser-scanner-w-rcs-blk360-g2/", "source_status": "dealer page; 4 mm at 10 m fails 3 mm unless under 5 m"}
+    ],
+    "tracker_options": [
+      {"make_model": "Leica AT960-XR + T-Mac", "range_m": "6DoF 60 m diameter; T-Mac 30 m", "accuracy": "15 um + 6 um/m; 0.01 deg vendor", "capture": "up to 1000 Hz", "price_usd": "16.9k used to 140k new; T-Mac quote_only", "datasheet_url": "https://hexagon.com/-/media/project/one-web/master-site/mi/products-mi/leica-absolute-tracker-at960/hexagon-mi-at960-datasheet-a4_en.pdf", "source_status": "range verified; price spread wide"},
+      {"make_model": "API Radian Pro + Smart Track Sensor", "range_m": "50 radius claimed, ambiguous", "accuracy": "+/-12.5 um, 0.005 deg vendor", "capture": "1000 pts/s", "price_usd": "quote_only", "datasheet_url": "https://apimetrology.com/radian-laser-tracker/", "source_status": "inherited_unchecked, not independently verified"},
+      {"make_model": "FARO Vantage S6 Max + 6Probe", "range_m": "6DoF 2.5-15", "accuracy": "50 um + 5 um/m probing", "capture": "1000 pts/s", "price_usd": "quote_only", "datasheet_url": "https://media.faro.com/-/media/Project/FARO/FARO/FARO/Resources/2_TECH-SHEET/TechSheet_Vantage-with-6Probe/TechSheet_Vantage_6Probe_ENG.pdf?rev=9474399463d34e088ed8b38a1820ae28", "source_status": "weak candidate: 15 m 6DoF limit too short for the hangar"}
+    ]
+  },
+  "validation_summary": {
+    "json_valid": "checked with ConvertFrom-Json after writing",
+    "small_count": "1 TLS + 2 crane + 4 ground = 7, under 20",
+    "medium_count": "1 TLS + 1 lidar + 1 tracker + 4 crane + 6 ground = 13, or 14 if T-Mac counts, under 20",
+    "open_items": [
+      "Zivid, T-Mac, AT960-XR, API, FARO prices need quotes",
+      "RTC360 price is disputed ($38k vs $75k+)",
+      "Hesai XT32 values come from sensor_models.json, not re-checked",
+      "No MotionCam URDF or CAD exists; PhoXi S/M mesh is a look-alike",
+      "AMR deck 0.30-0.35 m conflicts with a 0.3 m clearance assumption",
+      "AMR pose is not accurate enough; registration must carry pose",
+      "Whether T-Mac counts toward the 20 limit is unresolved"
+    ],
+    "caveat": "Draft only. No final hardware selection. No code was edited."
+  }
+}
+

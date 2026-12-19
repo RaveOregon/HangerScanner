@@ -1,0 +1,382 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hanger Scanner Viewer (prototype)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #ddd; font: 13px system-ui, sans-serif; overflow: hidden; }
+  #panel { position: absolute; top: 8px; left: 8px; box-sizing: border-box; width: min(290px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 10px; background: rgba(20,20,20,.85); border: 1px solid #333; border-radius: 6px; }
+  #panel label { display: block; margin: 8px 0 2px; }
+  #panel input[type=range] { width: 100%; }
+  #stats { margin-top: 10px; border-top: 1px solid #333; padding-top: 6px; }
+  #stats div { display: flex; justify-content: space-between; }
+  #legend span { display: inline-block; margin: 2px 6px 0 0; }
+  #legend i { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }
+  #partial { display: none; margin-top: 8px; padding: 6px; background: #5a3a00; border: 2px solid #fb0; color: #fd8; font-weight: bold; }
+  #partial ul { margin: 4px 0 0; padding-left: 16px; font-weight: normal; }
+  #runIn { width: 100%; box-sizing: border-box; }
+  #panel input[type=file] { max-width: 100%; }
+  #pb { display: flex; gap: 6px; align-items: center; } #pb input { flex: 1; min-width: 0; }
+  .mlabel { position: absolute; left: 0; top: 0; pointer-events: none; padding: 1px 5px; background: rgba(0,0,0,.65); color: #9fe; border: 1px solid #355; border-radius: 3px; font-size: 11px; white-space: nowrap; }
+  #models label { display: inline-block; margin: 2px 8px 2px 0; }
+  @media (max-width: 400px) { #panel { font-size: 12px; padding: 6px; } }
+  #msg { color: #f88; margin-top: 6px; white-space: pre-wrap; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="panel">
+  <strong>Hanger Scanner Viewer</strong>
+  <label>Run folder (relative URL, e.g. ../outputs/smoke_787)
+    <input id="runIn" list="runs" placeholder="../outputs/smoke_787">
+    <datalist id="runs"><option value="../outputs/smoke_787"><option value="../outputs/smoke_787_cont"><option value="../outputs/smoke_cube"><option value="../outputs/small_full_stop"></datalist></label>
+  <button id="runGo">Load run</button> <button id="plyGo" disabled>Load cloud.ply (max 60 MB)</button>
+  <label>run_log.json <input id="logFile" type="file" accept=".json,application/json"></label>
+  <label>score.json <input id="scoreFile" type="file" accept=".json,application/json"></label>
+  <label>cloud.ply <input id="plyFile" type="file" accept=".ply"></label>
+  <div id="models" style="margin-top:8px;border-top:1px solid #333;padding-top:6px"><strong>Product models</strong> (metres, Z up)<br>
+    <button id="mGo">Load models</button> <button id="mScene">Model test scene</button><br>
+    <label><input type="checkbox" id="mVis" checked> Models</label><label><input type="checkbox" id="mCol"> Collision</label><label><input type="checkbox" id="mFov" checked> FOV</label><label><input type="checkbox" id="mLab" checked> Labels</label>
+    <div id="mInfo"></div></div>
+  <div id="partial"></div>
+  <label>Point size: <span id="psVal">2</span></label>
+  <input id="ps" type="range" min="1" max="20" step="0.5" value="2">
+  <div id="legend"></div>
+  <div id="stats">
+    <div><span>Points</span><b id="sPts">-</b></div>
+    <div><span>Coverage</span><b id="sCov">-</b></div>
+    <div><span>RMS point to mesh (point accuracy)</span><b id="sRmsP2M">-</b></div>
+    <div><span>RMS sample to cloud (published ~20 mm)</span><b id="sRmsS2C">-</b></div>
+    <div><span>RMS legacy (rms_mm, fallback)</span><b id="sRms">-</b></div>
+    <div><span>Coverage 100 mm</span><b id="sCov100">-</b></div>
+    <div><span>Captured / planned</span><b id="sCap">-</b></div>
+    <div><span>Crane / ground</span><b id="sCg">-</b></div>
+    <div><span>Run</span><b id="sRun">-</b></div>
+    <div><span>Time</span><b id="sTime">-</b></div>
+  </div>
+  <div id="pbWrap" style="display:none"><div id="pb"><button id="play">Play</button><input id="pbR" type="range" min="0" max="0" value="0"></div><div id="pbT"></div></div>
+  <div id="msg"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { summarize, rmsDisplay } from './summary.mjs';
+import { buildModels } from './models.mjs';
+
+const $ = id => document.getElementById(id);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x111111);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.001, 1e5);
+camera.up.set(0, 0, 1); // Z up, same as URDF/hangar frames; set before OrbitControls
+camera.position.set(0, -2.1, 2.1);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.AxesHelper(0.5));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(2, -3, 5); scene.add(sun);
+
+const material = new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true });
+let points = null;
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+let models = null;
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); if (models) models.updateLabels(camera, innerWidth, innerHeight); });
+
+const msg = t => { $('msg').textContent = t || ''; };
+
+$('ps').addEventListener('input', e => {
+  material.size = +e.target.value; $('psVal').textContent = e.target.value;
+});
+
+// ---- PLY parsing (ascii, binary_little_endian, binary_big_endian; vertex element only) ----
+const TYPES = {
+  char: ['getInt8', 1], int8: ['getInt8', 1], uchar: ['getUint8', 1], uint8: ['getUint8', 1],
+  short: ['getInt16', 2], int16: ['getInt16', 2], ushort: ['getUint16', 2], uint16: ['getUint16', 2],
+  int: ['getInt32', 4], int32: ['getInt32', 4], uint: ['getUint32', 4], uint32: ['getUint32', 4],
+  float: ['getFloat32', 4], float32: ['getFloat32', 4], double: ['getFloat64', 8], float64: ['getFloat64', 8],
+};
+
+function parsePLY(buf) {
+  const bytes = new Uint8Array(buf);
+  const head = new TextDecoder().decode(bytes.subarray(0, Math.min(bytes.length, 65536)));
+  const m = head.match(/end_header\r?\n/);
+  if (!head.startsWith('ply') || !m) throw new Error('Not a PLY file');
+  const bodyStart = m.index + m[0].length; // header is ASCII so char index == byte index
+  let format = '', elements = [];
+  for (const line of head.slice(0, m.index).split(/\r?\n/)) {
+    const t = line.trim().split(/\s+/);
+    if (t[0] === 'format') format = t[1];
+    else if (t[0] === 'element') elements.push({ name: t[1], count: +t[2], props: [] });
+    else if (t[0] === 'property' && elements.length) {
+      const e = elements[elements.length - 1];
+      if (t[1] === 'list') e.props.push({ name: t[4], list: true, countType: t[2], type: t[3] });
+      else e.props.push({ name: t[2], type: t[1] });
+    }
+  }
+  const v = elements.find(e => e.name === 'vertex');
+  if (!v) throw new Error('PLY has no vertex element');
+  if (v !== elements[0]) throw new Error('vertex must be the first element');
+  if (v.props.some(p => p.list)) throw new Error('list properties in vertex not supported');
+  const n = v.count, cols = {};
+  v.props.forEach(p => { cols[p.name] = new Float32Array(n); });
+
+  if (format === 'ascii') {
+    const lines = new TextDecoder().decode(bytes.subarray(bodyStart)).split(/\r?\n/);
+    for (let i = 0; i < n; i++) {
+      const t = (lines[i] || '').trim().split(/\s+/);
+      v.props.forEach((p, j) => { cols[p.name][i] = +t[j]; });
+    }
+  } else if (format === 'binary_little_endian' || format === 'binary_big_endian') {
+    const le = format === 'binary_little_endian';
+    const dv = new DataView(buf, bodyStart);
+    const info = v.props.map(p => {
+      const ty = TYPES[p.type]; if (!ty) throw new Error('Unknown PLY type ' + p.type); return ty;
+    });
+    const stride = info.reduce((a, t) => a + t[1], 0);
+    if (bodyStart + stride * n > buf.byteLength) throw new Error('PLY body truncated');
+    let off = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < info.length; j++) {
+        cols[v.props[j].name][i] = dv[info[j][0]](off, le); off += info[j][1];
+      }
+    }
+  } else throw new Error('Unsupported PLY format: ' + format);
+  return { n, cols, names: v.props.map(p => p.name) };
+}
+
+// ---- sensor-id coloring ----
+const SENSOR_NAMES = ['sensor_id', 'sensor', 'sensorid', 'scanner_id', 'device_id', 'camera_id', 'scalar_sensor_id'];
+function palette(i) { return new THREE.Color().setHSL(((i * 0.618034) % 1), 0.75, 0.55); }
+
+function showCloud({ n, cols, names }) {
+  if (points) { scene.remove(points); points.geometry.dispose(); points = null; }
+  for (const k of ['x', 'y', 'z']) if (!cols[k]) throw new Error('PLY missing property ' + k);
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { pos[3*i] = cols.x[i]; pos[3*i+1] = cols.y[i]; pos[3*i+2] = cols.z[i]; }
+  const sName = names.find(k => SENSOR_NAMES.includes(k.toLowerCase()));
+  const color = new Float32Array(n * 3), ids = new Map();
+  for (let i = 0; i < n; i++) {
+    let c;
+    if (sName) {
+      const id = cols[sName][i];
+      if (!ids.has(id)) ids.set(id, ids.size);
+      c = palette(ids.get(id));
+    } else if (cols.red) {
+      const s = cols.red.some ? 1 : 1;
+      c = new THREE.Color(cols.red[i] / 255 * s, cols.green[i] / 255, cols.blue[i] / 255);
+    } else c = new THREE.Color(0xcccccc);
+    color[3*i] = c.r; color[3*i+1] = c.g; color[3*i+2] = c.b;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  g.computeBoundingSphere();
+  points = new THREE.Points(g, material);
+  scene.add(points);
+  const bs = g.boundingSphere;
+  controls.target.copy(bs.center);
+  camera.position.copy(bs.center).add(new THREE.Vector3(0, -Math.max(bs.radius, 1e-3) * 1.8, Math.max(bs.radius, 1e-3) * 1.8));
+  camera.near = bs.radius / 1000 || 0.001; camera.far = bs.radius * 100 || 1e3; camera.updateProjectionMatrix();
+  controls.update();
+  $('sPts').textContent = n.toLocaleString();
+  const lg = $('legend'); lg.textContent = '';
+  if (sName) {
+    const h = document.createElement('div'); h.textContent = 'Sensor id (' + sName + '):'; lg.appendChild(h);
+    [...ids.entries()].slice(0, 32).forEach(([id, idx]) => {
+      const s = document.createElement('span'), b = document.createElement('i');
+      b.style.background = '#' + palette(idx).getHexString();
+      s.append(b, String(id)); lg.appendChild(s);
+    });
+  } else lg.textContent = 'No sensor-id property in PLY; using vertex colors or gray.';
+}
+
+// ---- run summary (logic in summary.mjs) ----
+let lastLog = null, lastScore = null, pathObj = null, marker = null, playing = false, pathPts = [];
+const pct = x => typeof x === 'number' ? (x * 100).toFixed(2) + ' %' : '-';
+const n = x => x === undefined || x === null ? '-' : String(x);
+
+function showSummary() {
+  if (!lastLog) return;
+  const s = summarize(lastLog, lastScore);
+  $('sCov').textContent = pct(s.coverage3);
+  $('sCov100').textContent = pct(s.coverage100);
+  const rd = rmsDisplay(s);
+  $('sRmsP2M').textContent = rd.pointToMesh;
+  $('sRmsS2C').textContent = rd.sampleToCloud;
+  $('sRms').textContent = rd.legacy;
+  $('sCap').textContent = n(s.captured) + ' / ' + n(s.planned);
+  $('sCg').textContent = s.sensors ? s.crane + ' / ' + s.ground : '-';
+  $('sTime').textContent = typeof s.timeS === 'number' ? s.timeS.toFixed(1) + ' s' : '-';
+  $('sRun').textContent = [s.object, s.mode].filter(Boolean).join(' ') || '-';
+  const pw = $('partial');
+  if (s.partial) {
+    pw.style.display = 'block'; pw.textContent = 'PARTIAL RUN';
+    const ul = document.createElement('ul'); s.warnings.forEach(w => { const li = document.createElement('li'); li.textContent = w; ul.appendChild(li); });
+    pw.appendChild(ul);
+  } else pw.style.display = 'none';
+  setPath(s.path, s.captured, s.planned);
+}
+
+// ---- simple path playback: needs positions in run_log (capture events or path/poses arrays) ----
+function setPath(pts, captured, planned) {
+  if (pathObj) { scene.remove(pathObj); pathObj.geometry.dispose(); pathObj = null; }
+  if (marker) { scene.remove(marker); marker = null; }
+  pathPts = pts; playing = false; $('play').textContent = 'Play';
+  const w = $('pbWrap'), r = $('pbR');
+  w.style.display = 'block';
+  if (!pts.length) {
+    r.max = 0; r.disabled = $('play').disabled = true;
+    $('pbT').textContent = 'No path positions in run_log (only counts): captured ' + n(captured) + ' of ' + n(planned) + '.';
+    return;
+  }
+  r.disabled = $('play').disabled = false; r.max = pts.length - 1; r.value = 0;
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map(q => new THREE.Vector3(...q.p)));
+  g.setDrawRange(0, 1);
+  pathObj = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xffcc00 }));
+  marker = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff4444 }));
+  scene.add(pathObj, marker);
+  if (!points) { const bs = g.computeBoundingSphere() || g.boundingSphere; controls.target.copy(g.boundingSphere.center);
+    camera.position.copy(g.boundingSphere.center).add(new THREE.Vector3(0, -Math.max(g.boundingSphere.radius, 1) * 1.8, Math.max(g.boundingSphere.radius, 1) * 1.8)); camera.far = 1e5; camera.updateProjectionMatrix(); }
+  seek(0);
+}
+function seek(i) {
+  i = Math.max(0, Math.min(pathPts.length - 1, Math.round(i)));
+  $('pbR').value = i;
+  if (pathObj) pathObj.geometry.setDrawRange(0, i + 1);
+  if (marker) marker.position.set(...pathPts[i].p);
+  $('pbT').textContent = 'Step ' + (i + 1) + ' / ' + pathPts.length;
+}
+$('pbR').addEventListener('input', e => { playing = false; $('play').textContent = 'Play'; seek(+e.target.value); });
+$('play').addEventListener('click', () => {
+  if (!pathPts.length) return;
+  playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play';
+  if (playing && +$('pbR').value >= pathPts.length - 1) seek(0);
+});
+setInterval(() => {
+  if (!playing) return;
+  const i = +$('pbR').value + 1;
+  if (i >= pathPts.length) { playing = false; $('play').textContent = 'Play'; return; }
+  seek(i);
+}, 120);
+
+// ---- loading ----
+const MAX_PLY = 60 * 1024 * 1024; // bounded: bigger clouds are refused, never auto-loaded
+async function loadPlyBuffer(buf) { showCloud(parsePLY(buf)); }
+
+$('plyFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > MAX_PLY) { msg('PLY is ' + (f.size / 1048576).toFixed(0) + ' MB; limit is 60 MB. Not loaded.'); return; }
+  try { msg(''); await loadPlyBuffer(await f.arrayBuffer()); } catch (err) { msg('PLY: ' + err.message); }
+});
+$('logFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { msg(''); lastLog = JSON.parse(await f.text()); showSummary(); } catch (err) { msg('run_log: ' + err.message); }
+});
+$('scoreFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { msg(''); lastScore = JSON.parse(await f.text()); showSummary(); } catch (err) { msg('score: ' + err.message); }
+});
+
+// run folder: same-origin relative path only
+let runBase = '';
+function cleanBase(s) {
+  s = (s || '').trim().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (!s || /^[a-z][a-z0-9+.-]*:|^\/\//i.test(s)) return null;
+  return s;
+}
+async function loadRun(raw) {
+  const b = cleanBase(raw);
+  if (!b) { msg('Use a relative folder, e.g. ../outputs/smoke_787'); return; }
+  runBase = b; msg('');
+  $('plyGo').disabled = true; lastLog = lastScore = null;
+  try {
+    const r = await fetch(b + '/run_log.json'); if (!r.ok) throw new Error('run_log.json: HTTP ' + r.status);
+    lastLog = await r.json();
+    try { const sr = await fetch(b + '/score.json'); if (sr.ok) lastScore = await sr.json(); } catch (_) {}
+    showSummary();
+    $('plyGo').disabled = false;
+    history.replaceState(null, '', '?run=' + encodeURIComponent(b));
+  } catch (err) { msg('Run: ' + err.message); }
+}
+async function loadRunPly() {
+  if (!runBase) return;
+  try {
+    const url = runBase + '/cloud.ply';
+    const h = await fetch(url, { method: 'HEAD' });
+    const len = +h.headers.get('content-length');
+    if (!len || len > MAX_PLY) { msg('cloud.ply is ' + (len ? (len / 1048576).toFixed(0) + ' MB' : 'of unknown size') + '; limit is 60 MB. Not loaded.'); return; }
+    msg('Loading cloud...');
+    const r = await fetch(url); await loadPlyBuffer(await r.arrayBuffer()); msg('');
+  } catch (err) { msg('PLY: ' + err.message); }
+}
+$('runGo').addEventListener('click', () => loadRun($('runIn').value));
+$('runIn').addEventListener('keydown', e => { if (e.key === 'Enter') loadRun($('runIn').value); });
+$('plyGo').addEventListener('click', loadRunPly);
+// ?run=<folder> loads the log and score only. ?run=<folder>&ply=1 also loads the cloud if it is under the limit.
+const qp = new URLSearchParams(location.search);
+if (qp.get('run')) { $('runIn').value = qp.get('run'); loadRun(qp.get('run')).then(() => { if (qp.get('ply') === '1') loadRunPly(); }); }
+// ---- product models (models.mjs): manifest from prototype/model_assets.py ----
+// Serve from the repo root so ../../assets/models resolves: python -m http.server 8000 (in hangerscanner/).
+// URL: index.html?scene=models  (model-only test scene)  or  ?models=1  (add models to a run).
+const labelHost = document.createElement('div');
+labelHost.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+document.body.appendChild(labelHost);
+let grid = null;
+async function loadModels(frame) {
+  const manifestUrl = qp.get('manifest') || './models_manifest.json';
+  const meshBase = (qp.get('meshbase') || '../../assets/models/').replace(/\/?$/, '/');
+  try {
+    msg('Loading models...');
+    const mr = await fetch(manifestUrl); if (!mr.ok) throw new Error(manifestUrl + ': HTTP ' + mr.status);
+    const manifest = await mr.json();
+    if (models) { scene.remove(models.group); labelHost.textContent = ''; }
+    models = await buildModels(THREE, manifest, async p => {
+      const r = await fetch(meshBase + p); if (!r.ok) throw new Error(p + ': HTTP ' + r.status);
+      return r.arrayBuffer();
+    }, labelHost);
+    scene.add(models.group);
+    applyModelToggles();
+    if (frame) {
+      if (!grid) { grid = new THREE.GridHelper(20, 20, 0x446688, 0x223344); grid.rotation.x = Math.PI / 2; scene.add(grid); }
+      controls.target.set(-1, 2, 0.8); camera.position.set(-6, -7, 5); camera.near = 0.01; camera.far = 1000; camera.updateProjectionMatrix(); controls.update();
+    }
+    const n = models.items.length;
+    $('mInfo').textContent = n + ' placements' + (manifest.skipped.length ? ', ' + manifest.skipped.length + ' skipped' : '') + (models.errors.length ? ', ' + models.errors.length + ' errors' : '');
+    msg(models.errors.join('\n'));
+    document.body.dataset.models = String(n); document.body.dataset.modelErrors = String(models.errors.length);
+  } catch (err) { msg('Models: ' + err.message); document.body.dataset.models = 'error'; }
+}
+function applyModelToggles() {
+  if (!models) return;
+  models.group.visible = $('mVis').checked;
+  models.setVisible('visual', true);
+  models.setVisible('collision', $('mCol').checked);
+  models.setVisible('fov', $('mFov').checked);
+  models.setLabels($('mLab').checked);
+}
+for (const id of ['mVis', 'mCol', 'mFov', 'mLab']) $(id).addEventListener('change', applyModelToggles);
+$('mGo').addEventListener('click', () => loadModels(!points));
+$('mScene').addEventListener('click', () => loadModels(true));
+if (qp.get('scene') === 'models') loadModels(true);
+else if (qp.get('models') === '1') loadModels(!points);
+
+window.__viewer = { summarize, seek, get models() { return models; }, get state() { return { pts: pathPts.length, lastLog }; } };</script>
+</body>
+</html>
+
+
+
+

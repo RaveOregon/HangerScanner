@@ -1,0 +1,5447 @@
+{
+ "schema": "hangerscanner.model_manifest/1",
+ "root": "assets/models",
+ "units": "m",
+ "products": [
+  {
+   "product": "ZIVID_2_PLUS_M130",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "Zivid AS",
+    "file": "zivid-ros/LICENSE",
+    "source_repo": "https://github.com/zivid/zivid-ros",
+    "commit": "1c67a65a6230bb8cacb58d92b47a483bd4ab5d32",
+    "maker_official": true
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/visual/zivid_2_plus.stl",
+       "uri": "package://zivid_description/meshes/visual/zivid_2_plus.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 4520,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.109515,
+         -0.082869,
+         -0.000507
+        ],
+        "max": [
+         0.059511,
+         0.037114,
+         0.056694
+        ],
+        "extent": [
+         0.169026,
+         0.119983,
+         0.057201
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.037114,
+         -0.109515,
+         -0.000507
+        ],
+        "max": [
+         0.082869,
+         0.059511,
+         0.056694
+        ],
+        "extent": [
+         0.119983,
+         0.169026,
+         0.057201
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.037114,
+         -0.109515,
+         -0.000507
+        ],
+        "max": [
+         0.082869,
+         0.059511,
+         0.056694
+        ],
+        "extent": [
+         0.119983,
+         0.169026,
+         0.057201
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/collision/zivid_2_plus_convex_hull.stl",
+       "uri": "package://zivid_description/meshes/collision/zivid_2_plus_convex_hull.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 296,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.108944,
+         -0.083855,
+         0.0
+        ],
+        "max": [
+         0.05894,
+         0.036511,
+         0.056271
+        ],
+        "extent": [
+         0.167884,
+         0.120367,
+         0.056271
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.036511,
+         -0.108944,
+         0.0
+        ],
+        "max": [
+         0.083855,
+         0.05894,
+         0.056271
+        ],
+        "extent": [
+         0.120367,
+         0.167884,
+         0.056271
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.036511,
+         -0.108944,
+         0.0
+        ],
+        "max": [
+         0.083855,
+         0.05894,
+         0.056271
+        ],
+        "extent": [
+         0.120367,
+         0.167884,
+         0.056271
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "optical_frame",
+     "root_from_link": [
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.04
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0,
+       0.031
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0,
+       0.0295
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "fov_mesh_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/field_of_view/zivid_2_plus_m130_fov.stl",
+       "uri": "package://zivid_description/meshes/field_of_view/zivid_2_plus_m130_fov.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 288,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.578668,
+         -2.039982,
+         -0.481165
+        ],
+        "max": [
+         0.640821,
+         -0.839982,
+         0.539165
+        ],
+        "extent": [
+         1.219488,
+         1.2,
+         1.020331
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         0.839982,
+         -0.578668,
+         -0.481165
+        ],
+        "max": [
+         2.039982,
+         0.640821,
+         0.539165
+        ],
+        "extent": [
+         1.2,
+         1.219488,
+         1.020331
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.839982,
+         -0.578668,
+         -0.481165
+        ],
+        "max": [
+         2.039982,
+         0.640821,
+         0.539165
+        ],
+        "extent": [
+         1.2,
+         1.219488,
+         1.020331
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "uncalibrated_optical_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "optical_frame",
+     "origin": {
+      "xyz": [
+       0.04,
+       0.031,
+       0.0295
+      ],
+      "rpy": [
+       -1.5707963267948966,
+       0.0,
+       -1.5707963267948966
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "fov_mesh_frame",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "fov_mesh_frame",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0.04,
+      0.031,
+      0.0295
+     ],
+     "rpy": [
+      -1.5707963267948966,
+      0.0,
+      -1.5707963267948966
+     ]
+    },
+    "base_from_optical": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.04
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      0.031
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      0.0295
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "uncalibrated spec values; hand-eye calibration needed for real use"
+   },
+   "fov_link": "fov_mesh_frame",
+   "label": "ZIVID 2 PLUS M130"
+  },
+  {
+   "product": "ZIVID_2_PLUS_M60",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "Zivid AS",
+    "file": "zivid-ros/LICENSE",
+    "source_repo": "https://github.com/zivid/zivid-ros",
+    "commit": "1c67a65a6230bb8cacb58d92b47a483bd4ab5d32",
+    "maker_official": true
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/visual/zivid_2_plus.stl",
+       "uri": "package://zivid_description/meshes/visual/zivid_2_plus.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 4520,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.109515,
+         -0.082869,
+         -0.000507
+        ],
+        "max": [
+         0.059511,
+         0.037114,
+         0.056694
+        ],
+        "extent": [
+         0.169026,
+         0.119983,
+         0.057201
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.037114,
+         -0.109515,
+         -0.000507
+        ],
+        "max": [
+         0.082869,
+         0.059511,
+         0.056694
+        ],
+        "extent": [
+         0.119983,
+         0.169026,
+         0.057201
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.037114,
+         -0.109515,
+         -0.000507
+        ],
+        "max": [
+         0.082869,
+         0.059511,
+         0.056694
+        ],
+        "extent": [
+         0.119983,
+         0.169026,
+         0.057201
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/collision/zivid_2_plus_convex_hull.stl",
+       "uri": "package://zivid_description/meshes/collision/zivid_2_plus_convex_hull.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 296,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.108944,
+         -0.083855,
+         0.0
+        ],
+        "max": [
+         0.05894,
+         0.036511,
+         0.056271
+        ],
+        "extent": [
+         0.167884,
+         0.120367,
+         0.056271
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.036511,
+         -0.108944,
+         0.0
+        ],
+        "max": [
+         0.083855,
+         0.05894,
+         0.056271
+        ],
+        "extent": [
+         0.120367,
+         0.167884,
+         0.056271
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.036511,
+         -0.108944,
+         0.0
+        ],
+        "max": [
+         0.083855,
+         0.05894,
+         0.056271
+        ],
+        "extent": [
+         0.120367,
+         0.167884,
+         0.056271
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "optical_frame",
+     "root_from_link": [
+      [
+       -0.043619387,
+       0.0,
+       0.999048222,
+       0.049
+      ],
+      [
+       -0.999048222,
+       -0.0,
+       -0.043619387,
+       0.03202
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0,
+       0.0295
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "fov_mesh_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/field_of_view/zivid_2_plus_m60_fov.stl",
+       "uri": "package://zivid_description/meshes/field_of_view/zivid_2_plus_m60_fov.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 260,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.575716,
+         -1.149,
+         -0.409343
+        ],
+        "max": [
+         0.51993,
+         -0.349,
+         0.467343
+        ],
+        "extent": [
+         1.095646,
+         0.8,
+         0.876686
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         0.349,
+         -0.575716,
+         -0.409343
+        ],
+        "max": [
+         1.149,
+         0.51993,
+         0.467343
+        ],
+        "extent": [
+         0.8,
+         1.095646,
+         0.876686
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.349,
+         -0.575716,
+         -0.409343
+        ],
+        "max": [
+         1.149,
+         0.51993,
+         0.467343
+        ],
+        "extent": [
+         0.8,
+         1.095646,
+         0.876686
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "uncalibrated_optical_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "optical_frame",
+     "origin": {
+      "xyz": [
+       0.049,
+       0.03202,
+       0.0295
+      ],
+      "rpy": [
+       -1.5707963267948966,
+       0.0,
+       -1.6144295580947547
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "fov_mesh_frame",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "fov_mesh_frame",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0.049,
+      0.03202,
+      0.0295
+     ],
+     "rpy": [
+      -1.5707963267948966,
+      0.0,
+      -1.6144295580947547
+     ]
+    },
+    "base_from_optical": [
+     [
+      -0.043619387,
+      0.0,
+      0.999048222,
+      0.049
+     ],
+     [
+      -0.999048222,
+      -0.0,
+      -0.043619387,
+      0.03202
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      0.0295
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "uncalibrated spec values; hand-eye calibration needed for real use"
+   },
+   "fov_link": "fov_mesh_frame",
+   "label": "ZIVID 2 PLUS M60"
+  },
+  {
+   "product": "ZIVID_2_PLUS_L110",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "Zivid AS",
+    "file": "zivid-ros/LICENSE",
+    "source_repo": "https://github.com/zivid/zivid-ros",
+    "commit": "1c67a65a6230bb8cacb58d92b47a483bd4ab5d32",
+    "maker_official": true
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/visual/zivid_2_plus.stl",
+       "uri": "package://zivid_description/meshes/visual/zivid_2_plus.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 4520,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.109515,
+         -0.082869,
+         -0.000507
+        ],
+        "max": [
+         0.059511,
+         0.037114,
+         0.056694
+        ],
+        "extent": [
+         0.169026,
+         0.119983,
+         0.057201
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.037114,
+         -0.109515,
+         -0.000507
+        ],
+        "max": [
+         0.082869,
+         0.059511,
+         0.056694
+        ],
+        "extent": [
+         0.119983,
+         0.169026,
+         0.057201
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.037114,
+         -0.109515,
+         -0.000507
+        ],
+        "max": [
+         0.082869,
+         0.059511,
+         0.056694
+        ],
+        "extent": [
+         0.119983,
+         0.169026,
+         0.057201
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/collision/zivid_2_plus_convex_hull.stl",
+       "uri": "package://zivid_description/meshes/collision/zivid_2_plus_convex_hull.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 296,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.108944,
+         -0.083855,
+         0.0
+        ],
+        "max": [
+         0.05894,
+         0.036511,
+         0.056271
+        ],
+        "extent": [
+         0.167884,
+         0.120367,
+         0.056271
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.036511,
+         -0.108944,
+         0.0
+        ],
+        "max": [
+         0.083855,
+         0.05894,
+         0.056271
+        ],
+        "extent": [
+         0.120367,
+         0.167884,
+         0.056271
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.036511,
+         -0.108944,
+         0.0
+        ],
+        "max": [
+         0.083855,
+         0.05894,
+         0.056271
+        ],
+        "extent": [
+         0.120367,
+         0.167884,
+         0.056271
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "optical_frame",
+     "root_from_link": [
+      [
+       -0.043619387,
+       0.0,
+       0.999048222,
+       0.049
+      ],
+      [
+       -0.999048222,
+       -0.0,
+       -0.043619387,
+       0.03202
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0,
+       0.0295
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "fov_mesh_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/field_of_view/zivid_2_plus_l110_fov.stl",
+       "uri": "package://zivid_description/meshes/field_of_view/zivid_2_plus_l110_fov.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 264,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.906946,
+         -1.749,
+         -0.64733
+        ],
+        "max": [
+         0.786064,
+         -0.749,
+         0.70533
+        ],
+        "extent": [
+         1.69301,
+         1.0,
+         1.35266
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         0.749,
+         -0.906946,
+         -0.64733
+        ],
+        "max": [
+         1.749,
+         0.786064,
+         0.70533
+        ],
+        "extent": [
+         1.0,
+         1.69301,
+         1.35266
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.749,
+         -0.906946,
+         -0.64733
+        ],
+        "max": [
+         1.749,
+         0.786064,
+         0.70533
+        ],
+        "extent": [
+         1.0,
+         1.69301,
+         1.35266
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "uncalibrated_optical_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "optical_frame",
+     "origin": {
+      "xyz": [
+       0.049,
+       0.03202,
+       0.0295
+      ],
+      "rpy": [
+       -1.5707963267948966,
+       0.0,
+       -1.6144295580947547
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "fov_mesh_frame",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "fov_mesh_frame",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0.049,
+      0.03202,
+      0.0295
+     ],
+     "rpy": [
+      -1.5707963267948966,
+      0.0,
+      -1.6144295580947547
+     ]
+    },
+    "base_from_optical": [
+     [
+      -0.043619387,
+      0.0,
+      0.999048222,
+      0.049
+     ],
+     [
+      -0.999048222,
+      -0.0,
+      -0.043619387,
+      0.03202
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      0.0295
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "uncalibrated spec values; hand-eye calibration needed for real use"
+   },
+   "fov_link": "fov_mesh_frame",
+   "label": "ZIVID 2 PLUS L110"
+  },
+  {
+   "product": "ZIVID_3_XL250",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "Zivid AS",
+    "file": "zivid-ros/LICENSE",
+    "source_repo": "https://github.com/zivid/zivid-ros",
+    "commit": "1c67a65a6230bb8cacb58d92b47a483bd4ab5d32",
+    "maker_official": true
+   },
+   "links": [
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/visual/zivid_3.stl",
+       "uri": "package://zivid_description/meshes/visual/zivid_3.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 7276,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.192752,
+         -0.093093,
+         -1.4e-05
+        ],
+        "max": [
+         0.14276,
+         0.039438,
+         0.069856
+        ],
+        "extent": [
+         0.335512,
+         0.132531,
+         0.06987
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.039438,
+         -0.192752,
+         -1.4e-05
+        ],
+        "max": [
+         0.093093,
+         0.14276,
+         0.069856
+        ],
+        "extent": [
+         0.132531,
+         0.335512,
+         0.06987
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.039438,
+         -0.192752,
+         -1.4e-05
+        ],
+        "max": [
+         0.093093,
+         0.14276,
+         0.069856
+        ],
+        "extent": [
+         0.132531,
+         0.335512,
+         0.06987
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/collision/zivid_3_convex_hull.stl",
+       "uri": "package://zivid_description/meshes/collision/zivid_3_convex_hull.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 196,
+       "watertight": true,
+       "bounds_native": {
+        "min": [
+         -0.192,
+         -0.092,
+         0.0
+        ],
+        "max": [
+         0.144,
+         0.04,
+         0.068
+        ],
+        "extent": [
+         0.336,
+         0.132,
+         0.068
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.04,
+         -0.192,
+         0.0
+        ],
+        "max": [
+         0.092,
+         0.144,
+         0.068
+        ],
+        "extent": [
+         0.132,
+         0.336,
+         0.068
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.04,
+         -0.192,
+         0.0
+        ],
+        "max": [
+         0.092,
+         0.144,
+         0.068
+        ],
+        "extent": [
+         0.132,
+         0.336,
+         0.068
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "optical_frame",
+     "root_from_link": [
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.047
+      ],
+      [
+       -1.0,
+       0.0,
+       0.0,
+       0.1005
+      ],
+      [
+       0.0,
+       -1.0,
+       0.0,
+       0.0365
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "fov_mesh_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         1.5707963267948966
+        ]
+       },
+       "origin_matrix": [
+        [
+         0.0,
+         -1.0,
+         0.0,
+         0.0
+        ],
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "zivid-ros/meshes/field_of_view/zivid_3_xl250_fov.stl",
+       "uri": "package://zivid_description/meshes/field_of_view/zivid_3_xl250_fov.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 244,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -1.668125,
+         -5.04704,
+         -1.732129
+        ],
+        "max": [
+         1.869132,
+         -1.347039,
+         1.805129
+        ],
+        "extent": [
+         3.537258,
+         3.7,
+         3.537258
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         1.347039,
+         -1.668125,
+         -1.732129
+        ],
+        "max": [
+         5.04704,
+         1.869132,
+         1.805129
+        ],
+        "extent": [
+         3.7,
+         3.537258,
+         3.537258
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         1.347039,
+         -1.668125,
+         -1.732129
+        ],
+        "max": [
+         5.04704,
+         1.869132,
+         1.805129
+        ],
+        "extent": [
+         3.7,
+         3.537258,
+         3.537258
+        ]
+       }
+      }
+     ],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "uncalibrated_optical_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "optical_frame",
+     "origin": {
+      "xyz": [
+       0.047,
+       0.1005,
+       0.0365
+      ],
+      "rpy": [
+       -1.5707963267948966,
+       0.0,
+       -1.5707963267948966
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "fov_mesh_frame",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "fov_mesh_frame",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "optical_frame": {
+    "name": "optical_frame",
+    "parent": "base_link",
+    "origin": {
+     "xyz": [
+      0.047,
+      0.1005,
+      0.0365
+     ],
+     "rpy": [
+      -1.5707963267948966,
+      0.0,
+      -1.5707963267948966
+     ]
+    },
+    "base_from_optical": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.047
+     ],
+     [
+      -1.0,
+      0.0,
+      0.0,
+      0.1005
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0,
+      0.0365
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "note": "uncalibrated spec values; hand-eye calibration needed for real use"
+   },
+   "fov_link": "fov_mesh_frame",
+   "label": "ZIVID 3 XL250"
+  },
+  {
+   "product": "PhoXi_S",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "MIT",
+    "holder": "Photoneo s.r.o.",
+    "file": "phoxi_camera/LICENSE",
+    "source_repo": "https://github.com/photoneo/phoxi_camera",
+    "commit": "690aa291e08d7e84431b673976c79e29e06659c4",
+    "maker_official": true
+   },
+   "links": [
+    {
+     "name": "scanner",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         1.5707,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         9.6327e-05,
+         0.0,
+         0.999999995,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.999999995,
+         0.0,
+         9.6327e-05,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "phoxi_camera/meshes/visual/PhoXi_S.f.STL",
+       "uri": "package://phoxi_camera/meshes/visual/PhoXi_S.f.STL",
+       "scale": [
+        0.001,
+        0.001,
+        0.001
+       ],
+       "unit_scale_to_m": 0.001,
+       "native_units": "mm",
+       "triangles": 74724,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -51.050632,
+         -2e-06,
+         -147.800003
+        ],
+        "max": [
+         25.504004,
+         67.900002,
+         147.800003
+        ],
+        "extent": [
+         76.554636,
+         67.900003,
+         295.600006
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.147802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.147798,
+         0.0679,
+         0.051064
+        ],
+        "extent": [
+         0.2956,
+         0.0679,
+         0.076568
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.147802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.147798,
+         0.0679,
+         0.051064
+        ],
+        "extent": [
+         0.2956,
+         0.0679,
+         0.076568
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         1.5707,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         9.6327e-05,
+         0.0,
+         0.999999995,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.999999995,
+         0.0,
+         9.6327e-05,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "phoxi_camera/meshes/collision/PhoXi_S.c.STL",
+       "uri": "package://phoxi_camera/meshes/collision/PhoXi_S.c.STL",
+       "scale": [
+        0.001,
+        0.001,
+        0.001
+       ],
+       "unit_scale_to_m": 0.001,
+       "native_units": "mm",
+       "triangles": 5000,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -51.05587,
+         -2e-06,
+         -147.800003
+        ],
+        "max": [
+         25.504004,
+         67.899422,
+         147.800003
+        ],
+        "extent": [
+         76.559874,
+         67.899423,
+         295.600006
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.147802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.147798,
+         0.067899,
+         0.051066
+        ],
+        "extent": [
+         0.2956,
+         0.067899,
+         0.07657
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.147802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.147798,
+         0.067899,
+         0.051066
+        ],
+        "extent": [
+         0.2956,
+         0.067899,
+         0.07657
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "sensor",
+     "root_from_link": [
+      [
+       -0.963863296,
+       -0.0,
+       0.266397348,
+       -0.117384532
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.0299
+      ],
+      [
+       0.266397348,
+       0.0,
+       0.963863296,
+       0.005287753
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "scanner_to_sensor_joint",
+     "type": "fixed",
+     "parent": "scanner",
+     "child": "sensor",
+     "origin": {
+      "xyz": [
+       -0.1173845315,
+       0.0299,
+       0.005287752939
+      ],
+      "rpy": [
+       0.0,
+       -0.2696533694331239,
+       3.141592653589793
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "optical_frame": {
+    "name": "sensor",
+    "parent": "scanner",
+    "origin": {
+     "xyz": [
+      -0.1173845315,
+      0.0299,
+      0.005287752939
+     ],
+     "rpy": [
+      0.0,
+      -0.2696533694331239,
+      3.141592653589793
+     ]
+    },
+    "base_from_optical": [
+     [
+      -0.963863296,
+      -0.0,
+      0.266397348,
+      -0.117384532
+     ],
+     [
+      0.0,
+      -1.0,
+      -0.0,
+      0.0299
+     ],
+     [
+      0.266397348,
+      0.0,
+      0.963863296,
+      0.005287753
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "fov_link": null,
+   "caveats": [
+    "PhoXi S/M look-alike, not MotionCam-3D",
+    "no FOV mesh upstream"
+   ],
+   "label": "PhoXi S"
+  },
+  {
+   "product": "PhoXi_M",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "MIT",
+    "holder": "Photoneo s.r.o.",
+    "file": "phoxi_camera/LICENSE",
+    "source_repo": "https://github.com/photoneo/phoxi_camera",
+    "commit": "690aa291e08d7e84431b673976c79e29e06659c4",
+    "maker_official": true
+   },
+   "links": [
+    {
+     "name": "scanner",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         1.5707,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         9.6327e-05,
+         0.0,
+         0.999999995,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.999999995,
+         0.0,
+         9.6327e-05,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "phoxi_camera/meshes/visual/PhoXi_M.f.STL",
+       "uri": "package://phoxi_camera/meshes/visual/PhoXi_M.f.STL",
+       "scale": [
+        0.001,
+        0.001,
+        0.001
+       ],
+       "unit_scale_to_m": 0.001,
+       "native_units": "mm",
+       "triangles": 74984,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -51.050632,
+         -2e-06,
+         -207.800003
+        ],
+        "max": [
+         25.504004,
+         67.900002,
+         207.800003
+        ],
+        "extent": [
+         76.554636,
+         67.900003,
+         415.600006
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.207802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.207798,
+         0.0679,
+         0.05107
+        ],
+        "extent": [
+         0.4156,
+         0.0679,
+         0.076574
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.207802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.207798,
+         0.0679,
+         0.05107
+        ],
+        "extent": [
+         0.4156,
+         0.0679,
+         0.076574
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         1.5707,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         9.6327e-05,
+         0.0,
+         0.999999995,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.999999995,
+         0.0,
+         9.6327e-05,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "phoxi_camera/meshes/collision/PhoXi_M.c.STL",
+       "uri": "package://phoxi_camera/meshes/collision/PhoXi_M.c.STL",
+       "scale": [
+        0.001,
+        0.001,
+        0.001
+       ],
+       "unit_scale_to_m": 0.001,
+       "native_units": "mm",
+       "triangles": 5000,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -51.05587,
+         -2e-06,
+         -207.800003
+        ],
+        "max": [
+         25.504004,
+         67.899422,
+         207.800003
+        ],
+        "extent": [
+         76.559874,
+         67.899423,
+         415.600006
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.207802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.207798,
+         0.067899,
+         0.051072
+        ],
+        "extent": [
+         0.4156,
+         0.067899,
+         0.076576
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.207802,
+         -0.0,
+         -0.025504
+        ],
+        "max": [
+         0.207798,
+         0.067899,
+         0.051072
+        ],
+        "extent": [
+         0.4156,
+         0.067899,
+         0.076576
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "sensor",
+     "root_from_link": [
+      [
+       -0.979045472,
+       -0.0,
+       0.203641751,
+       -0.176277237
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.0299
+      ],
+      [
+       0.203641751,
+       0.0,
+       0.979045472,
+       0.002164826
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "scanner_to_sensor_joint",
+     "type": "fixed",
+     "parent": "scanner",
+     "child": "sensor",
+     "origin": {
+      "xyz": [
+       -0.176277236938477,
+       0.0299,
+       0.002164826095
+      ],
+      "rpy": [
+       0.0,
+       -0.20507618710933373,
+       3.141592653589793
+      ]
+     },
+     "axis": null
+    }
+   ],
+   "optical_frame": {
+    "name": "sensor",
+    "parent": "scanner",
+    "origin": {
+     "xyz": [
+      -0.176277236938477,
+      0.0299,
+      0.002164826095
+     ],
+     "rpy": [
+      0.0,
+      -0.20507618710933373,
+      3.141592653589793
+     ]
+    },
+    "base_from_optical": [
+     [
+      -0.979045472,
+      -0.0,
+      0.203641751,
+      -0.176277237
+     ],
+     [
+      0.0,
+      -1.0,
+      -0.0,
+      0.0299
+     ],
+     [
+      0.203641751,
+      0.0,
+      0.979045472,
+      0.002164826
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "fov_link": null,
+   "caveats": [
+    "PhoXi S/M look-alike, not MotionCam-3D",
+    "no FOV mesh upstream"
+   ],
+   "label": "PhoXi M"
+  },
+  {
+   "product": "MiR250",
+   "frame_convention": "URDF, metres, z up, x forward (REP-103)",
+   "license": {
+    "spdx": "BSD-3-Clause",
+    "holder": "DFKI GmbH and contributors",
+    "file": "mir_robot/LICENSE",
+    "source_repo": "https://github.com/DFKI-NI/mir_robot",
+    "commit": "0f32785392019e19dc8919e573f63ab3c85b5c0c",
+    "maker_official": false
+   },
+   "links": [
+    {
+     "name": "base_footprint",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "base_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         -0.004485,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         -0.004485
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/visual/mir_250_base.stl",
+       "uri": "package://mir_description/meshes/visual/mir_250_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 23208,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.400165,
+         -0.290165,
+         0.034336
+        ],
+        "max": [
+         0.400165,
+         0.290165,
+         0.303046
+        ],
+        "extent": [
+         0.80033,
+         0.58033,
+         0.26871
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.40465,
+         -0.290165,
+         0.034336
+        ],
+        "max": [
+         0.39568,
+         0.290165,
+         0.303046
+        ],
+        "extent": [
+         0.80033,
+         0.58033,
+         0.26871
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.40465,
+         -0.290165,
+         0.034336
+        ],
+        "max": [
+         0.39568,
+         0.290165,
+         0.303046
+        ],
+        "extent": [
+         0.80033,
+         0.58033,
+         0.26871
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         -0.004485,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         -0.004485
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/collision/mir_250_base.stl",
+       "uri": "package://mir_description/meshes/collision/mir_250_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 4442,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.399737,
+         -0.289775,
+         0.034342
+        ],
+        "max": [
+         0.399743,
+         0.289766,
+         0.3
+        ],
+        "extent": [
+         0.79948,
+         0.579541,
+         0.265658
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.404222,
+         -0.289775,
+         0.034342
+        ],
+        "max": [
+         0.395258,
+         0.289766,
+         0.3
+        ],
+        "extent": [
+         0.79948,
+         0.579541,
+         0.265658
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.404222,
+         -0.289775,
+         0.034342
+        ],
+        "max": [
+         0.395258,
+         0.289766,
+         0.3
+        ],
+        "extent": [
+         0.79948,
+         0.579541,
+         0.265658
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "imu_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.25
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "imu_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.25
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "us_1_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.45
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.12
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.16
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "us_2_frame",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.45
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.12
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.16
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    },
+    {
+     "name": "left_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.2015
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.1
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.1,
+       "length_m": 0.038,
+       "axis_local": "z"
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.1,
+       "length_m": 0.038,
+       "axis_local": "z"
+      }
+     ]
+    },
+    {
+     "name": "right_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.2015
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.1
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.1,
+       "length_m": 0.038,
+       "axis_local": "z"
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.1,
+       "length_m": 0.038,
+       "axis_local": "z"
+      }
+     ]
+    },
+    {
+     "name": "fl_caster_rotation_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.299215
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.1565
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/visual/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 18121,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.237341,
+         0.158153,
+         0.034421
+        ],
+        "max": [
+         0.328629,
+         0.217174,
+         0.156595
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/collision/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 905,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.237368,
+         0.157889,
+         0.033945
+        ],
+        "max": [
+         0.328736,
+         0.217162,
+         0.156617
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "fl_caster_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.261015
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0625
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ]
+    },
+    {
+     "name": "fr_caster_rotation_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.299215
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.1565
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/visual/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 18121,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.237341,
+         -0.217847,
+         0.034421
+        ],
+        "max": [
+         0.328629,
+         -0.158826,
+         0.156595
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/collision/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 905,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         0.237368,
+         -0.218111,
+         0.033945
+        ],
+        "max": [
+         0.328736,
+         -0.158838,
+         0.156617
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "fr_caster_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       0.261015
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0625
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ]
+    },
+    {
+     "name": "bl_caster_rotation_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.300485
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.1565
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/visual/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 18121,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.362359,
+         0.158153,
+         0.034421
+        ],
+        "max": [
+         -0.271071,
+         0.217174,
+         0.156595
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/collision/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 905,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.362332,
+         0.157889,
+         0.033945
+        ],
+        "max": [
+         -0.270964,
+         0.217162,
+         0.156617
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "bl_caster_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.338685
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0625
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ]
+    },
+    {
+     "name": "br_caster_rotation_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.300485
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.1565
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/visual/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/visual/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 18121,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061874,
+         -0.029847,
+         -0.122079
+        ],
+        "max": [
+         0.029414,
+         0.029174,
+         9.5e-05
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.362359,
+         -0.217847,
+         0.034421
+        ],
+        "max": [
+         -0.271071,
+         -0.158826,
+         0.156595
+        ],
+        "extent": [
+         0.091288,
+         0.059022,
+         0.122174
+        ]
+       }
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         0.0,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         -0.0,
+         0.0,
+         1.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "mesh",
+       "mesh": "mir_robot/meshes/collision/caster_wheel_base.stl",
+       "uri": "package://mir_description/meshes/collision/caster_wheel_base.stl",
+       "scale": [
+        1.0,
+        1.0,
+        1.0
+       ],
+       "unit_scale_to_m": 1.0,
+       "native_units": "m",
+       "triangles": 905,
+       "watertight": false,
+       "bounds_native": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_link_m": {
+        "min": [
+         -0.061847,
+         -0.030111,
+         -0.122555
+        ],
+        "max": [
+         0.029521,
+         0.029162,
+         0.000117
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       },
+       "bounds_root_m": {
+        "min": [
+         -0.362332,
+         -0.218111,
+         0.033945
+        ],
+        "max": [
+         -0.270964,
+         -0.158838,
+         0.156617
+        ],
+        "extent": [
+         0.091368,
+         0.059272,
+         0.122673
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "br_caster_wheel_link",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.338685
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       -0.188
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.0625
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ],
+     "collision": [
+      {
+       "origin": {
+        "xyz": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "rpy": [
+         1.5707963267948966,
+         0.0,
+         0.0
+        ]
+       },
+       "origin_matrix": [
+        [
+         1.0,
+         0.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         -1.0,
+         0.0
+        ],
+        [
+         -0.0,
+         1.0,
+         0.0,
+         0.0
+        ],
+        [
+         0.0,
+         0.0,
+         0.0,
+         1.0
+        ]
+       ],
+       "type": "cylinder",
+       "radius_m": 0.0625,
+       "length_m": 0.032,
+       "axis_local": "z"
+      }
+     ]
+    },
+    {
+     "name": "surface",
+     "root_from_link": [
+      [
+       1.0,
+       0.0,
+       0.0,
+       -0.004485
+      ],
+      [
+       0.0,
+       1.0,
+       0.0,
+       0.0
+      ],
+      [
+       0.0,
+       0.0,
+       1.0,
+       0.352
+      ],
+      [
+       0.0,
+       0.0,
+       0.0,
+       1.0
+      ]
+     ],
+     "visual": [],
+     "collision": []
+    }
+   ],
+   "joints": [
+    {
+     "name": "base_joint",
+     "type": "fixed",
+     "parent": "base_footprint",
+     "child": "base_link",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "base_link_to_imu_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "imu_link",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.25
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "imu_link_to_imu_frame_joint",
+     "type": "fixed",
+     "parent": "imu_link",
+     "child": "imu_frame",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "base_link_to_front_laser_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "front_laser_link",
+     "origin": {
+      "xyz": [
+       0.310515,
+       0.205,
+       0.1914
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.7853981633974483
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "base_link_to_back_laser_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "back_laser_link",
+     "origin": {
+      "xyz": [
+       -0.319485,
+       -0.205,
+       0.1914
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       -2.356194490192345
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "us_1_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "us_1_frame",
+     "origin": {
+      "xyz": [
+       0.45,
+       -0.12,
+       0.16
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "us_2_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "us_2_frame",
+     "origin": {
+      "xyz": [
+       0.45,
+       0.12,
+       0.16
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": null
+    },
+    {
+     "name": "left_wheel_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "left_wheel_link",
+     "origin": {
+      "xyz": [
+       0.0,
+       0.2015,
+       0.1
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "right_wheel_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "right_wheel_link",
+     "origin": {
+      "xyz": [
+       0.0,
+       -0.2015,
+       0.1
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "fl_caster_rotation_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "fl_caster_rotation_link",
+     "origin": {
+      "xyz": [
+       0.299215,
+       0.188,
+       0.1565
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "fl_caster_wheel_joint",
+     "type": "continuous",
+     "parent": "fl_caster_rotation_link",
+     "child": "fl_caster_wheel_link",
+     "origin": {
+      "xyz": [
+       -0.0382,
+       0.0,
+       -0.094
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "fr_caster_rotation_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "fr_caster_rotation_link",
+     "origin": {
+      "xyz": [
+       0.299215,
+       -0.188,
+       0.1565
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "fr_caster_wheel_joint",
+     "type": "continuous",
+     "parent": "fr_caster_rotation_link",
+     "child": "fr_caster_wheel_link",
+     "origin": {
+      "xyz": [
+       -0.0382,
+       -0.0,
+       -0.094
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "bl_caster_rotation_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "bl_caster_rotation_link",
+     "origin": {
+      "xyz": [
+       -0.300485,
+       0.188,
+       0.1565
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "bl_caster_wheel_joint",
+     "type": "continuous",
+     "parent": "bl_caster_rotation_link",
+     "child": "bl_caster_wheel_link",
+     "origin": {
+      "xyz": [
+       -0.0382,
+       0.0,
+       -0.094
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "br_caster_rotation_joint",
+     "type": "continuous",
+     "parent": "base_link",
+     "child": "br_caster_rotation_link",
+     "origin": {
+      "xyz": [
+       -0.300485,
+       -0.188,
+       0.1565
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    },
+    {
+     "name": "br_caster_wheel_joint",
+     "type": "continuous",
+     "parent": "br_caster_rotation_link",
+     "child": "br_caster_wheel_link",
+     "origin": {
+      "xyz": [
+       -0.0382,
+       -0.0,
+       -0.094
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "base_link_surface_joint",
+     "type": "fixed",
+     "parent": "base_link",
+     "child": "surface",
+     "origin": {
+      "xyz": [
+       -0.004485,
+       0.0,
+       0.352
+      ],
+      "rpy": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ]
+    }
+   ],
+   "extra_meshes": [
+    {
+     "mesh": "mir_robot/meshes/visual/wheel.stl",
+     "triangles": 620,
+     "bounds_native": {
+      "min": [
+       -0.0625,
+       -0.016,
+       -0.0625
+      ],
+      "max": [
+       0.0625,
+       0.016,
+       0.0625
+      ],
+      "extent": [
+       0.125,
+       0.032,
+       0.125
+      ]
+     },
+     "note": "not referenced by the URDF (wheels are cylinders there)"
+    }
+   ],
+   "caveats": [
+    "community mesh, not MiR CAD",
+    "no top module or sensor mast"
+   ],
+   "label": "MiR250"
+  }
+ ],
+ "skipped": [],
+ "scene": {
+  "name": "models_test",
+  "up": "z",
+  "units": "m",
+  "placements": [
+   {
+    "product": "ZIVID_2_PLUS_M130",
+    "label": "ZIVID 2 PLUS M130",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {}
+   },
+   {
+    "product": "ZIVID_2_PLUS_M60",
+    "label": "ZIVID 2 PLUS M60",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     2.0,
+     -0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {}
+   },
+   {
+    "product": "ZIVID_2_PLUS_L110",
+    "label": "ZIVID 2 PLUS L110",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     4.0,
+     -0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {}
+   },
+   {
+    "product": "ZIVID_3_XL250",
+    "label": "ZIVID 3 XL250",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     7.0,
+     -0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {}
+   },
+   {
+    "product": "PhoXi_S",
+    "label": "PhoXi S",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     -2.0,
+     -0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {}
+   },
+   {
+    "product": "PhoXi_M",
+    "label": "PhoXi M",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     -3.0,
+     -0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {}
+   },
+   {
+    "product": "MiR250",
+    "label": "MiR250",
+    "world_from_root": [
+     1.0,
+     0.0,
+     0.0,
+     -3.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     -0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pose": {
+     "left_wheel_joint": 0.6,
+     "right_wheel_joint": -0.6,
+     "fl_caster_rotation_joint": 0.7,
+     "fr_caster_rotation_joint": -0.7,
+     "bl_caster_rotation_joint": 1.9,
+     "br_caster_rotation_joint": -1.9,
+     "fl_caster_wheel_joint": 0.4,
+     "fr_caster_wheel_joint": 0.8,
+     "bl_caster_wheel_joint": 1.2,
+     "br_caster_wheel_joint": 1.6
+    }
+   }
+  ]
+ }
+}

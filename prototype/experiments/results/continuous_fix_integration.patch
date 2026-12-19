@@ -1,0 +1,34 @@
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -1143,10 +1143,11 @@
+     points; harmless for coverage, larger file."""
+     MAX_BATCH_POINTS = 4_000_000
+ 
+-    def __init__(self, out, voxel, crop, old_crop):
++    def __init__(self, out, voxel, crop, old_crop, floor_cut_z=None):
+         self.dir = Path(out) / "_parts"
+         self.dir.mkdir(parents=True, exist_ok=True)
+         self.voxel, self.crop, self.old = voxel, crop, old_crop
++        self.floor_cut_z = floor_cut_z  # estimated floor + margin; floor returns are not object (None = keep)
+         self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
+         self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
+         self.n_above_old_top_kept = self.n_batches = 0
+@@ -1170,6 +1171,8 @@
+         self.n_stitched += len(pts)
+         lo, hi = self.crop
+         keep = ((pts >= lo) & (pts <= hi)).all(1)
++        if self.floor_cut_z is not None:
++            keep &= pts[:, 2] > self.floor_cut_z
+         olo, ohi = self.old
+         old_keep = ((pts >= olo) & (pts <= ohi)).all(1)
+         above = pts[:, 2] > ohi[2]
+@@ -1438,7 +1441,8 @@
+         sens = {}
+         skipped = n_cap = n_cap_crane = n_cap_ground = 0
+         sink = _CloudSink(out, voxel, crop_box(found, sim.known_hangar, 0.15),
+-                          (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5))
++                          (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5),
++                          floor_cut_z=float(sim.known_hangar["bounds_min"][2]) + cfg.get("cloud_floor_margin_m", 0.02))
+         if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
+             order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
+         attempted, truncated, t_cap = 0, False, time.perf_counter()

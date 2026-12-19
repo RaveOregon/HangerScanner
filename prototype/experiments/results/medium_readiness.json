@@ -1,0 +1,445 @@
+{
+ "item": "Medium readiness (13-unit canonical Medium)",
+ "date": "2026-12-18",
+ "config": {
+  "path": "prototype/config/medium.json",
+  "validation": {
+   "errors": [],
+   "integration_keys_checked": 27,
+   "top_level_keys_dropped_vs_small": [
+    "escalation_to_medium"
+   ],
+   "ok": true
+  },
+  "smoke": {
+   "ran": "config-level only (json parse, key-coverage vs integration.py, count arithmetic)",
+   "mission_run": false,
+   "why": "integration.py reads layout.crane_fine/ground_fine only; a real small_cube run would still be a 4-bot Small run, so it would prove nothing about Medium."
+  }
+ },
+ "sensor_count": {
+  "total": 13,
+  "tls": 1,
+  "safety_lidar": 1,
+  "tracker": 1,
+  "crane_fine": 4,
+  "ground_fine": 6,
+  "bots": 5,
+  "crane_head_carrier": 1,
+  "if_6dof_target_counts": 14,
+  "imaging_fine": 10,
+  "cap": 20,
+  "markers": [
+   "all products unselected",
+   "total 13 depends on counting lidar+tracker+TLS",
+   "bot 5 carries 2 heads (assumed)",
+   "tracker count 1 (not 2)",
+   "sensor numbers inherit small.json sensor_modes placeholders",
+   "safety lidar and tracker have no simulation code",
+   "bot count and tracker not read by integration.py"
+  ]
+ },
+ "rough_cost_usd": {
+  "sensor_only": [
+   218500,
+   303300
+  ],
+  "bots_5": [
+   54000,
+   147000
+  ],
+  "crane_head_unverified": 38000,
+  "total_excl_compute_integration_target": [
+   310500,
+   488300
+  ],
+  "source": "docs/design/canonical_layouts.md (distributor/used prices; Zivid, tracker target quote only). $450k is a working target, not a rule.",
+  "small_same_basis": [
+   215400,
+   306300
+  ],
+  "small_sensor_only": [
+   134400,
+   151300
+  ],
+  "medium_sensor_only": [
+   218500,
+   303300
+  ],
+  "excluded": "compute, cabling, mounts, integration labour ($60-150k in sample BOM), crane/facility, 6DoF target, Zivid/tracker quotes"
+ },
+ "predicted_time_min_787": {
+  "model": "docs/design/time_model/reconciled/reconcile.py, canonical fleets, Medium = 1 TLS, 4 crane, 5 bots/6 fine",
+  "reconciled_base_total": {
+   "S_787_stop_reconciled_base": 313.8,
+   "S_787_cont_reconciled_base": 63.0,
+   "M_787_stop_reconciled_base": 169.8,
+   "M_787_cont_reconciled_base": 37.2
+  },
+  "monte_carlo_p10_p50_p90_and_pass_fractions": {
+   "S_787_stop": {
+    "p10": 239.62,
+    "p50": 378.48,
+    "p90": 587.45,
+    "frac_le_48": 0.0,
+    "frac_le_30": 0.0
+   },
+   "S_787_cont": {
+    "p10": 52.95,
+    "p50": 69.8,
+    "p90": 96.64,
+    "frac_le_48": 0.04,
+    "frac_le_30": 0.0
+   },
+   "M_787_stop": {
+    "p10": 131.65,
+    "p50": 206.27,
+    "p90": 321.47,
+    "frac_le_48": 0.0,
+    "frac_le_30": 0.0
+   },
+   "M_787_cont": {
+    "p10": 32.67,
+    "p50": 41.91,
+    "p90": 56.53,
+    "frac_le_48": 0.73,
+    "frac_le_30": 0.04
+   }
+  },
+  "medium_continuous_base_breakdown": {
+   "crane_min": 29.02,
+   "ground_min": 13.34,
+   "scan_min": 29.02,
+   "total_min": 37.2,
+   "bottleneck": "crane",
+   "stops": 0,
+   "raw_Mpts": 707.52,
+   "unique_Mpts": 200.98,
+   "raw_GB": 14.86,
+   "ram_whole_GB": 37.15,
+   "ram_stream_GB": 10.55,
+   "serial_min": 8.18
+  },
+  "doc_values": {
+   "medium_787_continuous": "37 base, P10-P90 33-57, 73% <= 48",
+   "medium_787_stop_and_go": "170 base, P10-P90 132-322, 0% <= 48",
+   "small_787_continuous": "63 base, P10-P90 53-97, 4% <= 48",
+   "small_787_stop_and_go": "base >> 48, best corner 55"
+  },
+  "assumptions": [
+   "787 surface 2,128 m2, coverable 0.85, rework 1.15",
+   "crane share 0.5; crane is the bottleneck",
+   "crane settle 5 s, speed 0.5 m/s, turn 25 s",
+   "overlap 0.30 (2-D rule for stop-and-go)",
+   "array_eff 0.8, crane eta 0.85, ground loss 0.04/bot",
+   "no battery, no occlusion/reachability, no safe-route detours, no tracker stop overhead (10-30 s per stop under P2)",
+   "measured Small mission gave no usable coverage: its time is not evidence"
+  ]
+ },
+ "sensor_class_sensitivity": {
+  "sigma_budget_mm": 0.8,
+  "edge_loss": 0.75,
+  "incidence": "normal only (real runs lose more)",
+  "usable_standoff_and_view": {
+   "zivid_like/dark": {
+    "standoff_m": 1.7,
+    "sigma_mm": 0.625,
+    "footprint_m2": 2.213,
+    "usable_view_m2": 1.66
+   },
+   "zivid_like/lux750": {
+    "standoff_m": 1.19,
+    "sigma_mm": 0.785,
+    "footprint_m2": 1.084,
+    "usable_view_m2": 0.813
+   },
+   "motioncam_like/dark": {
+    "standoff_m": 1.6,
+    "sigma_mm": 0.72,
+    "footprint_m2": 1.252,
+    "usable_view_m2": 0.939
+   },
+   "motioncam_like/lux750": {
+    "standoff_m": 1.18,
+    "sigma_mm": 0.797,
+    "footprint_m2": 0.681,
+    "usable_view_m2": 0.511
+   }
+  },
+  "medium_and_small_787_total_min": [
+   {
+    "class": "zivid_like",
+    "ambient": "dark",
+    "mode": "stop_and_go",
+    "standoff_m": 1.7,
+    "sigma_mm": 0.625,
+    "footprint_m2": 2.213,
+    "usable_view_m2": 1.66,
+    "capture_s": 0.5,
+    "M_787_total_min": 82.8,
+    "M_bottleneck": "crane",
+    "S_787_total_min": 149.5,
+    "S_bottleneck": "crane"
+   },
+   {
+    "class": "zivid_like",
+    "ambient": "lux750",
+    "mode": "stop_and_go",
+    "standoff_m": 1.19,
+    "sigma_mm": 0.785,
+    "footprint_m2": 1.084,
+    "usable_view_m2": 0.813,
+    "capture_s": 0.5,
+    "M_787_total_min": 149.4,
+    "M_bottleneck": "crane",
+    "S_787_total_min": 275.4,
+    "S_bottleneck": "crane"
+   },
+   {
+    "class": "motioncam_like",
+    "ambient": "dark",
+    "mode": "stop_and_go",
+    "standoff_m": 1.6,
+    "sigma_mm": 0.72,
+    "footprint_m2": 1.252,
+    "usable_view_m2": 0.939,
+    "capture_s": 0.05,
+    "M_787_total_min": 126.4,
+    "M_bottleneck": "crane",
+    "S_787_total_min": 231.9,
+    "S_bottleneck": "crane"
+   },
+   {
+    "class": "motioncam_like",
+    "ambient": "dark",
+    "mode": "continuous",
+    "standoff_m": 1.6,
+    "sigma_mm": 0.72,
+    "footprint_m2": 1.252,
+    "usable_view_m2": 0.939,
+    "capture_s": 0.05,
+    "M_787_total_min": 33.2,
+    "M_bottleneck": "crane",
+    "S_787_total_min": 55.5,
+    "S_bottleneck": "crane"
+   },
+   {
+    "class": "motioncam_like",
+    "ambient": "lux750",
+    "mode": "stop_and_go",
+    "standoff_m": 1.18,
+    "sigma_mm": 0.797,
+    "footprint_m2": 0.681,
+    "usable_view_m2": 0.511,
+    "capture_s": 0.05,
+    "M_787_total_min": 212.1,
+    "M_bottleneck": "crane",
+    "S_787_total_min": 393.7,
+    "S_bottleneck": "crane"
+   },
+   {
+    "class": "motioncam_like",
+    "ambient": "lux750",
+    "mode": "continuous",
+    "standoff_m": 1.18,
+    "sigma_mm": 0.797,
+    "footprint_m2": 0.681,
+    "usable_view_m2": 0.511,
+    "capture_s": 0.05,
+    "M_787_total_min": 42.1,
+    "M_bottleneck": "crane",
+    "S_787_total_min": 72.3,
+    "S_bottleneck": "crane"
+   }
+  ],
+  "medium_787_one_at_a_time": {
+   "motioncam_like/lux750/cont": {
+    "base_total_min": 42.1,
+    "one_at_a_time_[better,worse]": {
+     "crane_v (0.67 / 0.2)": [
+      36.1,
+      78.1
+     ],
+     "usable_view_m2 (dark standoff vs lux750)": [
+      33.2,
+      48.8
+     ],
+     "crane_turn_s (15 / 40)": [
+      38.1,
+      48.1
+     ],
+     "array_eff (0.9 / 0.6)": [
+      39.4,
+      49.4
+     ],
+     "rework (1.0 / 1.3)": [
+      37.6,
+      46.7
+     ],
+     "overlap (0.25 / 0.40)": [
+      39.7,
+      48.2
+     ],
+     "crane_settle_s (2 / 15)": [
+      42.1,
+      42.1
+     ],
+     "capture_s (0.05 / 1.0)": [
+      42.1,
+      42.1
+     ]
+    }
+   },
+   "motioncam_like/lux750/stop": {
+    "base_total_min": 212.1,
+    "one_at_a_time_[better,worse]": {
+     "crane_settle_s (2 / 15)": [
+      140.3,
+      451.7
+     ],
+     "usable_view_m2 (dark standoff vs lux750)": [
+      126.4,
+      289.5
+     ],
+     "overlap (0.25 / 0.40)": [
+      188.2,
+      277.8
+     ],
+     "array_eff (0.9 / 0.6)": [
+      195.5,
+      255.9
+     ],
+     "rework (1.0 / 1.3)": [
+      185.4,
+      238.9
+     ],
+     "capture_s (0.05 / 1.0)": [
+      212.1,
+      234.9
+     ],
+     "crane_v (0.67 / 0.2)": [
+      212.1,
+      221.0
+     ],
+     "crane_turn_s (15 / 40)": [
+      212.1,
+      212.1
+     ]
+    }
+   },
+   "zivid_like/lux750/stop": {
+    "base_total_min": 149.4,
+    "one_at_a_time_[better,worse]": {
+     "crane_settle_s (2 / 15)": [
+      104.3,
+      300.0
+     ],
+     "usable_view_m2 (dark standoff vs lux750)": [
+      82.8,
+      203.0
+     ],
+     "overlap (0.25 / 0.40)": [
+      132.9,
+      194.9
+     ],
+     "array_eff (0.9 / 0.6)": [
+      138.0,
+      179.8
+     ],
+     "rework (1.0 / 1.3)": [
+      130.9,
+      168.0
+     ],
+     "capture_s (0.05 / 1.0)": [
+      142.7,
+      157.0
+     ],
+     "crane_v (0.67 / 0.2)": [
+      149.4,
+      159.4
+     ],
+     "crane_turn_s (15 / 40)": [
+      149.4,
+      149.4
+     ]
+    }
+   }
+  }
+ },
+ "sensor_class_findings": [
+  "Selected class unchanged (motioncam_like continuous). Numbers do not force a switch; they force a decision on ambient light.",
+  "Usable view at sigma <= 0.8 mm: Zivid-like 1.66 m2 dark (1.7 m) / 0.81 m2 lux750 (1.19 m); MotionCam-like 0.94 m2 dark (1.6 m) / 0.51 m2 lux750 (1.18 m). The 0.94 m2 base in the reconciled model holds only in the dark.",
+  "Medium 787 total: MotionCam continuous 33 min dark / 42 min lux750 (still <= 48). Stop-and-go never reaches 48: Zivid 83 dark / 149 lux750, MotionCam 126 / 212.",
+  "Feasibility driver for stop-and-go is crane settle (2 s -> 140 min, 15 s -> 452 min for MotionCam lux750), then usable view. Capture time barely matters.",
+  "Feasibility driver for continuous is crane speed/turn (0.2 m/s -> 78 min), then lit-room view loss, then overlap/rework. Frame skew (uncorrected) is not in this model and can invalidate continuous (config kill: skew > 1.0 mm).",
+  "Zivid-like wins only on view area in the dark and is never valid for continuous; it cannot beat 48 min on Medium. Keep it as the stop-and-go fallback, mainly for ground bots."
+ ],
+ "memory": {
+  "host_free_gb_at_check": "about 3 (Windows Memory Compression listed; memory_constraint rule: one b787 process at a time)",
+  "this_prep_script_mb": "< 50 (stdlib json + arithmetic)",
+  "expected_peak_one_b787_medium_process_gb": "2 to 3.5 (ESTIMATE, not measured)",
+  "basis": "Small cube run measured 206-233 MB (runner_integration.json); streaming scorer adds ~20 MB chunk; no b787 peak was recorded (4 parallel runs MemoryError'd, Small b787 not logged). Medium adds 2 crane + 2 ground heads at max-rays 20000 per capture, so the capture buffers grow by ~1.5x, mesh/oracle cost (300k-sample TruthSafety, 2.1k m2 mesh, planner voxels) does not.",
+  "streaming_cloud": "raw 3 mm cloud is 330-390 M points (7-8 GB at 21 B) and must stay streamed/voxel-downsampled; Small b787 runs captured 58-107 views only."
+ },
+ "missing_code_for_real_run": [
+  "integration.py reads cfg.layout.crane_fine/ground_fine only: bot count (5), sensors_per_bot_list [1,1,1,1,2] and two-head bot are not honored",
+  "no simulation of the safety lidar or the tracker (tracker LOS, 10-30 s stop overhead, P2 pose applied to the crane head only); P2 is selected by --pose-scenario for the whole run, not per carrier",
+  "no per-carrier pose scenario assignment (ground P1, crane P2)",
+  "integration.py has no --config use for medium results dir (outputs by --output-dir only; fine)",
+  "crane planner works with 2 crane sensors in small; a 4-sensor rigid head layout (relative offsets, shared pose) is not modeled",
+  "bot deconfliction (separation 1.0 m) between 5 bots not modeled; coverage_planner/safe path planner are not allowed to be edited in this item",
+  "a full safe b787 Small score does not exist yet (587 of 3,600 views kept; 6.65% footprint bound)"
+ ],
+ "full_run_command_NOT_EXECUTED": ".venv/Scripts/python prototype/run_small.py --config prototype/config/medium.json --object b787_10 --mode continuous --sensor-mode motioncam --seed 11 --pose-scenario P1_tls_targets --output-dir prototype/outputs/medium_full_cont_s11 --time-budget-s 3600",
+ "full_run_command_note": "Run ONE process, nothing else heavy open, after the missing code above is in; it would currently run as a Small-shaped mission with Medium sensor counts only (layout.crane_fine 4, ground_fine 6).",
+ "go_no_go": {
+  "go_to_measure_now_with_current_code": [
+   "host free RAM >= 6 GB and conductor lifts the memory freeze",
+   "one Small-safe baseline b787 score exists to compare against",
+   "config validation ok"
+  ],
+  "go_for_real_Medium_decision": [
+   "usable view >= 1.0 m2 at <= 0.8 mm sigma under lux750 for the chosen class (continue gate); >= 1.9 m2 for stop-and-go to reach 48 min",
+   "measured b787 3 mm coverage >= 0.80 median, 100 mm figure reported; zero collisions",
+   "scan_min <= 48 (stretch 30) including P2 stop overhead",
+   "peak RAM <= 8 GB",
+   "rms <= 1.3 mm, p95 <= 2.6 mm"
+  ],
+  "no_go": [
+   "any collision",
+   "coverage_3mm median < 0.60",
+   "scan_min > 60",
+   "continuous skew > 1.0 mm for the chosen class",
+   "organizer does not count lidar/tracker/TLS as sensors (Medium becomes 10 imaging sensors; redefine)",
+   "sensor class cannot hold sigma <= 0.8 mm at >= 0.7 m2 view in room light"
+  ]
+ },
+ "comparison": {
+  "small_canonical": {
+   "sensors": 7,
+   "units_in_config": 8,
+   "cost_usd_rough": "about 215k-306k incl. bots/crane head",
+   "time_787_continuous_min": "63 base (P10-P90 53-97)",
+   "measured": "old full run 0.28% @3 mm; safe plan keeps 587/3600 views"
+  },
+  "medium_canonical": {
+   "sensors": 13,
+   "cost_usd_rough": "310k-488k",
+   "time_787_continuous_min": "37 base (P10-P90 33-57)",
+   "measured": "nothing"
+  },
+  "official_sample": {
+   "scan_ply_points": 297459,
+   "scan_ply_bytes": 3867171,
+   "note": "sample file is a tiny cloud, 13 B/pt (xyz float32 + uchar sensor); sample BOM crane head about $38k, integration $60-150k. No time or coverage reference exists in the files."
+  }
+ },
+ "can_medium_be_tested_now": {
+  "answer": "Config and arithmetic: yes (done). A real Medium b787 mission: no.",
+  "reasons": [
+   "host about 3 GB free and a conductor memory freeze is active (no full b787 load)",
+   "code cannot represent 5 bots, a lidar or a tracker yet",
+   "no Small safe full score to compare"
+  ]
+ }
+}

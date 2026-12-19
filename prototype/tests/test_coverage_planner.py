@@ -1,0 +1,247 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from prototype import coverage_planner as C  # noqa: E402
+
+HANGAR = {"bounds_min": np.array([-20.0, -20.0, 0.0]), "bounds_max": np.array([20.0, 20.0, 15.0])}
+KW = dict(fov_deg=(44.7, 33.1), range_m=(0.5, 1.6), overlap=0.3, standoff=1.0)
+
+
+def _plane(axis_pts):
+    u, v = np.meshgrid(np.arange(0, 4, 0.1), np.arange(0, 3, 0.1))
+    return axis_pts(u.ravel(), v.ravel())
+
+
+def test_wall_views_face_the_sensing_station_and_cover_it():
+    # vertical wall at x=5 sensed from a station at x=-10: views must sit on the station side
+    wall = _plane(lambda u, v: np.c_[np.full(u.size, 5.0), u - 2, v + 4])
+    plan = C.plan_coverage_views(wall, HANGAR, viewpoints=[[-10.0, 0, 1.0]], **KW)
+    assert plan.stats["covered_frac"] > 0.95 and plan.views
+    for v in plan.views:
+        eye, z = v.pose[:3, 3], v.pose[:3, 2]
+        assert eye[0] < 5.0 and z[0] > 0.5            # in front of the wall, looking at it
+        assert 0.5 <= np.linalg.norm(eye - [5, eye[1], eye[2]]) <= 1.6 + 1e-6
+        assert v.sensor_id.startswith(("crane", "ground"))
+
+
+def test_low_underside_gets_ground_views_at_pose_height():
+    # underside plane at z=1.2 sensed from below: only a low (>= 0.4 m) ground bot can look up at it
+    under = _plane(lambda u, v: np.c_[u - 2, v - 1.5, np.full(u.size, 1.2)])
+    plan = C.plan_coverage_views(under, HANGAR, viewpoints=[[8.0, 8.0, 0.5]], **KW)
+    assert plan.stats["covered_frac"] > 0.9
+    assert all(v.unit == "ground" and v.pose[2, 3] >= 0.4 - 1e-9 and v.pose[2, 2] > 0.3 for v in plan.views)
+
+
+def test_unreachable_points_stay_uncovered_not_faked():
+    # a belly at z=6 with nothing sensed beside it: eyes under it would be crane-blocked (points above)
+    # and above the ground-bot reach, so nothing may be planned for it
+    belly = _plane(lambda u, v: np.c_[u, v, np.full(u.size, 6.0)])
+    plan = C.plan_coverage_views(belly, HANGAR, viewpoints=[[8.0, 8.0, 0.5]], crane_rule="legacy", **KW)
+    assert plan.stats["covered_frac"] < 0.5 and len(plan.uncovered) > 0
+
+
+def test_deterministic_and_balanced_units():
+    wall = _plane(lambda u, v: np.c_[np.full(u.size, 5.0), u * 5 - 10, v + 4])
+    a = C.plan_coverage_views(wall, HANGAR, viewpoints=[[-10.0, 0, 1.0]], **KW)
+    b = C.plan_coverage_views(wall, HANGAR, viewpoints=[[-10.0, 0, 1.0]], **KW)
+    assert [v.sensor_id for v in a.views] == [v.sensor_id for v in b.views]
+    assert all(np.array_equal(x.pose, y.pose) for x, y in zip(a.views, b.views))
+    assert len({v.sensor_id for v in a.views}) > 1
+
+
+def test_empty_input():
+    plan = C.plan_coverage_views(np.zeros((0, 3)), HANGAR, **KW)
+    assert plan.views == [] and plan.stats["n_views"] == 0
+
+
+def test_frontier_candidates_go_through_the_same_checks():
+    wall = _plane(lambda u, v: np.c_[np.full(u.size, 5.0), u - 2, v + 4])
+    fr = {"eyes": np.array([[4.0, 0, 6.0], [4.0, 0, 99.0], [-30.0, 0, 6.0]]),   # ok, above ceiling, outside hangar
+          "aims": np.array([[5.0, 0, 6.0]] * 3)}
+    a = C.plan_coverage_views(wall, HANGAR, viewpoints=[[-10.0, 0, 1.0]], **KW)
+    b = C.plan_coverage_views(wall, HANGAR, viewpoints=[[-10.0, 0, 1.0]], frontier=fr, **KW)
+    assert b.stats["n_frontier_candidates_in"] == 3 and a.stats["n_frontier_candidates_in"] == 0
+    assert b.stats["n_candidates"] == a.stats["n_candidates"] + 1   # only the in-bounds eye survives
+    c = C.plan_coverage_views(wall, HANGAR, viewpoints=[[-10.0, 0, 1.0]], frontier={"eyes": np.zeros((0, 3)), "aims": np.zeros((0, 3))}, **KW)
+    assert c.stats["n_candidates"] == a.stats["n_candidates"]
+
+
+def test_raised_crane_eye_still_has_range_and_clearance():
+    wall = _plane(lambda u, v: np.c_[np.full(u.size, 5.0), u - 2, v + 4])
+    ledge = np.c_[np.full(30, 4.3), np.linspace(-1.5, 1.5, 30), np.full(30, 5.4)]
+    pts = np.vstack([wall, ledge])
+    p = C.plan_coverage_views(pts, HANGAR, viewpoints=[[-10.0, 0, 1.0]], head_raise_max_m=0.6, **KW)
+    cells = C._cells(pts, p.stats["cell_m"])
+    from scipy.spatial import cKDTree
+    t = cKDTree(cells)
+    for v in p.views:
+        eye = v.pose[:3, 3]
+        d = t.query(eye)[0]
+        assert 0.3 - 1e-9 <= d <= 1.6 + 1e-6        # clearance kept, a surface cell stays inside sensor range
+    assert p.stats["n_crane_eyes_raised"] >= 0
+
+
+# ---- planner-side ground head rule and alternatives (sensed cells only)
+GH = {"radius_m": 0.8, "up_m": 0.9, "down_m": 0.6}   # ground head 0.5/0.6/0.3 inflated by 0.3 m clearance
+
+
+def _table_cells(top_z=1.56, half=(1.2, 1.0)):
+    """What a far, low TLS senses of a table: the slab edge ring and the legs (no underside, no top)."""
+    hx, hy = half
+    t = np.linspace(-1, 1, 25)
+    ring = np.vstack([np.c_[t * hx, np.full(25, s * hy)] for s in (-1, 1)] +
+                     [np.c_[np.full(25, s * hx), t * hy] for s in (-1, 1)])
+    slab = np.vstack([np.c_[ring, np.full(len(ring), z)] for z in (top_z, top_z + 0.08)])
+    legs = np.vstack([np.c_[np.full(7, sx * (hx - 0.2)), np.full(7, sy * (hy - 0.2)), np.linspace(0.1, top_z - 0.1, 7)]
+                      for sx in (-1, 1) for sy in (-1, 1)])
+    return np.vstack([slab, legs])
+
+
+def test_ground_head_rejects_a_sensed_leg_inside_the_cylinder():
+    leg = np.c_[np.zeros(7), np.zeros(7), np.linspace(0, 1.5, 7)]
+    ok, why = C.ground_head_check(np.array([[0.5, 0, 0.4], [1.2, 0, 0.4]]), leg, **{k + "_m" if not k.endswith("_m") else k: v for k, v in GH.items()})
+    assert list(ok) == [False, True] and list(why) == [1, 0]
+
+
+def test_ground_head_under_a_sensed_overhang_must_stay_below_the_underside():
+    cells = _table_cells()
+    ok, why = C.ground_head_check(np.array([[0, 0, 1.0], [0, 0, 0.4]]), cells, GH["radius_m"], GH["up_m"], GH["down_m"])
+    # head top 1.0 + 0.9 reaches the slab edge ring (1.56): unseen underside -> reject (the ring in the head band
+    # surrounds the eye, so "walled" fires first; a sparse ring is left to "overhang"); 0.4 + 0.9 = 1.3 stays below it
+    assert why[0] in (2, 3) and why[1] == 0 and list(ok) == [False, True]
+
+
+def test_sparse_overhang_edges_still_cap_the_head_height():
+    corners = np.array([[sx * 1.2, sy * 1.0, 1.56] for sx in (-1, 1) for sy in (-1, 1)] +
+                       [[0, sy * 1.0, 1.56] for sy in (-1, 1)])
+    ok, why = C.ground_head_check(np.array([[0, 0, 1.0], [0, 0, 0.4]]), corners, GH["radius_m"], GH["up_m"], GH["down_m"])
+    assert list(why) == [2, 0]
+
+
+def test_wall_beside_the_eye_is_not_an_overhang():
+    y, z = np.meshgrid(np.linspace(-2, 2, 17), np.linspace(0, 3, 13))
+    wall = np.c_[np.full(y.size, 1.0), y.ravel(), z.ravel()]
+    ok, why = C.ground_head_check(np.array([[0, 0, 0.4], [0, 0, 1.0]]), wall, GH["radius_m"], GH["up_m"], GH["down_m"])
+    assert ok.all() and not why.any()
+
+
+def _box_sides():
+    u, z = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(0.05, 1.45, 15))
+    u, z = u.ravel(), z.ravel()
+    one = np.ones_like(u)
+    return np.vstack([np.c_[u, -one, z], np.c_[u, one, z], np.c_[-one, u, z], np.c_[one, u, z]])
+
+
+STATIONS = [[-15.0, -15.0, 1.0], [15.0, -15.0, 1.0], [-15.0, 15.0, 1.0], [15.0, 15.0, 1.0]]
+
+
+def test_old_rule_picks_ground_views_the_head_rule_forbids():
+    pts = _box_sides()
+    old = C.plan_coverage_views(pts, HANGAR, viewpoints=STATIONS, **KW)
+    cells = C._cells(pts, old.stats["cell_m"])
+    g = np.array([v.pose[:3, 3] for v in old.views if v.unit == "ground"])
+    ok, _ = C.ground_head_check(g, cells, GH["radius_m"], GH["up_m"], GH["down_m"])
+    assert len(g) and not ok.all()   # the bug this rule fixes: unsafe ground heads were planned
+
+
+def test_head_rule_with_alternatives_keeps_every_ground_head_clear_and_the_coverage():
+    pts = _box_sides()
+    single = C.plan_coverage_views(pts, HANGAR, viewpoints=STATIONS, ground_head=GH, occlusion_aware_normals=True, **KW)
+    alt = C.plan_coverage_views(pts, HANGAR, viewpoints=STATIONS, ground_head=GH, standoffs=(1.0, 1.25, 1.5),
+                                occlusion_aware_normals=True, **KW)
+    cells = C._cells(pts, alt.stats["cell_m"])
+    for p in (single, alt):
+        g = np.array([v.pose[:3, 3] for v in p.views if v.unit == "ground"])
+        assert C.ground_head_check(g, cells, GH["radius_m"], GH["up_m"], GH["down_m"])[0].all()
+        assert p.stats["n_ground_rejected_cylinder"] > 0
+    assert alt.stats["covered_frac"] >= single.stats["covered_frac"] and alt.stats["covered_frac"] > 0.95
+    assert set(alt.stats["n_views_by_standoff"]) == {"1.0", "1.25", "1.5"}
+    for v in alt.views:                                   # each view carries the stand-off it was built with
+        assert v.standoff in (1.0, 1.25, 1.5)
+
+
+def test_standoffs_outside_sensor_range_are_ignored():
+    pts = _box_sides()
+    p = C.plan_coverage_views(pts, HANGAR, viewpoints=STATIONS, standoffs=(1.0, 2.5), **KW)
+    assert p.stats["standoffs_m"] == [1.0]
+
+
+def test_covered_frac_of_tracks_dropped_views():
+    pts = _box_sides()
+    p = C.plan_coverage_views(pts, HANGAR, viewpoints=STATIONS, ground_head=GH, standoffs=(1.0, 1.25, 1.5), **KW)
+    full = C.covered_frac_of(p, p.views)
+    assert abs(full - p.stats["covered_frac"]) < 1e-9
+    assert C.covered_frac_of(p, p.views[: len(p.views) // 2]) < full
+    assert C.covered_frac_of(p, []) == 0.0
+
+
+def test_eye_inside_a_walled_enclosure_is_rejected_but_under_a_table_is_not():
+    walls = _box_sides()                                       # 2 x 2 m box sides, no top sensed
+    ok, why = C.ground_head_check(np.array([[0, 0, 0.4]]), walls, GH["radius_m"], GH["up_m"], GH["down_m"])
+    assert list(why) == [3]
+    ok, why = C.ground_head_check(np.array([[0, 0, 0.4]]), _table_cells(), GH["radius_m"], GH["up_m"], GH["down_m"])
+    assert list(why) == [0]
+
+
+def test_occlusion_aware_normals_point_out_of_a_box_seen_from_both_sides():
+    cells = C._cells(_box_sides(), 0.25)
+    out = cells - cells.mean(0)
+    out[:, 2] = 0
+    old = C.estimate_normals(cells, STATIONS)
+    new = C.estimate_normals(cells, STATIONS, occlusion_aware=True)
+    inward = lambda n: int((np.einsum("ij,ij->i", n, out) < 0).sum())
+    assert inward(old) > len(cells) // 2       # the bug: stations behind the box outvote the one that sensed the cell
+    assert inward(new) <= 0.05 * len(cells)
+
+
+def test_no_planned_eye_inside_the_box_with_the_fixed_rules():
+    p = C.plan_coverage_views(_box_sides(), HANGAR, viewpoints=STATIONS, ground_head=GH, standoffs=(1.0, 1.25, 1.5),
+                              occlusion_aware_normals=True, **KW)
+    eyes = np.array([v.pose[:3, 3] for v in p.views])
+    assert not ((np.abs(eyes[:, :2]) < 1.0).all(1) & (eyes[:, 2] < 1.5)).any()   # crane eyes above the open top are fine
+    assert p.stats["covered_frac"] > 0.95
+
+
+def _pole_scan():
+    """A 0.4 x 0.4 x 6 m pole as three far TLS stations measure it: each face point carries the station that saw it."""
+    st = np.array([[-38.0, -34.0, 1.0], [38.0, -34.0, 1.0], [-38.0, 34.0, 1.0]])
+    z = np.linspace(0.2, 5.8, 23)
+    u = np.linspace(-0.18, 0.18, 4)
+    U, Z = np.meshgrid(u, z)
+    U, Z = U.ravel(), Z.ravel()
+    h = np.full(U.size, 0.2)
+    faces = [(np.c_[U, -h, Z], [0, -1, 0]), (np.c_[U, h, Z], [0, 1, 0]), (np.c_[-h, U, Z], [-1, 0, 0]), (np.c_[h, U, Z], [1, 0, 0])]
+    pts, ids = [], []
+    for P, n in faces:
+        to = st[None] - P[:, None]
+        dots = np.einsum("j,nsj->ns", np.asarray(n, float), to / np.linalg.norm(to, axis=2, keepdims=True))
+        ids.append(np.argmax(dots, axis=1))   # the station in front of this face measured it
+        pts.append(P)
+    return np.vstack(pts), np.concatenate(ids), st
+
+
+def test_measuring_station_signs_thin_pole_normals_outward():
+    pts, ids, st = _pole_scan()
+    cells = C._cells(pts, 0.25)
+    out = cells - cells.mean(0)
+    out[:, 2] = 0
+    vd = C.cell_view_dirs(pts, 0.25, ids, st)
+    old = C.estimate_normals(cells, st)
+    new = C.estimate_normals(cells, st, view_dirs=vd)
+    inward = lambda n: int((np.einsum("ij,ij->i", n, out) < 0).sum())
+    assert inward(old) > len(cells) // 2      # stations on both sides of each face outvote the one that measured it
+    assert inward(new) == 0
+
+
+def test_planner_uses_station_attribution_when_given():
+    pts, ids, st = _pole_scan()
+    p = C.plan_coverage_views(pts, HANGAR, viewpoints=st, point_station=ids, station_pos=st, ground_head=GH,
+                              standoffs=(1.0, 1.25, 1.5), **KW)
+    assert p.stats["normal_sign_source"] == "measuring_station"
+    eyes = np.array([v.pose[:3, 3] for v in p.views])
+    assert not ((np.abs(eyes[:, :2]) < 0.2).all(1)).any()       # no eye inside the pole
+    q = C.plan_coverage_views(pts, HANGAR, viewpoints=st, point_station=ids[:-1], station_pos=st, **KW)
+    assert q.stats["normal_sign_source"] == "largest_dot"       # length mismatch (e.g. merged points): ignored

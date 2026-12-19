@@ -1,0 +1,35 @@
+{
+  "module": "prototype/search_scan.py",
+  "tests_run": [
+    "test_top_down_cube",
+    "test_tilted_rays",
+    "test_range_limit_and_no_hit",
+    "test_mixed_batch_alignment",
+    "test_deterministic_seed",
+    "test_noise_only_on_hits_and_clipped",
+    "test_pose_api_uses_estimated_poses_only",
+    "test_bad_input"
+  ],
+  "ray_counts": {
+    "top_down_cube": 3,
+    "tilted": 1,
+    "range_and_no_hit": 3,
+    "mixed": 6,
+    "seeds": 200,
+    "noise_nohit": 2,
+    "poses": 5
+  },
+  "total_rays": 220,
+  "note": "written by the last test of a pytest run",
+  "results": {
+    "test_top_down_cube": "passed",
+    "test_tilted_rays": "passed",
+    "test_range_limit_and_no_hit": "passed",
+    "test_mixed_batch_alignment": "passed",
+    "test_deterministic_seed": "passed",
+    "test_noise_only_on_hits_and_clipped": "passed",
+    "test_pose_api_uses_estimated_poses_only": "passed",
+    "test_bad_input": "passed"
+  },
+  "all_passed": true
+}

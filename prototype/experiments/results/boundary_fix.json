@@ -1,0 +1,67 @@
+﻿{
+    "change":  "Removed leading UTF-8 BOM (EF BB BF, 3 bytes) only; no logic changes. All 9 files were BOM-prefixed per a pre-edit scan; post-edit prefixes confirmed valid by conductor, no repair needed.",
+    "files_changed":  {
+                          "value":  [
+                                        {
+                                            "file":  "prototype/chunk_score.py",
+                                            "before":  2570,
+                                            "after":  2567
+                                        },
+                                        {
+                                            "file":  "prototype/continuous_adapter.py",
+                                            "before":  6692,
+                                            "after":  6689
+                                        },
+                                        {
+                                            "file":  "prototype/score_run.py",
+                                            "before":  3321,
+                                            "after":  3318
+                                        },
+                                        {
+                                            "file":  "prototype/experiments/oracles.py",
+                                            "before":  4386,
+                                            "after":  4383
+                                        },
+                                        {
+                                            "file":  "prototype/tests/test_chunk_score.py",
+                                            "before":  1299,
+                                            "after":  1296
+                                        },
+                                        {
+                                            "file":  "prototype/tests/test_continuous_adapter.py",
+                                            "before":  6755,
+                                            "after":  6752
+                                        },
+                                        {
+                                            "file":  "prototype/tests/test_oracles.py",
+                                            "before":  1924,
+                                            "after":  1921
+                                        },
+                                        {
+                                            "file":  "prototype/tests/test_score_run.py",
+                                            "before":  1676,
+                                            "after":  1673
+                                        },
+                                        {
+                                            "file":  "prototype/tests/test_scorer_parity.py",
+                                            "before":  3575,
+                                            "after":  3572
+                                        }
+                                    ],
+                          "Count":  9
+                      },
+    "not_changed_bom_remaining":  "prototype/tests/test_planner.py (BOM, planner-owned, outside allowed list)",
+    "tests":  {
+                  "test_boundaries":  "28 passed, 1 failed (was SyntaxError U+FEFF on chunk_score.py; that is fixed)",
+                  "test_chunk_score":  "3 passed",
+                  "test_oracles":  "12 passed",
+                  "test_score_run":  "2 passed",
+                  "test_continuous_adapter":  "8 passed",
+                  "test_scorer_parity":  "not finished within 40s timeout in this run (slow; no result)"
+              },
+    "remaining_failure":  {
+                              "test":  "test_boundaries.py::test_actual_pose_only_in_allowed_modules",
+                              "cause":  "actual_pose referenced in prototype/experiments/search_diagnosis.py, not in ALLOWED_ACTUAL_POSE",
+                              "owner":  "active chat (search_diagnosis.py); not edited"
+                          }
+}

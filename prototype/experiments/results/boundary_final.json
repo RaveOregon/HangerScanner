@@ -1,0 +1,17 @@
+﻿{
+    "attempts":  [
+                     "1-4: 1 failed, 36 passed (actual_pose in experiments/search_diagnosis.py, active-owned, not edited)",
+                     "5: 37 passed"
+                 ],
+    "final_result":  "37 passed",
+    "files_changed":  [
+                          {
+                              "before_bytes":  5655,
+                              "file":  "prototype/tests/test_planner.py",
+                              "after_bytes":  5652,
+                              "note":  "first bytes confirmed EF BB BF before strip; BOM only"
+                          }
+                      ],
+    "tests_command":  "pytest prototype/tests/test_boundaries.py prototype/tests/test_planner.py -q",
+    "remaining_failure":  null
+}

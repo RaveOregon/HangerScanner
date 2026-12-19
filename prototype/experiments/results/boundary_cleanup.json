@@ -1,0 +1,36 @@
+{
+ "item": "Clear the 8 boundary-test failures in orphaned experiment scripts",
+ "command": ".venv/Scripts/python -m pytest prototype/tests/test_boundaries.py -q -p no:cacheprovider",
+ "before": {
+  "passed": 220,
+  "skipped": "the same 5 scripts in test_module_imports (not imported because they ran at import)",
+  "failed": 8,
+  "failures": [
+   "test_actual_pose_only_in_allowed_modules (diag_continuous.py)",
+   "test_no_bom_in_py_files[body_clearance_audit.py]",
+   "test_no_bom_in_py_files[body_clearance_plan.py]",
+   "test_experiment_scripts_have_main_guard x5 (body_clearance_audit, body_clearance_plan, diag_cloud_error, diag_continuous, floor_filter_rescore)"
+  ]
+ },
+ "after": {
+  "passed": 233,
+  "skipped": 0,
+  "failed": 0,
+  "note": "233 = 220 + 8 fixed + 5 scripts now imported for real by test_module_imports"
+ },
+ "files_changed": {
+  "prototype/experiments/body_clearance_audit.py": "BOM stripped; main(*sys.argv[1:3]) moved under if __name__ == '__main__'",
+  "prototype/experiments/body_clearance_plan.py": "BOM stripped; main(sys.argv[1]) moved under the guard (this call pickled over sys.argv[1] = test_boundaries.py)",
+  "prototype/experiments/diag_cloud_error.py": "argv read + work wrapped in main(); guard added",
+  "prototype/experiments/floor_filter_rescore.py": "argv read + work wrapped in main(); guard added",
+  "prototype/experiments/diag_continuous.py": "monkeypatch, integration.main() run and prints wrapped in main(); guard added",
+  "prototype/tests/test_boundaries.py": "ALLOWED_ACTUAL_POSE += prototype/experiments/diag_continuous.py (truth-side diagnostic: logs estimated-vs-simulator pose error per capture). No other rule changed."
+ },
+ "behaviour": "CLI use unchanged: each script still runs the same code with the same argv when executed directly",
+ "not_touched": [
+  "prototype/integration.py",
+  "prototype/coverage_planner.py"
+ ],
+ "backup": "prototype/outputs/test_boundaries.rebuilt.bak.py refreshed",
+ "full_suite": "not run (as ordered)"
+}

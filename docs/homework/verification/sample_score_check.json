@@ -1,0 +1,59 @@
+{
+ "units": "metres (assumed from bounds)",
+ "points": 297459,
+ "sensor_counts": {
+  "0": 1113,
+  "1": 296346
+ },
+ "cloud_bounds_min": [
+  -33.013729095458984,
+  -2.1624629497528076,
+  4.435062408447266
+ ],
+ "cloud_bounds_max": [
+  29.203685760498047,
+  2.4415640830993652,
+  17.02178382873535
+ ],
+ "mesh_bounds": [
+  [
+   -34.150001525878906,
+   -30.059999465942383,
+   -0.010000001639127731
+  ],
+  [
+   34.150001525878906,
+   30.059999465942383,
+   17.020000457763672
+  ]
+ ],
+ "mesh_area_m2": 2128.495100407872,
+ "mesh_watertight": true,
+ "median_nn_spacing_mm": 20.394783715363936,
+ "mean_nn_spacing_mm": 20.965299796075474,
+ "coverage_surface_samples": {
+  "500000": {
+   "cov_3mm_pct": 0.13699999999999998,
+   "cov_100mm_pct": 10.8628,
+   "median_surface_to_cloud_m": 4.380294790289835
+  },
+  "2000000": {
+   "cov_3mm_pct": 0.1338,
+   "cov_100mm_pct": 10.8382,
+   "median_surface_to_cloud_m": 4.385256330811993
+  }
+ },
+ "points_within_100mm_approx": 297459,
+ "points_within_100mm_pct": 100.0,
+ "rms_all_kept_mm_approx_kdtree_2M_samples": 18.761248196016673,
+ "rms_all_points_uncapped_mm_approx": 18.761248196016673,
+ "rms_exact_random20000_kept_mm": 3.4524396888392674,
+ "exact_subset_within_100mm_pct": 100.0,
+ "exact_subset_within_3mm_pct_of_points": 53.77499999999999,
+ "median_point_to_surface_kept_mm": 2.8179338841271395,
+ "per_sensor_pct_within100": {
+  "0": 100.0,
+  "1": 100.0
+ },
+ "runtime_s": 128.36871194839478
+}

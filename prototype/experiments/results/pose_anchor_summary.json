@@ -1,0 +1,663 @@
+{
+ "max_dist_p95_le_1p5mm": [
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "max_dist_m": 0.0
+  }
+ ],
+ "max_dist_pass_p95_and_cov80": [
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "max_dist_m": 5.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "max_dist_m": 10.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "max_dist_m": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "max_dist_m": 0.0
+  }
+ ],
+ "break_even_factor": [
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 10.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tls",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 10.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 0.5,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 1.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 2.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.01,
+   "lever_m": 4.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 5.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 10.0,
+   "max_factor_passing": 1.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 0.5,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.5
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 1.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 2.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 5.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 10.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 20.0,
+   "max_factor_passing": 0.0
+  },
+  {
+   "method": "tracker",
+   "theta_deg": 0.03,
+   "lever_m": 4.0,
+   "dist_m": 30.0,
+   "max_factor_passing": 0.0
+  }
+ ],
+ "assumptions": {
+  "tls_sigma_mm": "0.35+0.04d",
+  "tracker_sigma_mm": "0.35+0.01d",
+  "sensor_sigma_mm": 0.8,
+  "smr_baseline_m": 0.5,
+  "smr_behind_m": 0.15,
+  "alpha_deg": 45.0,
+  "patch_m": 0.2,
+  "bar_p95_mm": 1.5,
+  "coverage_target": 0.8,
+  "n_offset_trials": 400,
+  "n_coverage_trials": 20,
+  "seed": 20260101,
+  "runtime_s": 83.6
+ }
+}

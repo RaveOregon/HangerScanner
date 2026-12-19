@@ -1,0 +1,151 @@
+﻿{
+    "command":  "C:\\Users\\steve\\Documents\\hangerscanner\\.venv\\Scripts\\python.exe -m pytest prototype/tests/\u003cfile\u003e -q -p no:cacheprovider (per file, 240 s timeout, cwd hangerscanner)",
+    "excluded":  [
+                     "test_integration.py",
+                     "test_coverage_planner.py",
+                     "test_search_diagnosis.py"
+                 ],
+    "generated":  "2026-12-18T21:11:22.0254102-05:00",
+    "duration_s":  203.3,
+    "totals":  {
+                   "files":  19,
+                   "pass":  19,
+                   "fail":  0,
+                   "timeout":  0
+               },
+    "files":  [
+                  {
+                      "file":  "test_boundaries.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "32 passed, 1 warning in 1.76s",
+                      "seconds":  2.6
+                  },
+                  {
+                      "file":  "test_chunk_score.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "3 passed in 17.18s",
+                      "seconds":  18
+                  },
+                  {
+                      "file":  "test_continuous_adapter.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "8 passed in 0.72s",
+                      "seconds":  1.4
+                  },
+                  {
+                      "file":  "test_estimation.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "4 passed, 1 warning in 1.22s",
+                      "seconds":  1.9
+                  },
+                  {
+                      "file":  "test_oracles.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "12 passed, 1 warning in 1.82s",
+                      "seconds":  2.6
+                  },
+                  {
+                      "file":  "test_paths.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "11 passed in 0.75s",
+                      "seconds":  1.6
+                  },
+                  {
+                      "file":  "test_planner.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "8 passed in 0.65s",
+                      "seconds":  1.3
+                  },
+                  {
+                      "file":  "test_pose_anchor.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "5 passed in 0.63s",
+                      "seconds":  1.3
+                  },
+                  {
+                      "file":  "test_scan_modes.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "9 passed in 6.35s",
+                      "seconds":  7
+                  },
+                  {
+                      "file":  "test_score_run.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "3 passed, 1 warning in 1.74s",
+                      "seconds":  2.4
+                  },
+                  {
+                      "file":  "test_scorer_parity.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "5 passed, 1 warning in 144.34s (0:02:24)",
+                      "seconds":  145
+                  },
+                  {
+                      "file":  "test_search_pipeline.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "8 passed, 1 warning in 5.06s",
+                      "seconds":  5.7
+                  },
+                  {
+                      "file":  "test_search_scan.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "9 passed, 1 warning in 1.25s",
+                      "seconds":  1.9
+                  },
+                  {
+                      "file":  "test_search_stage.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "19 passed, 1 warning in 5.13s",
+                      "seconds":  5.7
+                  },
+                  {
+                      "file":  "test_sensor_models.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "9 passed in 0.03s",
+                      "seconds":  0.5
+                  },
+                  {
+                      "file":  "test_sensors.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "7 passed in 0.14s",
+                      "seconds":  0.7
+                  },
+                  {
+                      "file":  "test_simcore.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "4 passed, 1 warning in 1.44s",
+                      "seconds":  2
+                  },
+                  {
+                      "file":  "test_streaming.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "11 passed in 0.53s",
+                      "seconds":  1
+                  },
+                  {
+                      "file":  "test_summarize_results.py",
+                      "status":  "pass",
+                      "exit_code":  0,
+                      "summary":  "3 passed in 0.07s",
+                      "seconds":  0.6
+                  }
+              ]
+}

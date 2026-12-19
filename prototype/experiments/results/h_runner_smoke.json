@@ -1,0 +1,68 @@
+{
+ "config": "C:\\Users\\steve\\Documents\\HangerScanner\\prototype\\config\\medium_h.json",
+ "stl": "prototype\\outputs\\h_smoke\\cube.stl",
+ "seed": 11,
+ "output_dir": "prototype\\outputs\\h_smoke\\run",
+ "free_gb_at_start": 4.19,
+ "min_free_gb": 3.0,
+ "rss_method": "ctypes toolhelp process tree",
+ "status": "ok",
+ "exit_code": 0,
+ "command": [
+  "C:\\Users\\steve\\Documents\\HangerScanner\\.venv\\Scripts\\python.exe",
+  "C:\\Users\\steve\\Documents\\HangerScanner\\prototype\\run_small.py",
+  "--stl",
+  "prototype\\outputs\\h_smoke\\cube.stl",
+  "--config",
+  "C:\\Users\\steve\\Documents\\HangerScanner\\prototype\\config\\medium_h.json",
+  "--output-dir",
+  "prototype\\outputs\\h_smoke\\run",
+  "--seed",
+  "11",
+  "--mode",
+  "stop_and_go",
+  "--max-rays",
+  "3000",
+  "--max-views",
+  "20"
+ ],
+ "wall_time_s": 6.64,
+ "peak_rss_gb": 0.194,
+ "rss_samples": 13,
+ "score_file_found": true,
+ "run_log_found": true,
+ "score": {
+  "coverage_3mm": 0.04388076546684477,
+  "coverage_100mm": 0.5227404227354225,
+  "coverage_3mm_excl_floor_contact": null,
+  "coverage_100mm_excl_floor_contact": null,
+  "rms_sample_to_cloud_mm": 37.36731632363411,
+  "rms_point_to_mesh_mm": 148.2959621904718,
+  "partial": false,
+  "partial_reasons": [],
+  "n_captures": 2
+ },
+ "collisions": {
+  "safety_truth_safe": true,
+  "n_eyes_below_min_clearance": 0,
+  "n_skipped_collision": null,
+  "safety_truth": {
+   "truth_side": true,
+   "head_cylinder_m": {
+    "radius": 0.5,
+    "up": 0.6,
+    "down": 0.3,
+    "placeholder": true
+   },
+   "min_clearance_required_m": 0.3,
+   "n_crane_eyes": 0,
+   "min_head_clearance_m": null,
+   "n_eyes_below_min_clearance": 0,
+   "surface_sample_spacing_m": 0.00223606797749979,
+   "n_segments": 0,
+   "n_segments_hit_mesh": 0,
+   "safe": true,
+   "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+  }
+ }
+}

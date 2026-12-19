@@ -1,0 +1,59 @@
+{
+  "generated": "2026-12-18T23:37:21",
+  "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
+  "runner_used": "tests/fake_runner.py (no real STL simulation connected)",
+  "checks": [
+    {
+      "test": "page_served",
+      "passed": true,
+      "bytes": 4454
+    },
+    {
+      "test": "narrow_screen_markup",
+      "passed": true,
+      "checks": [
+        "viewport meta",
+        "480px media query",
+        "44px touch targets",
+        "wrapping links"
+      ]
+    },
+    {
+      "test": "flow_status_downloads",
+      "passed": true,
+      "statuses_seen": [
+        "done",
+        "running"
+      ],
+      "links": [
+        "log",
+        "ply",
+        "run_log",
+        "score",
+        "viewer"
+      ]
+    },
+    {
+      "test": "error_states_and_run_route_safety",
+      "passed": true,
+      "codes": [
+        404,
+        404,
+        404,
+        404,
+        404
+      ]
+    },
+    {
+      "test": "viewer_mounted_readonly",
+      "passed": true
+    }
+  ],
+  "skipped": [
+    "No real browser run: JS in ui.html (submit, polling, error rendering) not executed; only served markup and the HTTP contract it uses are tested.",
+    "No WebGL/three.js check: the viewer is only linked and its files served; rendering was not verified (viewer imports three via importmap, may need network).",
+    "Narrow-screen layout checked as markup (viewport meta, media query, touch size), not as a screenshot.",
+    "Viewer link assumes it resolves ?run=../runs/<id>/<file> relative to /viewer/; verified path shape only, not the viewer's fetch.",
+    "Real runner still not connected: default command ignores the uploaded STL."
+  ]
+}

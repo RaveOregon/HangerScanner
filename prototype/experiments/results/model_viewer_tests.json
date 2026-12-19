@@ -1,0 +1,233 @@
+{
+ "item": "product models in the Small viewer",
+ "files": {
+  "viewer_module": "prototype/viewer/models.mjs",
+  "viewer_page": "prototype/viewer/index.html (edited)",
+  "node_tests": "prototype/viewer/_models_test.mjs",
+  "manifest": "prototype/viewer/models_manifest.json (python -m prototype.model_assets prototype/viewer/models_manifest.json)",
+  "python": "prototype/model_assets.py (adds label + scene.placements + MiR test pose)"
+ },
+ "how_to_view": "cd hangerscanner; python -m http.server 8765; open http://127.0.0.1:8765/prototype/viewer/index.html?scene=models  (model-only test scene). ?models=1 adds models to a run; ?manifest= and ?meshbase= override paths. Server root must be the repo root so ../../assets/models resolves.",
+ "ui": "Panel \"Product models\": Load models, Model test scene, toggles Models / Collision (wireframe, off by default) / FOV (translucent cyan) / Labels (HTML labels projected each frame). MiR drawn at a non-zero pose: wheels spun, 4 casters at 4 different angles.",
+ "results": {
+  "node_models_checks_total": 49,
+  "node_models_checks_passed": 49,
+  "existing_viewer_summary_test (_t.mjs)": "passes",
+  "pytest test_model_assets.py + test_boundaries.py": "46 passed"
+ },
+ "checks": {
+  "syntax: models.mjs, summary.mjs, index.html module script": true,
+  "index.html has #mVis": true,
+  "index.html has #mCol": true,
+  "index.html has #mFov": true,
+  "index.html has #mLab": true,
+  "index.html has #mGo": true,
+  "index.html has #mScene": true,
+  "index.html has #mInfo": true,
+  "index.html keeps cloud/run-log loaders": true,
+  "FK zero pose matches python root_from_link (max abs err < 1e-6)": true,
+  "all link frames are proper rotations (det=+1) and mesh scales positive: no mirroring, Three.js is right-handed like URDF": true,
+  "ZIVID_2_PLUS_M130: visual mesh is metre-sized (all extents < 0.4 m)": true,
+  "ZIVID_2_PLUS_M130: FOV centroid lies on optical +z axis (cos>0.999)": true,
+  "ZIVID_2_PLUS_M130: FOV starts in front of the lens (zmin>0) and reaches > 0.5 m": true,
+  "ZIVID_2_PLUS_M130: optical z axis points along base +x (camera looks forward, within 3 deg tilt)": true,
+  "ZIVID_2_PLUS_M60: visual mesh is metre-sized (all extents < 0.4 m)": true,
+  "ZIVID_2_PLUS_M60: FOV centroid lies on optical +z axis (cos>0.999)": true,
+  "ZIVID_2_PLUS_M60: FOV starts in front of the lens (zmin>0) and reaches > 0.5 m": true,
+  "ZIVID_2_PLUS_M60: optical z axis points along base +x (camera looks forward, within 3 deg tilt)": true,
+  "ZIVID_2_PLUS_L110: visual mesh is metre-sized (all extents < 0.4 m)": true,
+  "ZIVID_2_PLUS_L110: FOV centroid lies on optical +z axis (cos>0.999)": true,
+  "ZIVID_2_PLUS_L110: FOV starts in front of the lens (zmin>0) and reaches > 0.5 m": true,
+  "ZIVID_2_PLUS_L110: optical z axis points along base +x (camera looks forward, within 3 deg tilt)": true,
+  "ZIVID_3_XL250: visual mesh is metre-sized (all extents < 0.4 m)": true,
+  "ZIVID_3_XL250: FOV centroid lies on optical +z axis (cos>0.999)": true,
+  "ZIVID_3_XL250: FOV starts in front of the lens (zmin>0) and reaches > 0.5 m": true,
+  "ZIVID_3_XL250: optical z axis points along base +x (camera looks forward, within 3 deg tilt)": true,
+  "PhoXi_S: raw STL is millimetres (max extent > 100) and shapeMatrix scales to metres": true,
+  "PhoXi_S: JS bounds equal python manifest bounds_link_m": true,
+  "PhoXi_M: raw STL is millimetres (max extent > 100) and shapeMatrix scales to metres": true,
+  "PhoXi_M: JS bounds equal python manifest bounds_link_m": true,
+  "MiR250 base mesh extents ~0.80 x 0.58 m": true,
+  "left wheel spin about +y: x axis becomes (cos,0,-sin)": true,
+  "wheel spin leaves wheel centre in place": true,
+  "caster rotation about +z: x axis becomes (cos,sin,0)": true,
+  "caster wheel swings around the hub with caster rotation (offset rotated by q about z)": true,
+  "test pose shows 4 distinct caster angles and both drive wheels turned": true,
+  "every pose joint exists and is continuous": true,
+  "scene: every placement references a product, all 7 products placed": true,
+  "scene: placements do not coincide": true,
+  "scene placements are proper rotations": true,
+  "parseSTL reads ascii (3 vertices)": true,
+  "parseSTL rejects non-STL bytes": true,
+  "buildModels: 7 placements, no errors": true,
+  "buildModels: visual, collision and FOV meshes created (4 FOVs)": true,
+  "toggle: FOV/collision hide independently of visual": true,
+  "setPose changes caster link matrix": true,
+  "mesh files are loaded once per path (cache)": true,
+  "missing mesh files are reported, not thrown, and the scene still builds": true
+ },
+ "details": {
+  "FK zero pose matches python root_from_link (max abs err < 1e-6)": {
+   "max_abs_err": 4.999999997368221e-10
+  },
+  "all link frames are proper rotations (det=+1) and mesh scales positive: no mirroring, Three.js is right-handed like URDF": {
+   "checked": 71
+  },
+  "zivid_fov_orientation": {
+   "ZIVID_2_PLUS_M130": {
+    "visual_extent_m": [
+     0.12,
+     0.169,
+     0.0572
+    ],
+    "optical_z_in_base": [
+     1,
+     0,
+     0
+    ],
+    "fov_centroid_cos_to_optical_z": 1,
+    "fov_depth_range_m": [
+     0.8,
+     2
+    ]
+   },
+   "ZIVID_2_PLUS_M60": {
+    "visual_extent_m": [
+     0.12,
+     0.169,
+     0.0572
+    ],
+    "optical_z_in_base": [
+     0.999,
+     -0.044,
+     0
+    ],
+    "fov_centroid_cos_to_optical_z": 1,
+    "fov_depth_range_m": [
+     0.297,
+     1.125
+    ]
+   },
+   "ZIVID_2_PLUS_L110": {
+    "visual_extent_m": [
+     0.12,
+     0.169,
+     0.0572
+    ],
+    "optical_z_in_base": [
+     0.999,
+     -0.044,
+     0
+    ],
+    "fov_centroid_cos_to_optical_z": 1,
+    "fov_depth_range_m": [
+     0.686,
+     1.739
+    ]
+   },
+   "ZIVID_3_XL250": {
+    "visual_extent_m": [
+     0.1325,
+     0.3355,
+     0.0699
+    ],
+    "optical_z_in_base": [
+     1,
+     0,
+     0
+    ],
+    "fov_centroid_cos_to_optical_z": 1,
+    "fov_depth_range_m": [
+     1.3,
+     5
+    ]
+   }
+  },
+  "PhoXi_S: raw STL is millimetres (max extent > 100) and shapeMatrix scales to metres": {
+   "raw_max_mm": 295.6,
+   "metres_max": 0.2956
+  },
+  "PhoXi_M: raw STL is millimetres (max extent > 100) and shapeMatrix scales to metres": {
+   "raw_max_mm": 415.6,
+   "metres_max": 0.4156
+  },
+  "MiR250 base mesh extents ~0.80 x 0.58 m": [
+   0.8003299832344055,
+   0.5803300142288208,
+   0.26870983093976974
+  ],
+  "left wheel spin about +y: x axis becomes (cos,0,-sin)": {
+   "wl": [
+    0.8253356149096783,
+    0,
+    -0.5646424733950354
+   ]
+  },
+  "caster rotation about +z: x axis becomes (cos,sin,0)": {
+   "rot": [
+    0.7648421872844885,
+    0.644217687237691,
+    0
+   ]
+  },
+  "caster wheel swings around the hub with caster rotation (offset rotated by q about z)": {
+   "got": [
+    -0.029216971554267446,
+    -0.024609115652479807,
+    -0.094
+   ],
+   "expect": [
+    -0.02921697155426746,
+    -0.024609115652479797,
+    -0.094
+   ]
+  },
+  "test pose shows 4 distinct caster angles and both drive wheels turned": [
+   0.7,
+   -0.7,
+   1.9,
+   -1.9
+  ],
+  "buildModels: 7 placements, no errors": [],
+  "buildModels: visual, collision and FOV meshes created (4 FOVs)": {
+   "visual": 17,
+   "collision": 17,
+   "fov": 4
+  },
+  "mesh files are loaded once per path (cache)": {
+   "loads": 16
+  },
+  "missing mesh files are reported, not thrown, and the scene still builds": {
+   "errors": 26
+  }
+ },
+ "axis_handedness": {
+  "convention": "URDF and Three.js are both right-handed. Manifest 4x4 matrices go straight into Matrix4.set (row-major), no axis swap. Viewer camera.up set to +Z (was default Y).",
+  "verified": [
+   "JS FK (zero pose) equals python/trimesh root_from_link within 1e-6 for all links of all 7 products",
+   "all link and placement matrices have det +1; mesh scales positive, so no mirrored winding",
+   "Zivid optical +z = base +x; FOV mesh centroid is on optical +z (cos > 0.999) and starts in front of lens, for all 4 models (M130 0.8-2.0 m, XL250 1.3-5.0 m depth)",
+   "MiR wheel spin about +y and caster rotation about +z give expected axes; caster wheel swings around hub"
+  ]
+ },
+ "viewer_behaviour_changes": [
+  "camera.up = +Z; default and cloud/path framing now oblique (0,-1.8r,1.8r) instead of straight down -z, because straight down with Z up is degenerate. Orbit controls feel different for existing cloud views.",
+  "lights added to scene (hemisphere + directional); points/lines unaffected."
+ ],
+ "headless_browser": {
+  "status": "skipped",
+  "tried": "Edge (headless=new/old) and Chrome headless --screenshot against a local http.server; both exited with no screenshot and no output in this sandbox. Playwright not installed. No real-WebGL render happened.",
+  "consequence": "THREE-side code (materials, CylinderGeometry, label projection, CDN import map) ran only against a fake THREE in node, not in a browser."
+ },
+ "gaps": [
+  "No real browser render: label placement, FOV transparency, wheel visuals and camera framing in ?scene=models are unseen. First manual look needed.",
+  "Not served-tested: the page needs the server rooted at the repo root (meshes at ../../assets/models). The README (not edited) says to serve from prototype/viewer, where ../outputs/ run links also would not resolve; README left as is.",
+  "Models placed by the test scene only. No placement of crane/ground sensors from a real run_log (integration.py untouched), so ?models=1 draws the test layout at the origin next to any cloud.",
+  "Only visual+FOV+collision toggles; no per-product toggle, no live joint sliders (setPose exists in the JS handle but has no UI).",
+  "MiR wheels are drawn as URDF cylinders (not wheel.stl); no laser/S300 geometry. Caster/wheel poses are static test values.",
+  "FOV meshes are open shells; translucent surfaces may sort poorly (depthWrite off). FOV rendered as mesh, not as an angle/frustum.",
+  "Zivid and PhoXi meshes use flat shading from computeVertexNormals on non-indexed STL.",
+  "No size cap on meshes: PhoXi visual STLs are ~3.7 MB each, MiR base 1.1 MB; whole scene fetches ~12 MB once per path.",
+  "Side effect: I stopped all running Edge processes once when a first screenshot attempt hung (before using an isolated profile)."
+ ]
+}

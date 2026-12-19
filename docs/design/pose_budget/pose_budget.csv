@@ -1,0 +1,60 @@
+﻿id,section,item,parameter,small_value,medium_value,unit,basis,confidence,source_ids,notes
+B01,budget_p95_2mm,sensor range noise,1-sigma normal error,0.55,0.50,mm,allocation,design target,S01;S02,fine sensors at <=2 m; multi-return averaging assumed
+B02,budget_p95_2mm,point spacing / discretization,1-sigma equivalent,0.30,0.30,mm,allocation,design target,E01,coverage needs spacing <=~4 mm (max gap d/sqrt3 ~2.3 mm); this row is the residual error term only
+B03,budget_p95_2mm,per-scan pose (relative registration),1-sigma normal error,0.50,0.45,mm,allocation,design target,S05;S06,after ICP/pose graph on overlap
+B04,budget_p95_2mm,carrier motion (Small: AMR/arm settle; Medium: crane sway/flex/latency),1-sigma normal error,0.30,0.50,mm,allocation,design target (crane term least likely to hold),E02;E03,Medium crane term needs direct measurement
+B05,budget_p95_2mm,world anchoring (common-mode),1-sigma normal error,0.55,0.40,mm,allocation,design target,S03;S04,adds linearly with other biases not in RSS
+B06,budget_p95_2mm,RSS total,1-sigma,1.02,0.98,mm,sqrt(sum squares),calc,,p95 of |e| = 1.96 sigma = 2.0 / 1.9 mm
+B07,budget_p95_3mm,sensor range noise,1-sigma normal error,0.85,0.80,mm,allocation,design target,S01,looser variant
+B08,budget_p95_3mm,point spacing / discretization,1-sigma equivalent,0.40,0.40,mm,allocation,design target,E01,
+B09,budget_p95_3mm,per-scan pose,1-sigma normal error,0.80,0.70,mm,allocation,design target,S05,
+B10,budget_p95_3mm,carrier motion,1-sigma normal error,0.45,0.80,mm,allocation,design target,E02;E03,
+B11,budget_p95_3mm,world anchoring,1-sigma normal error,0.75,0.60,mm,allocation,design target,S03,
+B12,budget_p95_3mm,RSS total,1-sigma,1.51,1.51,mm,sqrt(sum squares),calc,,p95 = 2.96 / 2.97 mm
+C01,coverage_vs_sigma,P(|e|<3 mm) gaussian single point,sigma 1.0,99.7,99.7,percent,normal CDF,calc,E04,upper bound intuition only; dense points forgive random noise but not common-mode offset
+C02,coverage_vs_sigma,P(|e|<3 mm),sigma 1.5,95.4,95.4,percent,normal CDF,calc,E04,
+C03,coverage_vs_sigma,P(|e|<3 mm),sigma 2.0,86.6,86.6,percent,normal CDF,calc,E04,
+C04,coverage_vs_sigma,P(|e|<3 mm),sigma 2.34,80.0,80.0,percent,normal CDF,calc,E04,sigma needed for the 80 percent coverage target if error were pure noise
+C05,coverage_vs_sigma,P(|e|<3 mm),sigma 3.0,68.3,68.3,percent,normal CDF,calc,E04,
+C06,coverage_vs_sigma,P(|e|<3 mm),sigma 4.0,54.7,54.7,percent,normal CDF,calc,E04,
+R01,rotation_error,angle for 1 mm at lever 5 m,tolerance,200,200,urad,theta=err/L,calc,E05,0.0115 deg; 41 arcsec
+R02,rotation_error,angle for 1 mm at lever 10 m,tolerance,100,100,urad,theta=err/L,calc,E05,0.0057 deg; 21 arcsec
+R03,rotation_error,angle for 1 mm at lever 30 m,tolerance,33.3,33.3,urad,theta=err/L,calc,E05,0.0019 deg; 6.9 arcsec
+R04,rotation_error,angle for 1 mm at lever 45 m,tolerance,22.2,22.2,urad,theta=err/L,calc,E05,0.0013 deg; 4.6 arcsec
+R05,rotation_error,angle for 1 mm at lever 60 m,tolerance,16.7,16.7,urad,theta=err/L,calc,E05,0.00095 deg; 3.4 arcsec
+R06,rotation_error,angle for 0.5 mm at lever 30-60 m,tolerance,16.7-8.3,16.7-8.3,urad,theta=err/L,calc,E05,halve R03-R05
+R07,rotation_error,angle for 2 mm at lever 30-60 m,tolerance,66.7-33.3,66.7-33.3,urad,theta=err/L,calc,E05,
+R08,rotation_error,MEMS IMU heading error (0.1-1 deg) at 10 m,error,17-170,17-170,mm,L*theta,calc,,shows IMU/odometry heading alone cannot hold 1 mm
+R09,rotation_error,sensor-range lever: 1 mm at 2 m sensor range,tolerance,500,500,urad,theta=err/R,calc,E05,0.029 deg; applies to head twist about hook
+T01,tag_geometry,lateral camera position error,sigma_p*D/f,0.35 (5 m); 0.7 (10 m),1.4 (20 m); 2.1 (30 m),mm,assumes f=2856 px; sigma_p=0.2 px,estimate - UNVERIFIED sigma_p,S03;S07,corner noise 0.1-0.5 px typical range not confirmed here
+T02,tag_geometry,depth error with 0.5 m single tag,sigma_p*D^2/(f*S),3.5 (5 m); 14 (10 m),56 (20 m); 126 (30 m),mm,same assumptions,estimate,S03;S07,single tag is unusable beyond ~3 m for 1 mm
+T03,tag_geometry,depth error with 4 m spread of tags,sigma_p*D^2/(f*B),0.44 (5 m); 1.75 (10 m),7 (20 m); 15.7 (30 m),mm,same assumptions B=4 m,estimate,S03;S07,divide by sqrt(N tags) only if errors independent
+T04,tag_geometry,minimum apparent tag side,pixels,>=20 for pose; >=8 detect,>=20 for pose; >=8 detect,px,rule of thumb,UNVERIFIED,S03;S08,test in sim with real camera model
+T05,tag_geometry,oblique view limit,incidence angle,<60,<60,deg,rule of thumb,UNVERIFIED,S07,planar pose ambiguity near frontal and small tags
+T06,tag_geometry,surveyed target position (total station class),1-sigma at 50 m,~1.1,~1.1,mm,1 mm + 1.5 ppm distance; 1 arcsec angle,vendor class figure,S09,prism/target centering adds 0.3-1 mm; installation survey is our simulated tolerance choice
+F01,floor_plane,constrained DOF,count,3 (z; roll; pitch),3 (z; roll; pitch),DOF,geometry,high,,x; y; yaw not constrained
+F02,floor_plane,slab flatness effect: 3 mm over 3 m,tilt,1000,1000,urad,3mm/3m,calc,,5 mm error at 5 m lever if unmodelled
+F03,floor_plane,drainage slope example 1 percent,tilt,10000,10000,urad,assumption,UNKNOWN for target hangar,,must be mapped; hangar STL floor may be ideal plane
+F04,floor_plane,floor-derived z error budget,1-sigma,1-3,not used for crane,mm,wheel compliance + roughness,estimate - UNVERIFIED,,uses most of Small pose term
+I01,icp,relative consistency good geometry,achievable,0.2-0.5,0.3-0.7,mm,noise-limited,estimate - UNVERIFIED,S05;S06,needs test
+I02,icp,common-mode offset of whole cloud,observable,no,no,,gauge freedom,high,S05,ICP cannot detect rigid shift of everything
+I03,icp,degenerate surfaces (plane; cylinder; sphere),unconstrained DOF,sliding+rotation about axis,sliding+rotation about axis,,Gelfand 2003,high,S10,fuselage/panels are the main case
+I04,icp,systematic range bias across incidence/carriers,pull to compromise,0.2-1,0.2-1,mm,assumption,UNKNOWN,S06,mixed-pixel and multi-sensor bias test
+I05,icp,drift without loop closure,grows with chain length,unknown,unknown,,pose graph,UNKNOWN,S11,need loops through anchors
+K01,crane,bridge deflection limit span/800-1000 at 60 m,deflection,60-75,60-75,mm,design code range,UNVERIFIED for target crane,,load-position dependent; needs model or measurement
+K02,crane,steel thermal expansion 60 m,per kelvin,0.72,0.72,mm/K,12 um/m/K,calc,,5 K = 3.6 mm
+K03,crane,pendulum period hook 10 m / 20 m,period,6.3 / 9.0,6.3 / 9.0,s,2*pi*sqrt(L/g),calc,E02,stop-and-settle cost; damping unknown
+K04,crane,sway for 1 mm at 20 m cable,angle,50,50,urad,theta=err/L,calc,E02,
+A01,anchor_A,surveyed targets + kinematics/floor/ICP,p95<=2 mm,plausible if targets <=~10 m and dense; test required,not credible for crane scans beyond ~10 m from targets,,analysis,estimate,S03;S06,cheapest; no extra sensor slot if targets are not sensors (F10)
+A02,anchor_B,fixed sensors track each moving sensor,p95<=2 mm,plausible,plausible if tracker <=~15-30 m with sub-mm class,,analysis,estimate - UNVERIFIED,S09;S12,counts toward 20 sensors; one tracker follows one target
+A03,anchor_C,external tracker class,p95<=2 mm,plausible,only class with margin at crane scale,,vendor class figures,vendor figures,S12;S13,cost and 6DoF target needs unknown
+V01,tracker_class,laser tracker (AT960 class),3D accuracy,15 um + 6 um/m,15 um + 6 um/m,,vendor MPE,vendor figure - not re-fetched,S12,SMR gives position only; 6DoF needs T-Mac class or 3 targets; price unknown
+V02,tracker_class,robotic total station (MS60 class),range accuracy,1 mm + 1.5 ppm,1 mm + 1.5 ppm,,vendor,vendor figure - not re-fetched,S09,tracking latency/update rate unknown
+V03,tracker_class,IR optical mocap (OptiTrack; Vicon; Qualisys),accuracy,sub-mm inside calibrated volume,hangar-scale coverage unknown,,vendor claims,UNVERIFIED at 30-60 m,S14,camera count and cost for 80x72 m unknown
+V04,tracker_class,photogrammetric system (V-STARS class),accuracy,~0.1 mm class on targets,not real time,,vendor,UNVERIFIED,S15,static; not tracking
+V05,tracker_class,UWB or GNSS,accuracy,cm,cm,,class,high,,excluded
+U01,unknown,Small and Medium object size definitions,not in repo,assumed Small<=~3 m; Medium ~3-15 m,,,,UNKNOWN,,confirm with owner
+U02,unknown,simulator pose-noise model and tolerance,how the sim perturbs pose,,,,,UNKNOWN,,realistic tolerances required by R2/judging
+U03,unknown,whether trackers and survey targets count toward 20-sensor limit,F10 says targets are not sensors,,,,,UNKNOWN for trackers,,
+U04,unknown,tag corner noise sigma_p,0.1-0.5 px assumed,,,,,UNKNOWN,,measure in sim
+U05,unknown,scorer handling of dense multi-pass coverage,,,,,,UNKNOWN,,replicate scorer

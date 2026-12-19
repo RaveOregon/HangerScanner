@@ -1,0 +1,16 @@
+# Allow-list: ignore everything, then let back in only what the image needs.
+*
+!deploy/requirements.txt
+!prototype/
+!data/official/Hangar_model.stl
+
+# Keep these out of prototype/ even though it is allowed above
+prototype/outputs/
+prototype/experiments/
+prototype/tests/
+prototype/web/tests/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/*.ply
+**/web_jobs/

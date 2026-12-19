@@ -1,0 +1,23 @@
+﻿{
+    "cloud":  "prototype/outputs/small_coverage_stop/cloud_2mm.ply",
+    "object_stl":  "data/official/b787_10.stl",
+    "seed":  3,
+    "chunk":  1000000,
+    "n_points":  40452868,
+    "n_samples":  200000,
+    "coverage_3mm":  0.245935,
+    "coverage_100mm":  0.334055,
+    "rms_sample_to_cloud_mm":  20.82253581355464,
+    "rms_note":  "sample-\u003ecloud RMS over samples within 100 mm (the published ~20 mm definition)",
+    "score_seconds":  14.36,
+    "total_seconds":  14.54,
+    "peak_working_set_mb":  716.2,
+    "warning":  "TRUNCATED: old small_coverage_stop cloud came from a capture loop stopped at its 420 s cap (2,449 views planned, only part captured). Partial-mission result, not a full-mission score.",
+    "truncated":  true,
+    "memory_note":  "peak working set includes memory-mapped PLY pages touched (file-backed, reclaimable); no full-cloud array or tree was built",
+    "test_evidence":  {
+                          "command":  ".venv\\Scripts\\python.exe -m pytest prototype/tests/test_score_run.py -q",
+                          "chunk_parity":  "prototype/experiments/results/streaming_parity.json",
+                          "result":  "2 passed (cube fixture CLI run, empty cloud)"
+                      }
+}

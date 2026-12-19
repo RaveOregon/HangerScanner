@@ -1,0 +1,111 @@
+{
+  "generated": "2026-12-18T23:37:09",
+  "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
+  "runner_used": "tests/fake_runner.py (modes ok/fail/noply/sleep; sleep spawns a grandchild). No full mission.",
+  "checks": [
+    {
+      "test": "token_required",
+      "passed": true,
+      "unauthenticated": {
+        "/jobs/00000000000000000000000000000000": 401,
+        "/viewer/index.html": 401,
+        "/runs/00000000000000000000000000000000/cloud.ply": 401
+      },
+      "bad_token": 401,
+      "good_token_reaches_route": 404,
+      "cookie_ok": true
+    },
+    {
+      "test": "no_token_open_by_default",
+      "passed": true
+    },
+    {
+      "test": "token_flow_end_to_end",
+      "passed": true
+    },
+    {
+      "test": "busy_admission",
+      "passed": true,
+      "second_status": 409,
+      "detail": "busy: job d9ab8c51b1864d12890709dc99fd594c is still running,"
+    },
+    {
+      "test": "slot_freed_after_reject_and_failure",
+      "passed": true
+    },
+    {
+      "test": "timeout_kills_child_process",
+      "passed": true,
+      "error": "timeout",
+      "grandchild_dead": true
+    },
+    {
+      "test": "shutdown_terminates_child",
+      "passed": true,
+      "grandchild_dead": true
+    },
+    {
+      "test": "cleanup_ttl_and_safety",
+      "passed": true,
+      "removed": 1,
+      "foreign_dir_kept": true,
+      "symlink_tested": false
+    },
+    {
+      "test": "cleanup_skips_active_job",
+      "passed": true
+    },
+    {
+      "test": "mesh_validation",
+      "passed": true,
+      "valid_faces": [
+        2,
+        1
+      ],
+      "rejected": {
+        "zero_triangles": "STL has no triangles",
+        "nan_vertex": "STL has non-finite coordinates",
+        "collinear_line": "STL is degenerate (zero area or flat line)",
+        "truncated_binary": "not a valid STL",
+        "ascii_junk": "STL has no triangles",
+        "too_many_faces": "STL has too many triangles (6 > 5)"
+      }
+    },
+    {
+      "test": "download_isolation",
+      "passed": true,
+      "sizes": [
+        134,
+        284
+      ],
+      "probe_codes": [
+        404,
+        404,
+        404,
+        404
+      ]
+    }
+  ],
+  "bom_fix": {
+    "removed_leading_bom_from": [
+      "app.py",
+      "ui.html",
+      "tests/fake_runner.py",
+      "tests/test_web_shell.py"
+    ],
+    "cause": "PowerShell 5 Set-Content -Encoding utf8 wrote a BOM; stripped only the 3 leading bytes",
+    "test_boundaries": "37 passed (prototype/tests/test_boundaries.py, unedited)",
+    "web_tests": "27 passed"
+  },
+  "skipped": [
+    "Token compare is constant-time but there is no rate limiting or lockout; the token travels in clear HTTP (use localhost or a TLS proxy).",
+    "Cookie auth for download/viewer links is tested via the Cookie header only, not a real browser session; CSRF relies on SameSite=Strict.",
+    "Process-tree kill verified on this OS only (Windows taskkill /T path); the POSIX killpg path is untested here.",
+    "Kill of a runner that daemonizes/escapes its process tree is not covered.",
+    "Server-kill (SIGKILL / task kill) leaves a running runner orphaned; only graceful shutdown is covered.",
+    "Mesh validation rejects empty, non-finite, truncated, degenerate, over-limit meshes; it does NOT require watertight or consistent normals.",
+    "TTL sweeper thread timing not tested; cleanup_once is called directly with a shifted clock.",
+    "Orphan job dirs from a previous server run are cleaned by directory mtime, not tested for mtime path.",
+    "Browser JS for the new token field not executed; real runner still not connected."
+  ]
+}

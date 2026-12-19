@@ -1,0 +1,17 @@
+# Same content as deploy/.dockerignore. BuildKit reads <Dockerfile>.dockerignore
+# next to the Dockerfile when you build with `-f deploy/Dockerfile .`.
+# The classic builder reads only <context root>/.dockerignore.
+*
+!deploy/requirements.txt
+!prototype/
+!data/official/Hangar_model.stl
+
+prototype/outputs/
+prototype/experiments/
+prototype/tests/
+prototype/web/tests/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/*.ply
+**/web_jobs/

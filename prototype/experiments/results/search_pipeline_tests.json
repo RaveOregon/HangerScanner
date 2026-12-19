@@ -1,0 +1,157 @@
+{
+  "module": "prototype/search_pipeline.py",
+  "date": "2026-12-18T20:56:56-0500",
+  "exit_code": 0,
+  "n_tests": 8,
+  "n_passed": 8,
+  "wall_s": 4.1,
+  "tests": [
+    {
+      "name": "test_cube_second_search_finds_top_cells",
+      "passed": true,
+      "time_s": 1.95
+    },
+    {
+      "name": "test_table_top_found_and_underside_kept",
+      "passed": true,
+      "time_s": 1.48
+    },
+    {
+      "name": "test_partial_budget_stops_at_line_boundary",
+      "passed": true,
+      "time_s": 0.07
+    },
+    {
+      "name": "test_deterministic_with_seed",
+      "passed": true,
+      "time_s": 0.27
+    },
+    {
+      "name": "test_given_estimated_poses",
+      "passed": true,
+      "time_s": 0.08
+    },
+    {
+      "name": "test_empty_found_raises",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_no_truth_in_planner_outputs",
+      "passed": true,
+      "time_s": 0.0
+    },
+    {
+      "name": "test_source_has_no_pose_truth_or_mesh_reads",
+      "passed": true,
+      "time_s": 0.01
+    }
+  ],
+  "metrics": {
+    "cube_x3": {
+      "up_facing_before": 0,
+      "up_facing_after": 701,
+      "top_median_z_m": 2.992,
+      "n_found": 529,
+      "n_merged": 1209,
+      "sweep": {
+        "n_lines": 2,
+        "lines_cast": 2,
+        "poses_cast": 8,
+        "rays_cast": 3200,
+        "path_len_m": 7.500000000000004,
+        "time_s": 7.500000000000004,
+        "height_m": 5.97391290979419
+      },
+      "occupancy_after": {
+        "occupied": 572,
+        "free": 17243,
+        "unknown": 47897,
+        "voxels": 65712,
+        "rays": 3729
+      },
+      "frontier": {
+        "n_frontier_cells": 72,
+        "n_frontier_used": 72,
+        "n_frontier_candidates": 268,
+        "n_raw": 360,
+        "n_out_of_bounds": 0,
+        "n_not_clear": 8,
+        "n_blocked_los": 84
+      },
+      "crane_max_eye_z_found_only_m": 2.95,
+      "crane_max_eye_z_merged_m": 4.0,
+      "planner_views_found_only": 75,
+      "planner_views_merged": 208,
+      "wall_s": 0.07
+    },
+    "table_x2": {
+      "underside_pts_found_only": 181,
+      "underside_pts_merged": 181,
+      "top_plate_pts_from_sweep": 217,
+      "up_facing_before": 3,
+      "up_facing_after": 783,
+      "candidates_found_only": 2565,
+      "candidates_merged": 7597,
+      "ground_views_found_only": 22,
+      "ground_views_merged": 102,
+      "low_ground_views_found_only": "22",
+      "low_ground_views_merged": "93",
+      "frontier": {
+        "n_frontier_cells": 0,
+        "n_frontier_used": 0,
+        "n_frontier_candidates": 0,
+        "n_raw": 0,
+        "n_out_of_bounds": 0,
+        "n_not_clear": 0,
+        "n_blocked_los": 0
+      },
+      "rays_cast": 3200
+    },
+    "partial_budget": {
+      "full_rays": 3200,
+      "budget_rays": 2880,
+      "rays_cast": 1600,
+      "lines_cast": 1,
+      "lines_full": 2,
+      "reasons": [
+        "search_budget"
+      ],
+      "full_partial": false,
+      "tiny_budget_rays_cast": 0,
+      "avg_rays_per_line_full": 1600.0
+    },
+    "determinism": {
+      "same_seed_identical": true,
+      "zero_noise_seed_independent": true,
+      "n_points": 1226
+    },
+    "boundary": {
+      "imports": [
+        "__future__",
+        "math",
+        "numpy",
+        "prototype.coverage_planner",
+        "prototype.planner",
+        "prototype.search_scan",
+        "prototype.search_stage"
+      ],
+      "actual_pose_refs": 0,
+      "mesh_or_stl_reads": 0,
+      "planner_outputs_checked": [
+        "points",
+        "viewpoints",
+        "up_points",
+        "frontier",
+        "stats"
+      ]
+    }
+  },
+  "notes": [
+    "Chain tested: plan_sweep -> search_scan_poses -> OccupancyGrid.update_rays -> classify -> frontier_candidates.",
+    "Scenes: 3 m cube; 2x table (low stations, top plate at 1.3 m). 24x24x12 m box hangar. No 787, no full mission.",
+    "Test-side truth: World construction and TLS foreground extraction by triangle id; none of it reaches the pipeline output.",
+    "The bridge imports search_scan (truth side) by design; planner modules never import the bridge.",
+    "Not done: integration.run wiring, the coverage_planner frontier hook, pose-error runs."
+  ]
+}

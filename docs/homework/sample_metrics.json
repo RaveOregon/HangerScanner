@@ -1,0 +1,15 @@
+{
+  "status": "partial",
+  "note": "BOM/write-up figures are published values. Independent cloud statistics and coverage were not completed.",
+  "bom": {"total_usd": 335595, "range_usd": [216156, 525546], "line_items": 31, "no_public_price_lines": 19, "no_public_price_value_share": 0.77,
+    "subtotals_usd": {"ground": 249830, "crane": 37811, "compute_networking": 6884, "safety_calibration": 18070, "integration_fabrication": 23000},
+    "slipbot_usd": 150000, "excluded": ["crane", "facility power", "transport/duties/tax", "integration labour 60k-150k"]},
+  "run_published": {"sim_hours": 5.20, "ground_stations": 54, "zivid_captures": 83, "crane_lanes": 13, "crane_passes": 159, "blocks": 64, "online_icp_kept_blocks": 6, "outliers_removed": 3085},
+  "coverage_published": {"within_100mm_pct": 10.9, "within_3mm_pct": 0.13, "zivid_contribution_pct": 0.0},
+  "rms_alignment_mm_published": {"odometry": 20.15, "online_icp": 20.13, "joint_adjustment": 20.76, "gocator_only_before": 13.3, "gocator_only_after": 15.3},
+  "cloud": {"points_published": 297459, "points_ply_header": 297459, "point_record_bytes": 13, "fields": ["x:f32", "y:f32", "z:f32", "sensor:u8"], "median_spacing_mm_published": 20,
+    "bounds": null, "spacing_measured": null, "sensor_split": null},
+  "coverage_measured": {"within_3mm": null, "within_100mm": null, "reason": "not completed; stopped on instruction"},
+  "noise_model": {"platform": {"xy_mm": 15, "z_mm": 2, "yaw_deg": 0.2, "roll_pitch_deg": 0.02}, "crane_pass": {"xy_mm": 5, "z_mm": 3, "roll_pitch_deg": 0.2, "heading_deg": 1.0, "sway_mm": 2}},
+  "hangar_triangles": {"page": 35794, "stl_header": 34156, "mismatch": 1638}
+}

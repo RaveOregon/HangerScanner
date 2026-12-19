@@ -1,0 +1,120 @@
+{
+ "browser": "Edg/159.0.4402.55",
+ "protocolVersion": "1.3",
+ "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+ "webglRenderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009BC4) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "url": "http://127.0.0.1:8765/prototype/viewer/index.html",
+ "server": "python -m http.server 8765 from repo root",
+ "viewport": "1280x800",
+ "checks": [
+  {
+   "name": "page loads, WebGL context, __viewer present",
+   "pass": true,
+   "detail": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "gl": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009BC4) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "viewer": true,
+    "canvas": true
+   }
+  },
+  {
+   "name": "normal scan view (smoke_787) loads",
+   "pass": true,
+   "detail": {
+    "sPts": "483,345",
+    "sCov": "0.25 %",
+    "plyBtn": false,
+    "msg": "",
+    "path": 0
+   }
+  },
+  {
+   "name": "model test scene loads",
+   "pass": true,
+   "detail": {
+    "info": "7 placements",
+    "msg": "",
+    "models": true
+   }
+  },
+  {
+   "name": "label DOM toggles",
+   "pass": true,
+   "detail": {
+    "base": "{\"labels\":7,\"fixed\":[\"ZIVID 2 PLUS M130ZIV\"]}",
+    "off": "{\"labels\":0,\"fixed\":[\"ZIVID 2 PLUS M130ZIV\"]}",
+    "on": "{\"labels\":7,\"fixed\":[\"ZIVID 2 PLUS M130ZIV\"]}"
+   }
+  },
+  {
+   "name": "toggles dispatched without exceptions",
+   "pass": true,
+   "detail": {
+    "errors": 1,
+    "ignored": "favicon.ico 404 only"
+   }
+  }
+ ],
+ "consoleErrors": [
+  "log: Failed to load resource: the server responded with a status of 404 (File not found) http://127.0.0.1:8765/favicon.ico"
+ ],
+ "consoleMessages": [],
+ "screenshots": [
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_01_initial.png",
+   "bytes": 37242
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_02_scan_view.png",
+   "bytes": 54873
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_03_model_scene.png",
+   "bytes": 225868
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_04_fov_off.png",
+   "bytes": 214319
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_05_fov_on.png",
+   "bytes": 225868
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_06_collision_on.png",
+   "bytes": 228544
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_07_collision_off.png",
+   "bytes": 225868
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_08_labels_off.png",
+   "bytes": 219889
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_09_labels_on.png",
+   "bytes": 225868
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_10_models_off.png",
+   "bytes": 202263
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_11_models_on.png",
+   "bytes": 225868
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_12_after_orbit.png",
+   "bytes": 291489
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_13_camera_reset.png",
+   "bytes": 225839
+  },
+  {
+   "path": "prototype/experiments/results/model_viewer_browser_14_models_on_empty_view.png",
+   "bytes": 117468
+  }
+ ]
+}

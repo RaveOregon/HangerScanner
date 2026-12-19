@@ -1,0 +1,22 @@
+{
+    "notes":  "Timeout kills only the direct child process, not grandchildren.",
+    "real_cli_dry_run":  "ran prototype/run_matrix.py --dry-run on a one-case matrix, printed command without running",
+    "command":  "pytest prototype/tests/test_run_matrix.py -q",
+    "result":  "6 passed",
+    "covered":  [
+                    "matrix validation",
+                    "argv list without shell",
+                    "dry-run",
+                    "collect score/run_log with partial and failure flags",
+                    "resume skips ok/partial, reruns failed",
+                    "per-case timeout",
+                    "CLI dry-run and --max-views smoke override (fake runner)"
+                ],
+    "tests_file":  "prototype/tests/test_run_matrix.py",
+    "skipped":  [
+                    "real run_small.py smoke (no b787 mission run, per instruction)",
+                    "full test suite not run",
+                    "Windows only; POSIX not checked",
+                    "fake runner writes cloud.ply; a real run missing cloud.ply is flagged failed (summarizer status incomplete)"
+                ]
+}

@@ -1,0 +1,518 @@
+"""Coverage view planner: greedy next-best-view over SENSED search points.
+
+Truth boundary: the only inputs are the world points the TLS search sensed, the known hangar
+bounds, the optional TLS station positions (sensed-side knowledge) and sensor-model numbers.
+It never reads object geometry, meshes or `actual_pose`.
+
+Method
+  1. Voxel the search points into surface cells (`cell` m) and estimate a normal per cell (PCA).
+     A sensed point faces the station that sensed it, so the normal sign is the one facing a
+     station (fallback: away from the cloud centroid).
+  2. Candidates: (a) eye = cell + normal * standoff looking back along the normal (the crane
+     lane/ground ring at the skin), (b) low ground-bot eyes at pose heights (0.4 m ... ) on a ring
+     around low cells, looking at the cell. Eyes inside the hangar, >= min_clearance from any
+     sensed point, and for the crane a clear column above (no sensed point above it).
+  3. A cell is covered by a view when it is inside range, inside the (overlap-shrunk) FOV and its
+     normal is within the incidence limit. Lazy greedy picks the view covering most new cells.
+  4. Views are split to units (z <= ground_z max: ground bots, else cranes), sliced along x so
+     units stay apart, and ordered by nearest neighbour per unit.
+
+shortcut: coverage is judged on sparse sensed cells, so surface between cells and every surface
+the TLS never saw (tops facing up from a 1 m station) are not planned; they stay as gaps.
+"""
+from __future__ import annotations
+
+import heapq
+import math
+from dataclasses import dataclass, field
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from prototype.planner import ViewPose, look_at
+
+GROUND_POSE_HEIGHTS = (0.4, 1.0, 2.0)  # config ground.pose_heights_m
+RING_AZIMUTHS = 8
+
+
+@dataclass
+class CoveragePlan:
+    views: list
+    stats: dict = field(default_factory=dict)
+    uncovered: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
+    diag: dict = field(default_factory=dict)  # only filled when diagnose=True
+
+
+def _cells(points: np.ndarray, cell: float) -> np.ndarray:
+    key = np.floor(points / cell).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    n = inv.max() + 1
+    cnt = np.bincount(inv, minlength=n)
+    return np.stack([np.bincount(inv, points[:, k], n) / cnt for k in range(3)], axis=1)
+
+
+def station_visibility(cells: np.ndarray, viewpoints, voxel: float = 0.25, skip_m: float = 0.1, dilate: int = 0,
+                       plane_normals=None, plane_tol_m: float = 0.3):
+    """(N, S) bool: station s has a line of sight to cell n through the SENSED cells (no mesh). Each ray is marched from
+    the cell towards the station; it is blocked when a sample farther than `skip_m` from the cell falls in a voxel that
+    holds a sensed cell. With `plane_normals` (unsigned per-cell normals) samples still within `plane_tol_m` of the
+    cell's own tangent plane never block: a grazing ray along the cell's own face is not an occluder, while the far face
+    of a thin part (a 0.4 m pole) is. Without them a fixed `skip_m` has to exceed the face's voxel thickness, and thin
+    parts then look transparent. `dilate` grows occupied voxels (0 by default). Rays are clipped to the cells'
+    bounding box (nothing outside it can block)."""
+    c = np.asarray(cells, float)
+    vp = np.asarray(viewpoints, float).reshape(-1, 3)
+    out = np.zeros((len(c), len(vp)), bool)
+    if not len(c) or not len(vp):
+        return out
+    pad = (dilate + 1) * voxel
+    lo = c.min(0) - pad
+    shape = np.floor((c.max(0) + pad - lo) / voxel).astype(int) + 1
+    occ = np.zeros(shape, bool)
+    ijk = np.floor((c - lo) / voxel).astype(int)
+    for dx in range(-dilate, dilate + 1):
+        for dy in range(-dilate, dilate + 1):
+            for dz in range(-dilate, dilate + 1):
+                q = np.clip(ijk + (dx, dy, dz), 0, shape - 1)
+                occ[q[:, 0], q[:, 1], q[:, 2]] = True
+    hi = lo + shape * voxel
+    step = voxel / 2
+    for s, v in enumerate(vp):
+        d = v - c                                            # cell -> station
+        L = np.linalg.norm(d, axis=1)
+        u = d / np.maximum(L, 1e-9)[:, None]
+        with np.errstate(divide="ignore", invalid="ignore"):  # distance along u until the ray leaves the bbox
+            t_exit = np.where(u > 0, (hi - c) / u, np.where(u < 0, (lo - c) / u, np.inf)).min(1)
+        t_end = np.minimum(L, t_exit)
+        n = int(np.ceil(max(float(t_end.max()) - skip_m, 0.0) / step)) + 1
+        blocked = np.zeros(len(c), bool)
+        off_rate = None if plane_normals is None else np.abs(np.einsum("ij,ij->i", u, plane_normals))
+        for t in skip_m + step * np.arange(n):
+            live = (t <= t_end) & ~blocked
+            if not live.any():
+                break
+            p = c[live] + u[live] * t
+            q = np.floor((p - lo) / voxel).astype(int)
+            inside = (q >= 0).all(1) & (q < shape).all(1)
+            hit = np.zeros(len(q), bool)
+            hit[inside] = occ[q[inside, 0], q[inside, 1], q[inside, 2]]
+            if off_rate is not None:          # distance from the own tangent plane = t * |u . n|
+                hit &= off_rate[live] * t > plane_tol_m
+            idx = np.flatnonzero(live)
+            blocked[idx[hit]] = True
+        out[:, s] = ~blocked
+    return out
+
+
+def cell_view_dirs(points, cell, point_station, station_pos):
+    """Per cell (same keys/order as `_cells`): summed unit vectors from each point to the station that MEASURED it
+    (sensor data: every TLS scan belongs to one station). Zero rows where no point carries a station.
+    Column 3 is the number of attributed points (for a confidence)."""
+    pts = np.asarray(points, float).reshape(-1, 3)
+    ids = np.asarray(point_station)
+    st = np.asarray(station_pos, float).reshape(-1, 3)
+    key = np.floor(pts / cell).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    n = inv.max() + 1
+    good = (ids >= 0) & (ids < len(st))
+    d = np.zeros_like(pts)
+    d[good] = st[ids[good]] - pts[good]
+    d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+    cnt = np.bincount(inv, good.astype(float), n)
+    return np.c_[np.stack([np.bincount(inv, d[:, k], n) for k in range(3)], axis=1), cnt]
+
+
+def estimate_normals(cells: np.ndarray, viewpoints=None, k: int = 12, radius: float = 1.0, occlusion_aware=False,
+                     view_dirs=None, view_conf_min: float = 0.15):
+    """Unit normals (NaN where fewer than 5 neighbours), signed to face a station.
+    view_dirs: per-cell direction towards the stations that measured the cell (`cell_view_dirs`); where present it
+    decides the sign (a surface faces the scanner that saw it). This is the reliable rule.
+    occlusion_aware (fallback for cells without view_dirs): only stations with a line of sight to the cell through the
+    sensed cells vote (`station_visibility`). Without either, a station behind the object can outvote the one that
+    sensed the cell, which flips the normal inward when stations sit on both sides of a face."""
+    n = len(cells)
+    normals = np.full((n, 3), np.nan)
+    if n < 5:
+        return normals
+    kk = min(k, n)
+    d, idx = cKDTree(cells).query(cells, k=kk, distance_upper_bound=radius)
+    valid = np.isfinite(d)
+    idx = np.where(valid, idx, 0)
+    nb = cells[idx] * valid[..., None]
+    cnt = valid.sum(1)
+    mean = nb.sum(1) / np.maximum(cnt, 1)[:, None]
+    rel = (cells[idx] - mean[:, None, :]) * valid[..., None]
+    cov = np.einsum("nki,nkj->nij", rel, rel) / np.maximum(cnt, 1)[:, None, None]
+    ok = cnt >= 5
+    _, vec = np.linalg.eigh(cov[ok])
+    nrm = vec[:, :, 0]
+    if viewpoints is not None and len(viewpoints):
+        vp = np.asarray(viewpoints, float).reshape(-1, 3)
+        to = vp[None, :, :] - cells[ok][:, None, :]
+        to /= np.linalg.norm(to, axis=2, keepdims=True)
+        dots = np.einsum("ni,nsi->ns", nrm, to)
+        flip = dots.max(1) < -dots.min(1)  # the larger |dot| side faces the station
+        if occlusion_aware:
+            vis = station_visibility(cells[ok], vp, skip_m=0.5)
+            seen = vis.any(1)
+            vote = (dots * vis).sum(1)                       # visible stations only
+            flip = np.where(seen, vote < 0, flip)
+    else:
+        flip = np.einsum("ni,ni->n", nrm, cells[ok] - cells.mean(0)) < 0
+    if view_dirs is not None:
+        vd = np.asarray(view_dirs, float)[ok]
+        cnt = vd[:, 3] if vd.shape[1] > 3 else np.linalg.norm(vd, axis=1)
+        dot = np.einsum("ni,ni->n", nrm, vd[:, :3])
+        has = cnt > 0
+        conf = np.abs(dot) / np.maximum(cnt, 1e-9)       # mean |cos| between the normal and the measuring rays
+        flip = np.where(has, dot < 0, flip)
+        # ambiguous: e.g. the corner of a thin part, whose two faces were measured from opposite sides. Use "away from the
+        # local neighbour centroid", right on convex corners (a concave corner is usually measured head-on, not ambiguous)
+        off = np.einsum("ni,ni->n", nrm, cells[ok] - mean[ok])
+        amb = has & (conf < view_conf_min) & (np.abs(off) > 0.02)
+        flip = np.where(amb, off < 0, flip)
+    nrm[flip] *= -1
+    normals[ok] = nrm
+    return normals
+
+
+def _credit(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc):
+    """Per candidate, indices of cells it covers."""
+    near = tree.query_ball_point(eyes, rng_m[1])
+    out = []
+    for e, p, ids in zip(eyes, poses, near):
+        if not ids:
+            out.append(np.zeros(0, np.int32))
+            continue
+        ids = np.asarray(ids)
+        rel = cells[ids] - e
+        r = np.linalg.norm(rel, axis=1)
+        ps = rel @ p[:3, :3]
+        z = np.maximum(ps[:, 2], 1e-9)
+        ok = (r >= rng_m[0]) & (ps[:, 2] > 0) & (np.abs(ps[:, 0]) / z <= fov_tan[0]) \
+            & (np.abs(ps[:, 1]) / z <= fov_tan[1])
+        nv = normals[ids]
+        facing = np.einsum("ij,ij->i", nv, -rel) / np.maximum(r, 1e-9)
+        ok &= np.isnan(facing) | (facing >= cos_inc)
+        out.append(ids[ok].astype(np.int32))
+    return out
+
+
+def _lazy_greedy(sets, n_cells, min_gain, max_views):
+    covered = np.zeros(n_cells, bool)
+    heap = [(-len(s), i) for i, s in enumerate(sets) if len(s)]
+    heapq.heapify(heap)
+    chosen = []
+    while heap and (max_views is None or len(chosen) < max_views):
+        neg, i = heapq.heappop(heap)
+        gain = int((~covered[sets[i]]).sum())
+        if gain < min_gain:
+            continue
+        if gain < -neg:
+            heapq.heappush(heap, (-gain, i))
+            continue
+        covered[sets[i]] = True
+        chosen.append(i)
+    return chosen, covered
+
+
+def _order(views, n_units, prefix, axis):
+    """Slice along `axis` into equal-count slabs, one per unit; nearest-neighbour order in each."""
+    if not views:
+        return []
+    srt = sorted(views, key=lambda v: v.pose[axis, 3])
+    out = []
+    for u, chunk in enumerate(np.array_split(np.arange(len(srt)), n_units)):
+        left = [srt[i] for i in chunk]
+        if not left:
+            continue
+        cur = left.pop(0)
+        route = [cur]
+        while left:
+            pos = np.array([v.pose[:3, 3] for v in left])
+            j = int(np.argmin(np.linalg.norm(pos - cur.pose[:3, 3], axis=1)))
+            cur = left.pop(j)
+            route.append(cur)
+        for v in route:
+            v.sensor_id = f"{prefix}{u}"
+        out += route
+    return out
+
+
+def head_violations(eyes, cells, radius_m, up_m, down_m):
+    """Per eye, number of sensed cells inside the head cylinder (safety check used by tests and reports)."""
+    eyes = np.atleast_2d(eyes)
+    t = cKDTree(cells[:, :2])
+    out = np.zeros(len(eyes), int)
+    for i, e in enumerate(eyes):
+        ids = t.query_ball_point(e[:2], radius_m)
+        if ids:
+            z = cells[ids, 2]
+            out[i] = int(((z > e[2] - down_m) & (z < e[2] + up_m)).sum())
+    return out
+
+
+def _sector_ceiling(ang, z, band, n_sectors=8):
+    """Estimated underside height over an enclosed eye: per angular sector, the lowest sensed cell within `band` of that
+    sector's highest cell (the overhang's visible edge, not the legs under it); the minimum over sectors."""
+    sec = np.floor((ang + math.pi) / (2 * math.pi / n_sectors)).astype(int) % n_sectors
+    tops = []
+    for s in np.unique(sec):
+        zs = z[sec == s]
+        tops.append(zs[zs >= zs.max() - band].min())
+    return float(min(tops))
+
+
+def ground_head_check(eyes, cells, radius_m, up_m, down_m, probe_m=2.5, band_m=0.3, walled_frac=0.85):
+    """SENSED-cell rule for ground sensor heads (no mesh). The head is a vertical cylinder (radius, up, down) around
+    the eye, already inflated by the required clearance. A ground eye fails when
+      "cylinder": a sensed cell lies inside the head cylinder (a leg, wall or foot beside the bot), or
+      "overhang": sensed cells above the eye surround it (no angular gap >= 180 deg within radius + probe_m), i.e. the
+        eye is UNDER structure whose underside the search may not have sensed, and the head top is above the estimated
+        underside (`_sector_ceiling`), or
+      "walled": sensed cells in the head's height band occupy >= `walled_frac` of the bearings around the eye (36 bins):
+        the eye is inside an enclosure a ground bot cannot drive into (e.g. behind a flipped normal). Legs or posts
+        cover a few bins only, so the space under a table stays allowed.
+    shortcut: an overhang whose sensed edges are farther than radius + probe_m is not detected (wide wings); the truth
+    gate stays as the backstop and its rejections are reported.
+    Returns (ok mask, reason array: 0 ok, 1 cylinder, 2 overhang, 3 walled)."""
+    eyes = np.atleast_2d(np.asarray(eyes, float))
+    reason = np.zeros(len(eyes), np.int8)
+    if not len(eyes) or not len(cells):
+        return reason == 0, reason
+    txy = cKDTree(cells[:, :2])
+    for i, (e, ids) in enumerate(zip(eyes, txy.query_ball_point(eyes[:, :2], radius_m + probe_m))):
+        if not ids:
+            continue
+        c = cells[ids]
+        d = np.hypot(c[:, 0] - e[0], c[:, 1] - e[1])
+        z = c[:, 2]
+        if ((d <= radius_m) & (z > e[2] - down_m) & (z < e[2] + up_m)).any():
+            reason[i] = 1
+            continue
+        band = (z > e[2] - down_m) & (z < e[2] + up_m)
+        if band.sum() >= 3:
+            b = np.floor((np.arctan2(c[band, 1] - e[1], c[band, 0] - e[0]) + math.pi) / (2 * math.pi / 36)).astype(int) % 36
+            if len(np.unique(b)) >= walled_frac * 36:
+                reason[i] = 3
+                continue
+        hi = z > e[2]
+        if hi.sum() < 3:
+            continue
+        ang = np.arctan2(c[hi, 1] - e[1], c[hi, 0] - e[0])
+        a = np.sort(ang)
+        if np.max(np.diff(np.r_[a, a[0] + 2 * math.pi])) >= math.pi:
+            continue  # structure only on one side: beside the eye, not over it
+        if e[2] + up_m > _sector_ceiling(ang, z[hi], band_m):
+            reason[i] = 2
+    return reason == 0, reason
+
+
+def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, standoff=1.0,
+                        incidence_max_deg=60.0, viewpoints=None,
+                        ground_z=(0.4, 2.0), pose_heights=GROUND_POSE_HEIGHTS, n_crane=2, n_ground=4,
+                        cell=0.25, min_clearance=0.3, wall_margin=0.15, min_gain=1,
+                        max_views=None, crane_column_rule=True, diagnose=False, crane_rule="head_clearance",
+                        head_radius_m=0.5, head_up_m=0.6, head_down_m=0.3, head_raise_max_m=0.6,
+                        frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
+                        overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
+                        point_station=None, station_pos=None) -> CoveragePlan:
+    """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
+      "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
+        [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
+        above the highest such cell (+ head_down_m) when every offender is below the eye and the lift is at most
+        `head_raise_max_m`; otherwise it is rejected. A raised eye keeps its aim point and is re-checked.
+        shortcut: nothing models the mast/cable from the hangar roof to the head; a head under an object is
+        accepted if the cylinder is clear. Upgrade when the crane kinematics are specified.
+      "legacy": reject a crane eye if any sensed cell within 0.5 m xy sits above it (over-broad on a fuselage).
+    frontier: optional dict(eyes, aims) of extra candidate eyes from the second search (estimated data); they
+    pass the same bounds, clearance and crane-rule checks as every other candidate.
+    standoffs: candidate stand-off distances (default (standoff,)). Extra values give every cell alternative eyes
+    farther out, so a view that fails a head rule is replaced by a safe one instead of leaving its cells uncovered.
+    Values beyond range_m[1] are ignored.
+    ground_head: optional dict(radius_m, up_m, down_m), the ground sensor head already inflated by its clearance;
+    ground candidates must pass `ground_head_check` (sensed cells only). None keeps the old point-clearance rule only.
+    crane_column_rule=False drops the crane rule altogether (diagnostic only); diagnose=True is diagnostic.
+    diagnose=True also credits every in-bounds candidate once and reports, per sensed cell, whether it is
+    coverable under the baseline rules, without the crane column rule, without the clearance rule, or neither
+    (plan.diag["reason"], plan.stats["diagnosis"])."""
+    pts = np.asarray(points, float).reshape(-1, 3)
+    pts = pts[np.isfinite(pts).all(1)]
+    if len(pts) == 0:
+        return CoveragePlan([], {"n_cells": 0, "n_candidates": 0, "n_views": 0, "covered_frac": 0.0})
+    lo = np.asarray(hangar["bounds_min"], float)
+    hi = np.asarray(hangar["bounds_max"], float)
+    vdirs = None
+    if point_station is not None and station_pos is not None and len(point_station) == len(np.asarray(points).reshape(-1, 3)):
+        fin = np.isfinite(np.asarray(points, float).reshape(-1, 3)).all(1)
+        vdirs = cell_view_dirs(pts, cell, np.asarray(point_station)[fin], station_pos)
+    cells = _cells(pts, cell)
+    normals = estimate_normals(cells, viewpoints, occlusion_aware=occlusion_aware_normals, view_dirs=vdirs)
+    tree = cKDTree(cells)
+    g_lo, g_hi = ground_z
+
+    # ---- candidate eyes (a) along the normal, (b) low ground ring. Each (cell, direction) is one GROUP with one eye per
+    # stand-off; after the safety checks a group keeps only its nearest feasible eye, so a farther stand-off is used
+    # only to REPLACE a view that failed a rule, never to thin out views that were already safe.
+    sos = sorted(s for s in (standoffs or (standoff,)) if range_m[0] <= s <= range_m[1]) or [standoff]
+    eyes, aims, sof, grp = [], [], [], []
+    nv = ~np.isnan(normals[:, 0])
+    nc = len(cells)
+    cidx = np.arange(nc)
+    az = np.linspace(0, 2 * math.pi, int(ring_azimuths), endpoint=False)  # ground view yaw count (config)
+    zgs = [h for h in pose_heights if g_lo - 1e-9 <= h <= g_hi + 1e-9]
+    for so in sos:
+        eyes.append(cells[nv] + normals[nv] * so)
+        aims.append(cells[nv])
+        sof.append(np.full(int(nv.sum()), so))
+        grp.append(cidx[nv])
+        for hi_, zg in enumerate(zgs):
+            dz = cells[:, 2] - zg
+            m = (np.abs(dz) < so) & (cells[:, 2] <= g_hi + range_m[1])
+            h = np.sqrt(so ** 2 - dz[m] ** 2)
+            c = cells[m]
+            for ai, a in enumerate(az):
+                e = np.stack([c[:, 0] + h * math.cos(a), c[:, 1] + h * math.sin(a), np.full(len(c), zg)], 1)
+                eyes.append(e)
+                aims.append(c)
+                sof.append(np.full(len(c), so))
+                grp.append(nc * (1 + hi_ * len(az) + ai) + cidx[m])
+    n_frontier = 0
+    if frontier is not None and len(frontier.get("eyes", ())):
+        n_frontier = len(frontier["eyes"])
+        eyes.append(np.asarray(frontier["eyes"], float).reshape(-1, 3))
+        aims.append(np.asarray(frontier["aims"], float).reshape(-1, 3))
+        sof.append(np.linalg.norm(eyes[-1] - aims[-1], axis=1))
+        grp.append(nc * (1 + len(zgs) * len(az)) + np.arange(n_frontier))
+    eyes, aims, sof, grp = np.vstack(eyes), np.vstack(aims), np.concatenate(sof), np.concatenate(grp)
+    n_raw = len(eyes)
+
+    # ---- feasibility: inside hangar, clear of sensed points, crane column clear, ground head clear
+    ok = (eyes >= lo + wall_margin).all(1) & (eyes <= hi - wall_margin).all(1) & (eyes[:, 2] >= g_lo)
+    n_inb = int(ok.sum())
+    eyes, aims, sof, grp = eyes[ok], aims[ok], sof[ok], grp[ok]
+    g_reason = np.zeros(len(eyes), np.int8)
+    if ground_head is not None:
+        is_g = eyes[:, 2] <= g_hi + 1e-9
+        if is_g.any():
+            _, g_reason[is_g] = ground_head_check(eyes[is_g], cells, ground_head["radius_m"], ground_head["up_m"],
+                                                  ground_head["down_m"], overhang_probe_m, overhang_band_m)
+        keep = g_reason == 0
+        eyes, aims, sof, grp = eyes[keep], aims[keep], sof[keep], grp[keep]
+    is_crane = eyes[:, 2] > g_hi + 1e-9
+    col = np.ones(len(eyes), bool)
+    n_raised = 0
+    if (crane_column_rule or diagnose) and is_crane.any():
+        txy = cKDTree(cells[:, :2])
+        for i in np.flatnonzero(is_crane):
+            if crane_rule == "legacy":  # no sensed point above the eye
+                ids = txy.query_ball_point(eyes[i, :2], 0.5)
+                col[i] = not (ids and (cells[ids, 2] > eyes[i, 2]).any())
+                continue
+            z0 = eyes[i, 2]
+            for _ in range(4):  # raise at most a few times; each raise re-checks the new cylinder
+                ids = txy.query_ball_point(eyes[i, :2], head_radius_m)
+                z = cells[ids, 2] if ids else np.zeros(0)
+                hit = (z > eyes[i, 2] - head_down_m) & (z < eyes[i, 2] + head_up_m)
+                if not hit.any():
+                    break
+                if (z[hit] >= eyes[i, 2]).any():  # offender at or above the eye: cannot lift through it
+                    col[i] = False
+                    break
+                eyes[i, 2] = z[hit].max() + head_down_m + 1e-3
+                if eyes[i, 2] - z0 > head_raise_max_m or eyes[i, 2] > hi[2] - wall_margin:
+                    col[i] = False
+                    break
+            else:
+                col[i] = False
+            n_raised += int(col[i] and eyes[i, 2] > z0)
+    clear = tree.query(eyes)[0] >= min_clearance
+    col_used = col if crane_column_rule else np.ones(len(eyes), bool)
+    ov = 1 - overlap
+    fov_tan = (math.tan(math.radians(fov_deg[0] / 2)) * ov, math.tan(math.radians(fov_deg[1] / 2)) * ov)
+    cos_inc = math.cos(math.radians(incidence_max_deg))
+    poses_all = np.array([look_at(e, a) for e, a in zip(eyes, aims)]) if len(eyes) else np.zeros((0, 4, 4))
+    sel = np.flatnonzero(clear & col_used)
+    if len(sos) > 1 and len(sel):  # one eye per group: the nearest stand-off that passed every rule (arrays are in
+        _, first = np.unique(grp[sel], return_index=True)  # stand-off order, so the first hit is the nearest)
+        sel = np.sort(sel[first])
+    if diagnose:  # credit every in-bounds candidate once; each variant is a union over a mask
+        all_sets = _credit(tree, cells, normals, eyes, poses_all, fov_tan, range_m, cos_inc)
+        sets = [all_sets[i] for i in sel]
+    else:
+        sets = _credit(tree, cells, normals, eyes[sel], poses_all[sel], fov_tan, range_m, cos_inc)
+    n_feas = len(sel)
+    eyes, poses, sof = eyes[sel], poses_all[sel], sof[sel]
+    chosen, covered = _lazy_greedy(sets, len(cells), min_gain, max_views)
+    diag = {}
+    if diagnose:
+        def union(mask):
+            u = np.zeros(len(cells), bool)
+            for i in np.flatnonzero(mask):
+                u[all_sets[i]] = True
+            return u
+        c_base, c_nocol = union(clear & col_used), union(clear)
+        c_noclr, c_none = union(col_used), union(np.ones(len(clear), bool))
+        reason = np.full(len(cells), 5, np.int8)  # 5 = lost even with both rules off
+        reason[~nv & ~c_none] = 1                 # 1 = sparse: no normal and no candidate sees it
+        reason[c_none & ~c_nocol & ~c_noclr] = 4  # 4 = needs both rules dropped
+        reason[c_noclr & ~c_base] = 3             # 3 = clearance rule
+        reason[c_nocol & ~c_base] = 2             # 2 = crane column rule (wins ties)
+        reason[c_base] = 0                        # 0 = coverable
+        names = {0: "coverable", 1: "sparse_no_normal", 2: "crane_column_rule", 3: "clearance_rule",
+                 4: "both_rules", 5: "no_geometry_even_unruled"}
+        diag = {"reason": reason, "cells": cells, "normals": normals, "reason_names": names,
+                "coverable": {"baseline": int(c_base.sum()), "no_column_rule": int(c_nocol.sum()),
+                              "no_clearance": int(c_noclr.sum()), "no_rules": int(c_none.sum())},
+                "n_inbounds_candidates": n_inb, "n_pass_clearance": int(clear.sum()),
+                "n_crane_candidates": int(is_crane.sum()), "n_crane_fail_column": int((is_crane & ~col).sum()),
+                "n_crane_fail_clearance": int((is_crane & ~clear).sum())}
+
+    views = []
+    for i in chosen:
+        is_crane = eyes[i, 2] > g_hi + 1e-9
+        views.append(ViewPose("crane" if is_crane else "ground", float(sof[i]), poses[i], "",
+                              "side" if abs(poses[i][2, 2]) < 0.7 else ("top" if poses[i][2, 2] < 0 else "underside")))
+    routed = _order([v for v in views if v.unit == "crane"], n_crane, "crane", 0) \
+        + _order([v for v in views if v.unit == "ground"], n_ground, "ground", 0)
+    stats = {"n_points": len(pts), "n_cells": len(cells), "n_cells_no_normal": int((~nv).sum()),
+             "n_candidates_raw": n_raw, "n_candidates": n_feas, "n_views": len(routed),
+             "n_crane": sum(v.unit == "crane" for v in routed), "n_ground": sum(v.unit == "ground" for v in routed),
+             "n_ground_low_0p4": int(sum(v.unit == "ground" and v.pose[2, 3] < 0.4 + 0.05 for v in routed)),
+             "covered_cells": int(covered.sum()), "covered_frac": float(covered.mean()),
+             "cell_m": cell, "standoff_m": standoff, "fov_deg": list(fov_deg), "range_m": list(range_m),
+             "overlap": overlap, "incidence_max_deg": incidence_max_deg,
+             "crane_rule": crane_rule if crane_column_rule else "off", "n_frontier_candidates_in": n_frontier, "n_crane_eyes_raised": n_raised,
+             "head": {"radius_m": head_radius_m, "up_m": head_up_m, "down_m": head_down_m, "raise_max_m": head_raise_max_m},
+             "standoffs_m": sos, "n_views_replaced_farther": int(sum(v.standoff > sos[0] + 1e-9 for v in routed)),
+             "n_views_by_standoff": {str(s): int(sum(abs(v.standoff - s) < 1e-9 for v in routed)) for s in sos},
+             "ground_head": dict(ground_head) if ground_head is not None else None, "occlusion_aware_normals": bool(occlusion_aware_normals),
+             "normal_sign_source": "measuring_station" if vdirs is not None else ("visible_stations" if occlusion_aware_normals else "largest_dot"),
+             "n_ground_rejected_cylinder": int((g_reason == 1).sum()), "n_ground_rejected_overhang": int((g_reason == 2).sum()),
+             "n_ground_rejected_walled": int((g_reason == 3).sum())}
+    if diagnose:
+        stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
+    out = CoveragePlan(routed, stats, cells[~covered], diag)
+    out.credit_args = (tree, cells, normals, fov_tan, range_m, cos_inc)
+    return out
+
+
+def covered_frac_of(plan: CoveragePlan, views) -> float:
+    """Share of the plan's sensed cells that `views` still cover, judged by the same rule as the greedy. Use it after any
+    later step drops views (routing, gates) so the reported planner coverage matches what is actually flown."""
+    args = getattr(plan, "credit_args", None)
+    if args is None:
+        return 0.0
+    tree, cells, normals, fov_tan, rng_m, cos_inc = args
+    if not len(cells):
+        return 0.0
+    if not views:
+        return 0.0
+    eyes = np.array([v.pose[:3, 3] for v in views])
+    poses = np.array([v.pose for v in views])
+    cov = np.zeros(len(cells), bool)
+    for s in _credit(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc):
+        cov[s] = True
+    return float(cov.mean())

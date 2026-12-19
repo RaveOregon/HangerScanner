@@ -1,0 +1,1538 @@
+{
+ "generated": "2026-12-18T21:24:10",
+ "placeholders": {
+  "head_clearance": "radius 0.5, up 0.6, down 0.3, raise_max 0.6 m are PLACEHOLDERS, not hardware",
+  "second_search_sensor": "fov 60x60, range 30 m, sigma 25 mm, 400 rays/frame, 10 Hz, 0.5 m/s are PLACEHOLDERS"
+ },
+ "commands": {
+  "search_off": ".venv/Scripts/python prototype/run_small.py --object small_cube_x1 --mode stop_and_go --sensor-mode motioncam --seed 11 --max-rays 3000 --score-samples 20000 --output-dir <dir>",
+  "search_on": "... --second-search --search-ray-budget 200000",
+  "capped": "... --max-views 2",
+  "continuous": ".venv/Scripts/python prototype/run_small.py --object L_shape_x2 --mode continuous --sensor-mode motioncam --seed 11 --max-rays 3000 --score-samples 20000",
+  "legacy_rule": "... --crane-rule legacy"
+ },
+ "smoke": {
+  "cube_off_uncapped": {
+   "n_views_planned": 4,
+   "n_views_captured": 4,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 0,
+   "n_views_with_points": 4,
+   "n_planned_path_points": 4,
+   "n_path_points": 4,
+   "n_attempted": 4,
+   "n_captures": 4,
+   "n_skipped_collision": 0,
+   "n_planned_crane": 0,
+   "n_planned_ground": 4,
+   "n_captured_crane": 0,
+   "n_captured_ground": 4,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 6049,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 0.6,
+   "total_time_s": 300.6,
+   "time_terms_s": {
+    "path": 0.6,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 0.0,
+    "second_search_occupancy_replan_wall": 0.0,
+    "second_search_share_of_total": 0.0,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": null,
+   "second_search_partial_reasons": null,
+   "second_search_stats": null,
+   "second_search_rays_cast": null,
+   "second_search_frontier_candidates": null,
+   "peak_working_set_mb": 206.4,
+   "runtime_s": 3.6599533557891846,
+   "crop": {
+    "box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "old_box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     1.000008320936559
+    ],
+    "n_stitched": 6049,
+    "n_kept": 6049,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.00223606797749979,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.0735,
+    "coverage_100mm": 0.91655,
+    "coverage_3mm_up": 0.16114457831325302,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0006064281382656155,
+    "rms_sample_to_cloud_mm": 26.646953139017214,
+    "rms_point_to_mesh_mm": 95.26667676111548,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 0.9615384615384616,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "small_cube_x1",
+    "mode": "stop_and_go"
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 3.7
+  },
+  "cube_on_uncapped": {
+   "n_views_planned": 4,
+   "n_views_captured": 4,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 0,
+   "n_views_with_points": 4,
+   "n_planned_path_points": 4,
+   "n_path_points": 4,
+   "n_attempted": 4,
+   "n_captures": 4,
+   "n_skipped_collision": 0,
+   "n_planned_crane": 0,
+   "n_planned_ground": 4,
+   "n_captured_crane": 0,
+   "n_captured_ground": 4,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 6689,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 0.6,
+   "total_time_s": 301.8849738824765,
+   "time_terms_s": {
+    "path": 0.6,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 1.2540255824782363,
+    "second_search_occupancy_replan_wall": 0.030948299998271978,
+    "second_search_share_of_total": 0.004256501626930087,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": false,
+   "second_search_partial_reasons": [],
+   "second_search_stats": {
+    "n_found": 2250,
+    "n_hit_points": 693,
+    "n_merged": 697,
+    "up_facing_before": 11,
+    "up_facing_after": 691
+   },
+   "second_search_rays_cast": 1600,
+   "second_search_frontier_candidates": 9,
+   "peak_working_set_mb": 222.3,
+   "runtime_s": 4.210716009140015,
+   "crop": {
+    "box_lo": [
+     -0.786313476024659,
+     -0.7924365471054224,
+     -0.3461602910181575
+    ],
+    "box_hi": [
+     0.8025807925055753,
+     0.8137142055002327,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "old_box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     1.000008320936559
+    ],
+    "n_stitched": 6689,
+    "n_kept": 6689,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.00223606797749979,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.08345,
+    "coverage_100mm": 0.93825,
+    "coverage_3mm_up": 0.12831325301204818,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0018192844147968466,
+    "rms_sample_to_cloud_mm": 20.332985981159492,
+    "rms_point_to_mesh_mm": 92.97771843733142,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "small_cube_x1",
+    "mode": "stop_and_go",
+    "second_search": true,
+    "search_ray_budget": 200000
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 4.2
+  },
+  "cube_off_capped": {
+   "n_views_planned": 4,
+   "n_views_captured": 2,
+   "n_views_not_attempted": 2,
+   "n_views_skipped_collision": 0,
+   "n_views_with_points": 2,
+   "n_planned_path_points": 4,
+   "n_path_points": 4,
+   "n_attempted": 2,
+   "n_captures": 2,
+   "n_skipped_collision": 0,
+   "n_planned_crane": 0,
+   "n_planned_ground": 4,
+   "n_captured_crane": 0,
+   "n_captured_ground": 2,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 3285,
+   "partial": true,
+   "partial_reasons": [
+    "max_views"
+   ],
+   "path_time_s": 0.6,
+   "total_time_s": 300.6,
+   "time_terms_s": {
+    "path": 0.6,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 0.0,
+    "second_search_occupancy_replan_wall": 0.0,
+    "second_search_share_of_total": 0.0,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": null,
+   "second_search_partial_reasons": null,
+   "second_search_stats": null,
+   "second_search_rays_cast": null,
+   "second_search_frontier_candidates": null,
+   "peak_working_set_mb": 232.9,
+   "runtime_s": 3.5404975414276123,
+   "crop": {
+    "box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "old_box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     1.000008320936559
+    ],
+    "n_stitched": 3285,
+    "n_kept": 3285,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.00223606797749979,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.033,
+    "coverage_100mm": 0.5935,
+    "coverage_3mm_up": 0.1713855421686747,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0006064281382656155,
+    "rms_sample_to_cloud_mm": 45.369426001146806,
+    "rms_point_to_mesh_mm": 115.04566752477793,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 0.9615384615384616,
+    "partial": true
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "small_cube_x1",
+    "mode": "stop_and_go",
+    "max_views": 2
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 3.5
+  },
+  "cube_on_capped": {
+   "n_views_planned": 4,
+   "n_views_captured": 2,
+   "n_views_not_attempted": 2,
+   "n_views_skipped_collision": 0,
+   "n_views_with_points": 2,
+   "n_planned_path_points": 4,
+   "n_path_points": 4,
+   "n_attempted": 2,
+   "n_captures": 2,
+   "n_skipped_collision": 0,
+   "n_planned_crane": 0,
+   "n_planned_ground": 4,
+   "n_captured_crane": 0,
+   "n_captured_ground": 2,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 3229,
+   "partial": true,
+   "partial_reasons": [
+    "max_views"
+   ],
+   "path_time_s": 0.6,
+   "total_time_s": 301.8843317824767,
+   "time_terms_s": {
+    "path": 0.6,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 1.2540255824782363,
+    "second_search_occupancy_replan_wall": 0.0303061999984493,
+    "second_search_share_of_total": 0.004254383706810306,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": false,
+   "second_search_partial_reasons": [],
+   "second_search_stats": {
+    "n_found": 2250,
+    "n_hit_points": 693,
+    "n_merged": 697,
+    "up_facing_before": 11,
+    "up_facing_after": 691
+   },
+   "second_search_rays_cast": 1600,
+   "second_search_frontier_candidates": 9,
+   "peak_working_set_mb": 232.9,
+   "runtime_s": 4.054112195968628,
+   "crop": {
+    "box_lo": [
+     -0.786313476024659,
+     -0.7924365471054224,
+     -0.3461602910181575
+    ],
+    "box_hi": [
+     0.8025807925055753,
+     0.8137142055002327,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "old_box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     1.000008320936559
+    ],
+    "n_stitched": 3229,
+    "n_kept": 3229,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.00223606797749979,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.04495,
+    "coverage_100mm": 0.84105,
+    "coverage_3mm_up": 0.06716867469879519,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0009096422073984233,
+    "rms_sample_to_cloud_mm": 28.75085722306555,
+    "rms_point_to_mesh_mm": 75.53042184362855,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 1.0,
+    "partial": true
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "small_cube_x1",
+    "mode": "stop_and_go",
+    "second_search": true,
+    "search_ray_budget": 200000,
+    "max_views": 2
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 4.1
+  },
+  "cube_on_partial_search": {
+   "n_views_planned": 4,
+   "n_views_captured": 4,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 0,
+   "n_views_with_points": 4,
+   "n_planned_path_points": 4,
+   "n_path_points": 4,
+   "n_attempted": 4,
+   "n_captures": 4,
+   "n_skipped_collision": 0,
+   "n_planned_crane": 0,
+   "n_planned_ground": 4,
+   "n_captured_crane": 0,
+   "n_captured_ground": 4,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 6049,
+   "partial": true,
+   "partial_reasons": [
+    "second_search_partial",
+    "search:search_budget"
+   ],
+   "path_time_s": 0.6,
+   "total_time_s": 301.87278818247887,
+   "time_terms_s": {
+    "path": 0.6,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 1.2540255824782363,
+    "second_search_occupancy_replan_wall": 0.01876260000062757,
+    "second_search_share_of_total": 0.004216306445314564,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": true,
+   "second_search_partial_reasons": [
+    "search_budget"
+   ],
+   "second_search_stats": {
+    "n_found": 2250,
+    "n_hit_points": 26,
+    "n_merged": 26,
+    "up_facing_before": 11,
+    "up_facing_after": 11
+   },
+   "second_search_rays_cast": 0,
+   "second_search_frontier_candidates": 0,
+   "peak_working_set_mb": 234.4,
+   "runtime_s": 4.197279214859009,
+   "crop": {
+    "box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.7507961068729418,
+     -0.7507367600977568,
+     -0.25506655905094233
+    ],
+    "old_box_hi": [
+     0.7508141261183525,
+     0.7508683483139262,
+     1.000008320936559
+    ],
+    "n_stitched": 6049,
+    "n_kept": 6049,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 0,
+    "min_head_clearance_m": null,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.00223606797749979,
+    "n_segments": 0,
+    "n_segments_hit_mesh": 0,
+    "safe": true,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.0735,
+    "coverage_100mm": 0.91655,
+    "coverage_3mm_up": 0.16114457831325302,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0006064281382656155,
+    "rms_sample_to_cloud_mm": 26.646953139017214,
+    "rms_point_to_mesh_mm": 95.26667676111548,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 0.9615384615384616,
+    "partial": true
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "small_cube_x1",
+    "mode": "stop_and_go",
+    "second_search": true,
+    "search_ray_budget": 100
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 4.2
+  },
+  "pole_off": {
+   "n_views_planned": 30,
+   "n_views_captured": 29,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 1,
+   "n_views_with_points": 29,
+   "n_planned_path_points": 30,
+   "n_path_points": 30,
+   "n_attempted": 30,
+   "n_captures": 29,
+   "n_skipped_collision": 1,
+   "n_planned_crane": 18,
+   "n_planned_ground": 12,
+   "n_captured_crane": 18,
+   "n_captured_ground": 11,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 42952,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 58.213266989444094,
+   "total_time_s": 358.2132669894441,
+   "time_terms_s": {
+    "path": 58.213266989444094,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 0.0,
+    "second_search_occupancy_replan_wall": 0.0,
+    "second_search_share_of_total": 0.0,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": null,
+   "second_search_partial_reasons": null,
+   "second_search_stats": null,
+   "second_search_rays_cast": null,
+   "second_search_frontier_candidates": null,
+   "peak_working_set_mb": 249.4,
+   "runtime_s": 4.278549671173096,
+   "crop": {
+    "box_lo": [
+     -0.701057855790097,
+     -0.7009080281185496,
+     -0.2742948884414813
+    ],
+    "box_hi": [
+     0.7010311977759068,
+     0.7007693977377213,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.701057855790097,
+     -0.7009080281185496,
+     -0.2742948884414813
+    ],
+    "old_box_hi": [
+     0.7010311977759068,
+     0.7007693977377213,
+     6.4992412672882365
+    ],
+    "n_stitched": 42952,
+    "n_kept": 42952,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 18,
+    "min_head_clearance_m": 0.14707982017818577,
+    "n_eyes_below_min_clearance": 12,
+    "surface_sample_spacing_m": 0.005750362307426087,
+    "n_segments": 24,
+    "n_segments_hit_mesh": 4,
+    "safe": false,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.097,
+    "coverage_100mm": 0.7244,
+    "coverage_3mm_up": 0.0,
+    "coverage_100mm_up": 0.4012539184952978,
+    "coverage_3mm_down": 0.0,
+    "rms_sample_to_cloud_mm": 35.80637805058511,
+    "rms_point_to_mesh_mm": 1.126269338126487,
+    "n_up_samples": 319,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "tall_pole_x2",
+    "mode": "stop_and_go"
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 4.3
+  },
+  "pole_on": {
+   "n_views_planned": 29,
+   "n_views_captured": 28,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 1,
+   "n_views_with_points": 28,
+   "n_planned_path_points": 29,
+   "n_path_points": 29,
+   "n_attempted": 29,
+   "n_captures": 28,
+   "n_skipped_collision": 1,
+   "n_planned_crane": 17,
+   "n_planned_ground": 12,
+   "n_captured_crane": 17,
+   "n_captured_ground": 11,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 41259,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 60.952348385108124,
+   "total_time_s": 362.06050171902575,
+   "time_terms_s": {
+    "path": 60.952348385108124,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 1.0052226339150097,
+    "second_search_occupancy_replan_wall": 0.1029307000026165,
+    "second_search_share_of_total": 0.0030606855170785792,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": false,
+   "second_search_partial_reasons": [],
+   "second_search_stats": {
+    "n_found": 10263,
+    "n_hit_points": 315,
+    "n_merged": 315,
+    "up_facing_before": 0,
+    "up_facing_after": 213
+   },
+   "second_search_rays_cast": 1600,
+   "second_search_frontier_candidates": 79,
+   "peak_working_set_mb": 249.4,
+   "runtime_s": 5.172047853469849,
+   "crop": {
+    "box_lo": [
+     -0.701057855790097,
+     -0.7009080281185496,
+     -0.2742948884414813
+    ],
+    "box_hi": [
+     0.7010311977759068,
+     0.7007693977377213,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.701057855790097,
+     -0.7009080281185496,
+     -0.2742948884414813
+    ],
+    "old_box_hi": [
+     0.7010311977759068,
+     0.7007693977377213,
+     6.4992412672882365
+    ],
+    "n_stitched": 41259,
+    "n_kept": 41259,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 17,
+    "min_head_clearance_m": 0.14707982017818533,
+    "n_eyes_below_min_clearance": 7,
+    "surface_sample_spacing_m": 0.005750362307426087,
+    "n_segments": 23,
+    "n_segments_hit_mesh": 4,
+    "safe": false,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.09675,
+    "coverage_100mm": 0.7709,
+    "coverage_3mm_up": 0.0,
+    "coverage_100mm_up": 0.6865203761755486,
+    "coverage_3mm_down": 0.0,
+    "rms_sample_to_cloud_mm": 32.969081331790385,
+    "rms_point_to_mesh_mm": 1.1400643907922638,
+    "n_up_samples": 319,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "tall_pole_x2",
+    "mode": "stop_and_go",
+    "second_search": true,
+    "search_ray_budget": 2000000
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 5.2
+  },
+  "pole_off_legacy": {
+   "n_views_planned": 30,
+   "n_views_captured": 29,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 1,
+   "n_views_with_points": 29,
+   "n_planned_path_points": 30,
+   "n_path_points": 30,
+   "n_attempted": 30,
+   "n_captures": 29,
+   "n_skipped_collision": 1,
+   "n_planned_crane": 18,
+   "n_planned_ground": 12,
+   "n_captured_crane": 18,
+   "n_captured_ground": 11,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 42952,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 58.213266989444094,
+   "total_time_s": 358.2132669894441,
+   "time_terms_s": {
+    "path": 58.213266989444094,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 0.0,
+    "second_search_occupancy_replan_wall": 0.0,
+    "second_search_share_of_total": 0.0,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": null,
+   "second_search_partial_reasons": null,
+   "second_search_stats": null,
+   "second_search_rays_cast": null,
+   "second_search_frontier_candidates": null,
+   "peak_working_set_mb": 249.4,
+   "runtime_s": 4.3867809772491455,
+   "crop": {
+    "box_lo": [
+     -0.701057855790097,
+     -0.7009080281185496,
+     -0.2742948884414813
+    ],
+    "box_hi": [
+     0.7010311977759068,
+     0.7007693977377213,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -0.701057855790097,
+     -0.7009080281185496,
+     -0.2742948884414813
+    ],
+    "old_box_hi": [
+     0.7010311977759068,
+     0.7007693977377213,
+     6.4992412672882365
+    ],
+    "n_stitched": 42952,
+    "n_kept": 42952,
+    "n_removed": 0,
+    "n_removed_if_old_box": 0,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 18,
+    "min_head_clearance_m": 0.14707982017818577,
+    "n_eyes_below_min_clearance": 12,
+    "surface_sample_spacing_m": 0.005750362307426087,
+    "n_segments": 24,
+    "n_segments_hit_mesh": 4,
+    "safe": false,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.097,
+    "coverage_100mm": 0.7244,
+    "coverage_3mm_up": 0.0,
+    "coverage_100mm_up": 0.4012539184952978,
+    "coverage_3mm_down": 0.0,
+    "rms_sample_to_cloud_mm": 35.80637805058511,
+    "rms_point_to_mesh_mm": 1.126269338126487,
+    "n_up_samples": 319,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "tall_pole_x2",
+    "mode": "stop_and_go",
+    "rule": {
+     "crane_rule": "legacy"
+    }
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 4.4
+  },
+  "L_stop_off": {
+   "n_views_planned": 50,
+   "n_views_captured": 48,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 2,
+   "n_views_with_points": 33,
+   "n_planned_path_points": 50,
+   "n_path_points": 50,
+   "n_attempted": 50,
+   "n_captures": 33,
+   "n_skipped_collision": 2,
+   "n_planned_crane": 1,
+   "n_planned_ground": 49,
+   "n_captured_crane": 1,
+   "n_captured_ground": 32,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 64839,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 21.570409423170666,
+   "total_time_s": 321.57040942317064,
+   "time_terms_s": {
+    "path": 21.570409423170666,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 0.0,
+    "second_search_occupancy_replan_wall": 0.0,
+    "second_search_share_of_total": 0.0,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": null,
+   "second_search_partial_reasons": null,
+   "second_search_stats": null,
+   "second_search_rays_cast": null,
+   "second_search_frontier_candidates": null,
+   "peak_working_set_mb": 249.4,
+   "runtime_s": 4.651958227157593,
+   "crop": {
+    "box_lo": [
+     -1.5011103416564795,
+     -0.8009077817150179,
+     -0.27150741522951827
+    ],
+    "box_hi": [
+     1.501001301029346,
+     2.2007815624787685,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -1.5011103416564795,
+     -0.8009077817150179,
+     -0.27150741522951827
+    ],
+    "old_box_hi": [
+     1.501001301029346,
+     2.2007815624787685,
+     2.4999320858175538
+    ],
+    "n_stitched": 64883,
+    "n_kept": 64839,
+    "n_removed": 44,
+    "n_removed_if_old_box": 44,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 1,
+    "min_head_clearance_m": 0.3940634742339374,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.007501111028818776,
+    "n_segments": 45,
+    "n_segments_hit_mesh": 15,
+    "safe": false,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.09065,
+    "coverage_100mm": 0.64815,
+    "coverage_3mm_up": 0.05743801652892562,
+    "coverage_100mm_up": 0.5603305785123966,
+    "coverage_3mm_down": 0.0,
+    "rms_sample_to_cloud_mm": 30.139628816183404,
+    "rms_point_to_mesh_mm": 28.165899505591103,
+    "n_up_samples": 2420,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "L_shape_x2",
+    "mode": "stop_and_go"
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 4.7
+  },
+  "L_continuous_off": {
+   "n_views_planned": 52,
+   "n_views_captured": 50,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 2,
+   "n_views_with_points": 34,
+   "n_planned_path_points": 115,
+   "n_path_points": 115,
+   "n_attempted": 115,
+   "n_captures": 70,
+   "n_skipped_collision": 26,
+   "n_planned_crane": 1,
+   "n_planned_ground": 114,
+   "n_captured_crane": 1,
+   "n_captured_ground": 69,
+   "n_path_points_per_view": 2.2115384615384617,
+   "n_cloud_points": 136454,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 17.638659052215917,
+   "total_time_s": 317.6386590522159,
+   "time_terms_s": {
+    "path": 17.638659052215917,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 0.0,
+    "second_search_occupancy_replan_wall": 0.0,
+    "second_search_share_of_total": 0.0,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": null,
+   "second_search_partial_reasons": null,
+   "second_search_stats": null,
+   "second_search_rays_cast": null,
+   "second_search_frontier_candidates": null,
+   "peak_working_set_mb": 249.4,
+   "runtime_s": 20.018714427947998,
+   "crop": {
+    "box_lo": [
+     -1.5011667338581443,
+     -0.8009314483679675,
+     -0.2848481080619044
+    ],
+    "box_hi": [
+     1.5009893196621864,
+     2.2007227858515144,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -1.5011667338581443,
+     -0.8009314483679675,
+     -0.2848481080619044
+    ],
+    "old_box_hi": [
+     1.5009893196621864,
+     2.2007227858515144,
+     2.499908400598107
+    ],
+    "n_stitched": 136825,
+    "n_kept": 136454,
+    "n_removed": 371,
+    "n_removed_if_old_box": 371,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 1,
+    "min_head_clearance_m": 0.36644138706890617,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.007501111028818776,
+    "n_segments": 110,
+    "n_segments_hit_mesh": 28,
+    "safe": false,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.15505,
+    "coverage_100mm": 0.704,
+    "coverage_3mm_up": 0.07577019150707744,
+    "coverage_100mm_up": 0.541631973355537,
+    "coverage_3mm_down": 0.0008503401360544217,
+    "rms_sample_to_cloud_mm": 27.01914582511095,
+    "rms_point_to_mesh_mm": 28.959461402004013,
+    "n_up_samples": 2402,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "L_shape_x2",
+    "mode": "continuous"
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 20.0
+  },
+  "L_stop_on": {
+   "n_views_planned": 53,
+   "n_views_captured": 51,
+   "n_views_not_attempted": 0,
+   "n_views_skipped_collision": 2,
+   "n_views_with_points": 38,
+   "n_planned_path_points": 53,
+   "n_path_points": 53,
+   "n_attempted": 53,
+   "n_captures": 38,
+   "n_skipped_collision": 2,
+   "n_planned_crane": 6,
+   "n_planned_ground": 47,
+   "n_captured_crane": 6,
+   "n_captured_ground": 32,
+   "n_path_points_per_view": 1.0,
+   "n_cloud_points": 74271,
+   "partial": false,
+   "partial_reasons": [],
+   "path_time_s": 23.003035169999734,
+   "total_time_s": 328.1630950767139,
+   "time_terms_s": {
+    "path": 23.003035169999734,
+    "serial_search_plan_register": 300,
+    "second_search_sweep_incl_planned_hoist": 5.005279106714564,
+    "second_search_occupancy_replan_wall": 0.15478079999957117,
+    "second_search_share_of_total": 0.015724071305177934,
+    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+   },
+   "second_search_partial": false,
+   "second_search_partial_reasons": [],
+   "second_search_stats": {
+    "n_found": 17267,
+    "n_hit_points": 1078,
+    "n_merged": 1160,
+    "up_facing_before": 11,
+    "up_facing_after": 925
+   },
+   "second_search_rays_cast": 2400,
+   "second_search_frontier_candidates": 18,
+   "peak_working_set_mb": 249.4,
+   "runtime_s": 5.507084131240845,
+   "crop": {
+    "box_lo": [
+     -1.5011103416564795,
+     -0.8155296984414813,
+     -0.3095497107526597
+    ],
+    "box_hi": [
+     1.5156832338349127,
+     2.2007815624787685,
+     31.35936508178711
+    ],
+    "old_box_lo": [
+     -1.5011103416564795,
+     -0.8009077817150179,
+     -0.27150741522951827
+    ],
+    "old_box_hi": [
+     1.501001301029346,
+     2.2007815624787685,
+     2.4999320858175538
+    ],
+    "n_stitched": 74302,
+    "n_kept": 74271,
+    "n_removed": 31,
+    "n_removed_if_old_box": 42,
+    "n_above_old_top": 0,
+    "n_above_old_top_kept": 0,
+    "n_batches": 1
+   },
+   "safety_truth": {
+    "truth_side": true,
+    "head_cylinder_m": {
+     "radius": 0.5,
+     "up": 0.6,
+     "down": 0.3,
+     "placeholder": true
+    },
+    "min_clearance_required_m": 0.3,
+    "n_crane_eyes": 6,
+    "min_head_clearance_m": 0.3421848273825226,
+    "n_eyes_below_min_clearance": 0,
+    "surface_sample_spacing_m": 0.007501111028818776,
+    "n_segments": 47,
+    "n_segments_hit_mesh": 15,
+    "safe": false,
+    "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"
+   },
+   "score": {
+    "coverage_3mm": 0.0993,
+    "coverage_100mm": 0.7471,
+    "coverage_3mm_up": 0.171900826446281,
+    "coverage_100mm_up": 0.9694214876033058,
+    "coverage_3mm_down": 0.0,
+    "rms_sample_to_cloud_mm": 27.823330414959326,
+    "rms_point_to_mesh_mm": 44.52557943004758,
+    "n_up_samples": 2420,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "settings": {
+    "sensor_mode": "motioncam",
+    "seed": 11,
+    "max_rays": 3000,
+    "tls_rays": 150000,
+    "score_samples": 20000,
+    "object_id": "L_shape_x2",
+    "mode": "stop_and_go",
+    "second_search": true,
+    "search_ray_budget": 2000000
+   },
+   "files": {
+    "run_log.json": true,
+    "score.json": true,
+    "cloud.ply": true
+   },
+   "wall_s": 5.5
+  },
+  "zivid_continuous_rejected": {
+   "rejected": true,
+   "error": "zivid_like is not motion capable: continuous mode is rejected (use stop_and_go)"
+  }
+ },
+ "tests": {
+  "test_integration": {
+   "files": [
+    "prototype/tests/test_integration.py"
+   ],
+   "returncode": 0,
+   "summary": "35 passed, 1 warning in 82.10s (0:01:22)",
+   "seconds": 82.8
+  },
+  "test_coverage_planner": {
+   "files": [
+    "prototype/tests/test_coverage_planner.py"
+   ],
+   "returncode": 0,
+   "summary": "7 passed in 1.38s",
+   "seconds": 2.0
+  },
+  "test_search_diagnosis": {
+   "files": [
+    "prototype/tests/test_search_diagnosis.py"
+   ],
+   "returncode": 0,
+   "summary": "7 passed in 0.97s",
+   "seconds": 1.6
+  },
+  "test_planner": {
+   "files": [
+    "prototype/tests/test_planner.py"
+   ],
+   "returncode": 0,
+   "summary": "8 passed in 0.71s",
+   "seconds": 1.3
+  },
+  "test_boundaries": {
+   "files": [
+    "prototype/tests/test_boundaries.py"
+   ],
+   "returncode": 0,
+   "summary": "34 passed, 1 warning in 1.49s",
+   "seconds": 2.1
+  }
+ },
+ "gate_verdict": {
+  "ready_for_100_view_timing_smoke": true,
+  "ready_for_787_baseline": false,
+  "blocking": [
+   "SAFETY (truth side): straight-line travel between planned views passes through the object mesh on every object with crane or ground travel (tall_pole 4/24 segments, L stop-and-go 15/45, L continuous 28/110, L search-on 15/47). The planner orders views by nearest neighbour and the path is a straight line, so the plan is unsafe whatever the coverage. Needs collision-aware routing (detour/over-the-top legs) before a 787 baseline.",
+   "SAFETY (truth side): head clearance to the surface is below 0.3 m for 12 of 18 crane eyes on tall_pole_x2 (min 0.147 m, search off) and 7 of 17 with search on. Cause: the 0.4 m pole is thinner than twice the 0.25 m cell, so the cell centroid sits mid-pole and the eye lands 0.65 m (not 1.0 m) from the skin. L_shape min 0.39 / 0.37 / 0.34 m passes. The sensed-cell check is an optimistic proxy for thin features; add a margin of about half a cell + sensing error to head_radius or reject eyes whose standoff to the nearest sensed cell is < standoff - cell/2."
+  ],
+  "note": "head cylinder radius/up/down and the search sensor are PLACEHOLDERS; the verdicts are for those numbers"
+ },
+ "fixes_made_in_this_gate": [
+  "Moving-capture bug: Simulator.capture passed the mission time t to ConstantAccelPose (p0 + v*t), so a continuous capture at t=300 s and 0.5 m/s was 150 m off and lost nearly all points. Now the trajectory is asked at local time 0 and only the stamp carries t. L_shape continuous: views with points 7/52 -> 34/52 (stop-and-go 34/50); n_captures 12 -> 70. All earlier continuous results are invalid.",
+  "Continuous end-of-route: each unit's route gets one extrapolated capture point before the first and after the last view (cfg continuous.pad_m 0.25 m). n_views_not_attempted = 0 on every uncapped run.",
+  "Continuous with a non-motion-capable sensor now raises ValueError (log still written); zivid continuous rejected.",
+  "Partial second search (e.g. search_budget) now marks result and score partial, reasons 'second_search_partial' and 'search:<reason>'.",
+  "Crop: box is the merged search bbox +/-0.5 m in xy and at the floor, but the top is bounded only by the hangar ceiling (inset 0.15 m) instead of TLS bbox top + 0.5 m. The report counts points above the old top and how many the new box keeps.",
+  "Memory: captures are stitched in batches (100 captures or 4 M points), cropped, spilled to .npy parts and streamed into one PLY; no Capture list, no full cloud in RAM. Voxel de-duplication is per batch (shortcut: duplicates across batches are kept).",
+  "Truth-side up-facing (normal.z > 0.5) and down-facing coverage in the bounded score; covered_frac_planner and time_terms_s stored in score.json.",
+  "Truth-side _safety_truth (in integration.py, evaluation only): head cylinder to surface distance for planned crane eyes, and swept travel segments (head radius, 5 rays) against the object mesh. A separate safety_eval.py was being built; swap the call when it lands."
+ ],
+ "crop_check": {
+  "result": "no points above the old TLS-bbox top on any of the 11 small runs (n_above_old_top = 0): the synthetic objects are short or fully seen by TLS. The fix is therefore unit-tested (test_crop_box_keeps_tops_above_the_tls_bbox: a point 4 m above the TLS top is kept, the old box drops it) and the counters (crop.n_above_old_top, n_above_old_top_kept, n_removed, n_removed_if_old_box) are in every run_log/result so the 100-view 787 smoke shows the real number.",
+  "L_stop_off": {
+   "box_lo": [
+    -1.5011103416564795,
+    -0.8009077817150179,
+    -0.27150741522951827
+   ],
+   "box_hi": [
+    1.501001301029346,
+    2.2007815624787685,
+    31.35936508178711
+   ],
+   "old_box_lo": [
+    -1.5011103416564795,
+    -0.8009077817150179,
+    -0.27150741522951827
+   ],
+   "old_box_hi": [
+    1.501001301029346,
+    2.2007815624787685,
+    2.4999320858175538
+   ],
+   "n_stitched": 64883,
+   "n_kept": 64839,
+   "n_removed": 44,
+   "n_removed_if_old_box": 44,
+   "n_above_old_top": 0,
+   "n_above_old_top_kept": 0,
+   "n_batches": 1
+  },
+  "L_continuous_off": {
+   "box_lo": [
+    -1.5011667338581443,
+    -0.8009314483679675,
+    -0.2848481080619044
+   ],
+   "box_hi": [
+    1.5009893196621864,
+    2.2007227858515144,
+    31.35936508178711
+   ],
+   "old_box_lo": [
+    -1.5011667338581443,
+    -0.8009314483679675,
+    -0.2848481080619044
+   ],
+   "old_box_hi": [
+    1.5009893196621864,
+    2.2007227858515144,
+    2.499908400598107
+   ],
+   "n_stitched": 136825,
+   "n_kept": 136454,
+   "n_removed": 371,
+   "n_removed_if_old_box": 371,
+   "n_above_old_top": 0,
+   "n_above_old_top_kept": 0,
+   "n_batches": 1
+  }
+ },
+ "memory_approach": {
+  "capture_list": "removed; captures go to a batch buffer (<=100 captures or <=4 M points) then to disk parts",
+  "cloud_write": "parts streamed into cloud.ply, one part in RAM at a time",
+  "scoring": "chunk_score over PLY memmap, 1 M point chunks, seeded cloud sample of 20 k points for point-to-mesh RMS",
+  "peak_working_set_mb_small_runs": {
+   "cube_off_uncapped": 206.4,
+   "cube_on_uncapped": 222.3,
+   "cube_off_capped": 232.9,
+   "cube_on_capped": 232.9,
+   "cube_on_partial_search": 234.4,
+   "pole_off": 249.4,
+   "pole_on": 249.4,
+   "pole_off_legacy": 249.4,
+   "L_stop_off": 249.4,
+   "L_continuous_off": 249.4,
+   "L_stop_on": 249.4
+  },
+  "not_measured": "no native-resolution or 787 run yet; peak memory there is unknown (measure in the 100-view smoke)"
+ },
+ "continuous_counts": {
+  "object": "L_shape_x2, motioncam, seed 11, max_rays 3000",
+  "views_planned": 52,
+  "path_points": 115,
+  "path_points_per_view": 2.2115384615384617,
+  "attempts": 115,
+  "views_captured": 50,
+  "views_not_attempted": 0,
+  "views_skipped_collision": 2,
+  "views_with_points": 34,
+  "captures_with_points": 70,
+  "skipped_collision_all_points": 26,
+  "stop_and_go_same_object": {
+   "n_views_planned": 50,
+   "n_views_captured": 48,
+   "n_views_with_points": 33,
+   "n_captures": 33,
+   "path_time_s": 21.570409423170666
+  },
+  "continuous_path_time_s": 17.638659052215917,
+  "read": "continuous captures 2.2 path points per view (interpolated points), so capture count, runtime and points scale ~2x views; zero views missed; the 2 collision skips are the same views as stop-and-go (planner eye too close to true geometry)."
+ },
+ "search_on_vs_off": {
+  "pole": {
+   "off": {
+    "coverage_3mm": 0.097,
+    "coverage_100mm": 0.7244,
+    "coverage_3mm_up": 0.0,
+    "coverage_100mm_up": 0.4012539184952978
+   },
+   "on": {
+    "coverage_3mm": 0.09675,
+    "coverage_100mm": 0.7709,
+    "coverage_3mm_up": 0.0,
+    "coverage_100mm_up": 0.6865203761755486
+   },
+   "second_search_share_of_total_time": 0.0030606855170785792
+  },
+  "L_shape": {
+   "off": {
+    "coverage_3mm": 0.09065,
+    "coverage_100mm": 0.64815,
+    "coverage_3mm_up": 0.05743801652892562,
+    "coverage_100mm_up": 0.5603305785123966
+   },
+   "on": {
+    "coverage_3mm": 0.0993,
+    "coverage_100mm": 0.7471,
+    "coverage_3mm_up": 0.171900826446281,
+    "coverage_100mm_up": 0.9694214876033058
+   },
+   "second_search_share_of_total_time": 0.015724071305177934
+  },
+  "small_cube": {
+   "off": {
+    "coverage_3mm": 0.0735,
+    "coverage_100mm": 0.91655,
+    "coverage_3mm_up": 0.16114457831325302,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0006064281382656155,
+    "rms_sample_to_cloud_mm": 26.646953139017214,
+    "rms_point_to_mesh_mm": 95.26667676111548,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 0.9615384615384616,
+    "partial": false
+   },
+   "on": {
+    "coverage_3mm": 0.08345,
+    "coverage_100mm": 0.93825,
+    "coverage_3mm_up": 0.12831325301204818,
+    "coverage_100mm_up": 1.0,
+    "coverage_3mm_down": 0.0018192844147968466,
+    "rms_sample_to_cloud_mm": 20.332985981159492,
+    "rms_point_to_mesh_mm": 92.97771843733142,
+    "n_up_samples": 3320,
+    "covered_frac_planner": 1.0,
+    "partial": false
+   },
+   "read": "cube: tops already sensed; no gain. L: up-facing 100 mm 0.56 -> 0.97. pole: 0.40 -> 0.69. Single seed, small objects, placeholder sensor."
+  }
+ },
+ "time_terms": {
+  "terms": "path (travel + stop settle) + serial search/plan/register (config) + second-search sweep (planned travel, hoist = 0 because the sweep plan sets no home_z) + occupancy/frontier wall clock",
+  "L_stop_on": {
+   "path": 23.003035169999734,
+   "serial_search_plan_register": 300,
+   "second_search_sweep_incl_planned_hoist": 5.005279106714564,
+   "second_search_occupancy_replan_wall": 0.15478079999957117,
+   "second_search_share_of_total": 0.015724071305177934,
+   "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; no mid-run replan pass in this version"
+  },
+  "not_included": "hoist to/from sweep height (0 until home_z is set), mid-run replan pass (not in this version), crane-to-ground handoff"
+ },
+ "tests_note": "The three files excluded from regression_final.json were run one at a time: test_integration 35 passed, test_coverage_planner 7 passed, test_search_diagnosis 7 passed; test_planner 8 and test_boundaries 34 passed (BOM files now fixed). New tests in test_integration (smoke matrix search off/on x capped/uncapped, truth names, config default, bounded vs evaluate, mission-cap empty, moving-capture, continuous pad/zero missed, pad routes, crop box, sink batches, partial search, up-facing, truth safety, continuous reject); raised-eye and frontier tests in test_coverage_planner.",
+ "not_done": [
+  "no 787 run (as ordered)",
+  "single seed",
+  "routing is still straight-line nearest-neighbour: swept-path failures are reported, not fixed",
+  "hangar shell not in the truth safety check (object mesh only)",
+  "ground-bot segments use the crane head radius in the swept check",
+  "raised-eye test checks clearance/range, not incidence directly"
+ ]
+}

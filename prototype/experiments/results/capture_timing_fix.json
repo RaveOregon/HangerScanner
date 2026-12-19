@@ -1,0 +1,105 @@
+{
+ "item": "Fix Small capture truncation and per-unit timing",
+ "date": "2026-12-19",
+ "changed_behavior": [
+  "integration.run: capture is uncapped by default (time_budget_s=None, mission_time_cap_s=None = full path).",
+  "New mission_time_cap_s (CLI --mission-time-cap-s): simulated mission time cap; path points with t > cap are not captured. time_budget_s stays the wall-clock cap.",
+  "Any run that does not attempt every path point (mission cap, wall-clock cap, max_views) sets partial=true and partial_reasons in result and score.json.",
+  "run_log.json is always written (wrapper with finally, also on exceptions, with an error event) and has a capture_summary event: n_captures, n_attempted, n_planned_path_points, n_planned/captured crane/ground, n_skipped_collision, partial.",
+  "Per-unit settle: planner.SmallPlanner.ground_dwell_s (None = dwell_s); plan() sets crane dwell = crane rigid settle (5 s) and ground dwell = config ground settle base (0.6 s), each plus sensor settle. Before, the crane 5 s applied to every unit.",
+  "Time balance: planner.balance_units/unit_time. Coverage views are re-split across crane units and across ground units by estimated unit time (slab cuts moved from slowest unit while makespan drops). coverage_planner API unchanged. CLI --no-balance keeps the old equal-count split.",
+  "plan() path time now max path time (all units start at 0), so the first stop dwell is counted; before it was last minus first after stop-and-go dedup.",
+  "plan log event adds n_crane_views, n_ground_views, ground_dwell_s, unit_time_s, unit_time_s_before, balanced."
+ ],
+ "files_changed": [
+  "prototype/integration.py",
+  "prototype/planner/__init__.py",
+  "prototype/tests/test_integration.py",
+  "prototype/tests/test_planner.py",
+  "prototype/experiments/results/capture_timing_fix.json"
+ ],
+ "not_changed": [
+  "coverage_planner.py",
+  "paths.py",
+  "config/small.json",
+  "chunk scorer",
+  "run_small.py (needs no change; it calls integration.main)"
+ ],
+ "tests": {
+  "command": ".venv/Scripts/python -m pytest prototype/tests/test_integration.py prototype/tests/test_planner.py -q",
+  "result": "25 passed (before the change: 21 passed)",
+  "new_tests": [
+   "test_per_unit_settle_crane_vs_ground",
+   "test_balance_units_by_time_not_count",
+   "test_uncapped_full_path_and_partial_flags (uncapped, mission cap, max_views, run_log counts, per-unit dwell, balance not worse)",
+   "test_run_log_saved_on_error"
+  ],
+  "scope": "targeted only; full suite not run"
+ },
+ "smoke": {
+  "object": "b787_10",
+  "mode": "stop_and_go",
+  "sensor_mode": "motioncam",
+  "seed": 11,
+  "max_views": 12,
+  "max_rays": 3000,
+  "score_samples": 20000,
+  "note": "smoke only; no full 42M-point score; captures are a 12-view sample so coverage is not meaningful",
+  "planned_path_points": 2441,
+  "planned_crane": 1509,
+  "planned_ground": 932,
+  "captured_balanced": 12,
+  "captured_crane_balanced": 8,
+  "captured_ground_balanced": 4,
+  "captured_unbalanced": 12,
+  "partial": true,
+  "partial_reasons": [
+   "max_views"
+  ],
+  "score_partial": true
+ },
+ "timing_before_after_s": {
+  "before_fix_reference": "80.6 min = about 4836 s stop-and-go path time (capture_timing round-1 review; crane 5 s settle on every unit)",
+  "new_settle_equal_count_split": {
+   "unit_time_s": {
+    "crane0": 4705.014974816572,
+    "crane1": 4826.9282002124,
+    "ground0": 382.7414991738861,
+    "ground1": 503.8973759672497,
+    "ground2": 480.35611542193055,
+    "ground3": 440.6842403535984
+   },
+   "makespan_s": 4826.9282002124
+  },
+  "new_settle_time_balanced": {
+   "unit_time_s": {
+    "crane0": 4698.412186303362,
+    "crane1": 4802.370692412148,
+    "ground0": 426.0807789035624,
+    "ground1": 459.9624926129985,
+    "ground2": 449.4510215443838,
+    "ground3": 460.61901870006005
+   },
+   "makespan_s": 4802.370692412148
+  },
+  "makespan_min": {
+   "equal_count": 80.45,
+   "balanced": 80.04
+  },
+  "ground_units_s": {
+   "equal_count_max": 503.8973759672497,
+   "balanced_max": 460.61901870006005
+  }
+ },
+ "findings": [
+  "Makespan is set by the two crane units: 1509 crane views vs 932 ground views. Crane time is about 4700-4800 s each; ground units are 380-510 s each.",
+  "Per-unit settle cuts ground unit time (0.6 s vs 5 s per view) but does not move the makespan.",
+  "Time balance gains only about 24 s (0.5%) at the makespan, because crane/ground assignment is fixed by feasibility (eye above ground_z) and settle is 5 s x about 755 views per crane unit = about 3770 s. Next lever: fewer crane views, a lower crane settle, or continuous mode, not unit balance.",
+  "The earlier 24.7%/33.2% coverage came from a capture loop capped at 420 s wall clock; rerun uncapped (no --time-budget-s) for a valid baseline. Not done here (42M-point score out of scope)."
+ ],
+ "risks": [
+  "balance_units is greedy contiguous-slab, not optimal",
+  "continuous mode does not use settle, balance uses travel only there",
+  "tests use L_shape_x2 and small_cube_x1, b787 only in the smoke run"
+ ]
+}

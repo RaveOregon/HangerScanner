@@ -1,0 +1,876 @@
+{
+ "audit_scope": "b787_10 seed 11, ground sensor 0.40 m, accepted routed plan re-planned by prototype/experiments/body_clearance_plan.py",
+ "mesh_z_range_m": [
+  -0.010000001639127731,
+  17.020000457763672
+ ],
+ "hangar_z_range_m": [
+  -0.5,
+  31.50936508178711
+ ],
+ "floor_z_used_m": 0.0,
+ "n_accepted_views": 587,
+ "n_crane_views": 533,
+ "n_ground_views": 54,
+ "A_sampled_gate_reproduced": {
+  "checker": "safety_eval.TruthSafety sample_m=0.1 (same sampler as the gate)",
+  "crane_eye_min_clearance_m": 0.35001922879380293,
+  "ground_eye_min_clearance_m": 0.35342444025103564,
+  "n_segments": 694,
+  "min_segment_clearance_m": 0.0901392639440356,
+  "min_segment": {
+   "unit": "ground3",
+   "index": 31,
+   "a": [
+    27.752915981038807,
+    -1.2554790279859371,
+    0.4
+   ],
+   "b": [
+    27.533509874286324,
+    0.18449198430553793,
+    0.4
+   ]
+  },
+  "n_segments_below_0p3": 20,
+  "n_segments_below_0p15": 1,
+  "note": "gate bar is only 'swept head volume does not touch'; 0.3 m margin is applied to eyes, not to travel legs"
+ },
+ "B_exact_eye_point_to_triangle": {
+  "method": "trimesh.proximity.closest_point (exact point-to-triangle) from each eye POINT",
+  "crane_min_eye_point_dist_m": 0.8574720218212891,
+  "ground_min_eye_point_dist_m": 0.8793185789312753,
+  "note": "eye point only, not the head cylinder; the cylinder is always closer"
+ },
+ "B_exact_head_cylinder_crane_40_smallest_sampled": {
+  "method": "cylinder surface sampled every 0.05 m (<=0.025 m discretisation) then exact point-to-triangle distance to the mesh",
+  "head_cylinder_m": {
+   "radius": 0.5,
+   "up": 0.6,
+   "down": 0.3
+  },
+  "pairs_sampled_vs_exact_m": [
+   [
+    0.35,
+    0.35
+   ],
+   [
+    0.35,
+    0.3498
+   ],
+   [
+    0.3503,
+    0.3489
+   ],
+   [
+    0.3503,
+    0.3504
+   ],
+   [
+    0.3505,
+    0.3494
+   ],
+   [
+    0.3506,
+    0.3506
+   ],
+   [
+    0.3507,
+    0.3499
+   ],
+   [
+    0.3511,
+    0.3515
+   ],
+   [
+    0.3511,
+    0.3502
+   ],
+   [
+    0.3511,
+    0.3502
+   ],
+   [
+    0.3512,
+    0.3511
+   ],
+   [
+    0.3513,
+    0.3514
+   ],
+   [
+    0.3515,
+    0.3522
+   ],
+   [
+    0.3517,
+    0.3516
+   ],
+   [
+    0.3518,
+    0.3517
+   ],
+   [
+    0.3519,
+    0.3519
+   ],
+   [
+    0.352,
+    0.3519
+   ],
+   [
+    0.352,
+    0.3521
+   ],
+   [
+    0.3521,
+    0.3514
+   ],
+   [
+    0.3521,
+    0.3516
+   ],
+   [
+    0.3522,
+    0.3522
+   ],
+   [
+    0.3523,
+    0.3525
+   ],
+   [
+    0.3523,
+    0.3516
+   ],
+   [
+    0.3525,
+    0.3524
+   ],
+   [
+    0.353,
+    0.353
+   ],
+   [
+    0.3532,
+    0.3525
+   ],
+   [
+    0.3533,
+    0.3531
+   ],
+   [
+    0.3533,
+    0.3525
+   ],
+   [
+    0.3534,
+    0.3533
+   ],
+   [
+    0.3536,
+    0.3535
+   ],
+   [
+    0.3537,
+    0.3537
+   ],
+   [
+    0.3541,
+    0.3541
+   ],
+   [
+    0.3541,
+    0.3541
+   ],
+   [
+    0.3542,
+    0.3542
+   ],
+   [
+    0.3542,
+    0.3542
+   ],
+   [
+    0.3542,
+    0.3542
+   ],
+   [
+    0.3543,
+    0.3543
+   ],
+   [
+    0.3543,
+    0.3543
+   ],
+   [
+    0.3544,
+    0.3544
+   ],
+   [
+    0.3546,
+    0.3546
+   ]
+  ],
+  "min_exact_m": 0.3489431861978851,
+  "max_sampled_minus_exact_m": 0.0013475791960060324,
+  "n_exact_below_0p3": 0
+ },
+ "B_exact_head_cylinder_ground_15_smallest_sampled": {
+  "pairs_sampled_vs_exact_m": [
+   [
+    0.3534,
+    0.3542
+   ],
+   [
+    0.3535,
+    0.3525
+   ],
+   [
+    0.3536,
+    0.3529
+   ],
+   [
+    0.3536,
+    0.3539
+   ],
+   [
+    0.3537,
+    0.3546
+   ],
+   [
+    0.3555,
+    0.355
+   ],
+   [
+    0.3566,
+    0.3555
+   ],
+   [
+    0.3572,
+    0.3572
+   ],
+   [
+    0.3574,
+    0.3562
+   ],
+   [
+    0.3592,
+    0.3588
+   ],
+   [
+    0.3601,
+    0.3588
+   ],
+   [
+    0.3604,
+    0.3604
+   ],
+   [
+    0.3628,
+    0.3626
+   ],
+   [
+    0.3644,
+    0.3653
+   ],
+   [
+    0.3647,
+    0.364
+   ]
+  ],
+  "min_exact_m": 0.3524961771547858,
+  "n_exact_below_0p3": 0
+ },
+ "C_exact_swept_segments": {
+  "method": "head cylinder placed every 0.1 m along the leg, surface sampled 0.08 m, exact point-to-triangle distance",
+  "legs": [
+   {
+    "unit": "ground3",
+    "index": 31,
+    "sampled_m": 0.0901392639440356,
+    "exact_m": 0.0959057486591114,
+    "len_m": 1.4565903871439003
+   },
+   {
+    "unit": "ground2",
+    "index": 20,
+    "sampled_m": 0.1656931727685634,
+    "exact_m": 0.16731842441996594,
+    "len_m": 10.464843079282646
+   },
+   {
+    "unit": "ground3",
+    "index": 32,
+    "sampled_m": 0.19849047666582464,
+    "exact_m": 0.1988000947720966,
+    "len_m": 0.5
+   },
+   {
+    "unit": "ground1",
+    "index": 37,
+    "sampled_m": 0.21523707556419325,
+    "exact_m": 0.21904153132913873,
+    "len_m": 1.5961668472173571
+   },
+   {
+    "unit": "ground3",
+    "index": 33,
+    "sampled_m": 0.22065965625703332,
+    "exact_m": 0.2232575536403267,
+    "len_m": 0.4299335752110959
+   },
+   {
+    "unit": "ground1",
+    "index": 32,
+    "sampled_m": 0.2300971132484878,
+    "exact_m": 0.2342138789492176,
+    "len_m": 0.6257021052163876
+   },
+   {
+    "unit": "ground1",
+    "index": 33,
+    "sampled_m": 0.2300971132484878,
+    "exact_m": 0.2342138789492176,
+    "len_m": 0.6257021052163876
+   },
+   {
+    "unit": "ground1",
+    "index": 34,
+    "sampled_m": 0.23270990842786432,
+    "exact_m": 0.2343513997817431,
+    "len_m": 1.0
+   },
+   {
+    "unit": "ground1",
+    "index": 31,
+    "sampled_m": 0.23270990842786432,
+    "exact_m": 0.2343513997817431,
+    "len_m": 0.5
+   },
+   {
+    "unit": "ground1",
+    "index": 36,
+    "sampled_m": 0.23830868695085505,
+    "exact_m": 0.24035300391116868,
+    "len_m": 2.5495097567963922
+   },
+   {
+    "unit": "ground1",
+    "index": 35,
+    "sampled_m": 0.2406742245381771,
+    "exact_m": 0.2439742010412462,
+    "len_m": 2.0615528128088303
+   },
+   {
+    "unit": "ground1",
+    "index": 30,
+    "sampled_m": 0.2474666235471572,
+    "exact_m": 0.24885356080973564,
+    "len_m": 6.904188419469302
+   }
+  ],
+  "saved_b787_result_min_swept_segment_m": 0.0901392639440356,
+  "note": "0.09 m is the minimum swept-leg clearance in safe_paths.json (ground_0p40). The gate only requires >0 for legs, so 0.09 m passes while the 0.3 m eye margin is not applied to legs"
+ },
+ "D_tilt_distribution_crane_deg_elevation_of_boresight": {
+  "min": -48.29558204688744,
+  "max": 84.7814555463707,
+  "n_looking_down_more_than_45": 2,
+  "n_looking_up": 382,
+  "n_within_30_of_horizontal": 495
+ },
+ "D_sensor_body_box_vs_head_cylinder_crane": {
+  "envelope": "ASSUMED box 0.30 x 0.10 x 0.15 m behind the optical centre in the sensor frame (PhoXi-L-like; MotionCam CAD absent), oriented by the view pose",
+  "samples": [
+   {
+    "view": 584,
+    "elev_deg": 84.0,
+    "head_cyl_sampled_m": 0.35,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 212,
+    "elev_deg": 19.4,
+    "head_cyl_sampled_m": 0.35,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 159,
+    "elev_deg": 20.8,
+    "head_cyl_sampled_m": 0.35,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 561,
+    "elev_deg": 84.2,
+    "head_cyl_sampled_m": 0.35,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 154,
+    "elev_deg": 19.4,
+    "head_cyl_sampled_m": 0.35,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 566,
+    "elev_deg": 84.3,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 0.996
+   },
+   {
+    "view": 5,
+    "elev_deg": 20.5,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 167,
+    "elev_deg": 19.9,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 108,
+    "elev_deg": 18.7,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 0.995
+   },
+   {
+    "view": 152,
+    "elev_deg": 18.9,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 1.0
+   },
+   {
+    "view": 585,
+    "elev_deg": 84.0,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 317,
+    "elev_deg": 16.4,
+    "head_cyl_sampled_m": 0.351,
+    "sensor_box_exact_m": 0.783
+   },
+   {
+    "view": 448,
+    "elev_deg": -3.5,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.789
+   },
+   {
+    "view": 559,
+    "elev_deg": 84.0,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 560,
+    "elev_deg": 83.9,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 583,
+    "elev_deg": 84.1,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 582,
+    "elev_deg": 84.3,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 465,
+    "elev_deg": 25.1,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.993
+   },
+   {
+    "view": 356,
+    "elev_deg": 30.8,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.813
+   },
+   {
+    "view": 236,
+    "elev_deg": 18.7,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 586,
+    "elev_deg": 84.1,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 158,
+    "elev_deg": 17.9,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 457,
+    "elev_deg": 19.9,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 562,
+    "elev_deg": 84.3,
+    "head_cyl_sampled_m": 0.352,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 581,
+    "elev_deg": 84.4,
+    "head_cyl_sampled_m": 0.353,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 329,
+    "elev_deg": 7.3,
+    "head_cyl_sampled_m": 0.353,
+    "sensor_box_exact_m": 0.786
+   },
+   {
+    "view": 571,
+    "elev_deg": 84.6,
+    "head_cyl_sampled_m": 0.353,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 455,
+    "elev_deg": -26.2,
+    "head_cyl_sampled_m": 0.353,
+    "sensor_box_exact_m": 0.92
+   },
+   {
+    "view": 565,
+    "elev_deg": 84.2,
+    "head_cyl_sampled_m": 0.353,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 168,
+    "elev_deg": 19.5,
+    "head_cyl_sampled_m": 0.354,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 432,
+    "elev_deg": -5.8,
+    "head_cyl_sampled_m": 0.46,
+    "sensor_box_exact_m": 0.918
+   },
+   {
+    "view": 471,
+    "elev_deg": 20.1,
+    "head_cyl_sampled_m": 0.39,
+    "sensor_box_exact_m": 0.841
+   },
+   {
+    "view": 382,
+    "elev_deg": -0.1,
+    "head_cyl_sampled_m": 0.494,
+    "sensor_box_exact_m": 1.0
+   },
+   {
+    "view": 347,
+    "elev_deg": 2.2,
+    "head_cyl_sampled_m": 0.478,
+    "sensor_box_exact_m": 0.972
+   },
+   {
+    "view": 460,
+    "elev_deg": -4.9,
+    "head_cyl_sampled_m": 0.492,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 210,
+    "elev_deg": 9.6,
+    "head_cyl_sampled_m": 0.413,
+    "sensor_box_exact_m": 0.998
+   },
+   {
+    "view": 556,
+    "elev_deg": 3.2,
+    "head_cyl_sampled_m": 0.463,
+    "sensor_box_exact_m": 0.933
+   },
+   {
+    "view": 313,
+    "elev_deg": 11.7,
+    "head_cyl_sampled_m": 0.45,
+    "sensor_box_exact_m": 0.944
+   },
+   {
+    "view": 524,
+    "elev_deg": 2.2,
+    "head_cyl_sampled_m": 0.377,
+    "sensor_box_exact_m": 0.874
+   },
+   {
+    "view": 262,
+    "elev_deg": 13.8,
+    "head_cyl_sampled_m": 0.41,
+    "sensor_box_exact_m": 0.996
+   },
+   {
+    "view": 406,
+    "elev_deg": 4.8,
+    "head_cyl_sampled_m": 0.484,
+    "sensor_box_exact_m": 0.987
+   },
+   {
+    "view": 190,
+    "elev_deg": -2.5,
+    "head_cyl_sampled_m": 0.494,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 543,
+    "elev_deg": 3.1,
+    "head_cyl_sampled_m": 0.495,
+    "sensor_box_exact_m": 0.988
+   },
+   {
+    "view": 25,
+    "elev_deg": -10.4,
+    "head_cyl_sampled_m": 0.436,
+    "sensor_box_exact_m": 0.993
+   },
+   {
+    "view": 578,
+    "elev_deg": 84.4,
+    "head_cyl_sampled_m": 0.354,
+    "sensor_box_exact_m": 0.997
+   },
+   {
+    "view": 337,
+    "elev_deg": 1.2,
+    "head_cyl_sampled_m": 0.411,
+    "sensor_box_exact_m": 0.916
+   },
+   {
+    "view": 52,
+    "elev_deg": -2.2,
+    "head_cyl_sampled_m": 0.396,
+    "sensor_box_exact_m": 0.768
+   },
+   {
+    "view": 346,
+    "elev_deg": 8.7,
+    "head_cyl_sampled_m": 0.474,
+    "sensor_box_exact_m": 0.963
+   },
+   {
+    "view": 442,
+    "elev_deg": 10.9,
+    "head_cyl_sampled_m": 0.45,
+    "sensor_box_exact_m": 0.915
+   },
+   {
+    "view": 199,
+    "elev_deg": 12.6,
+    "head_cyl_sampled_m": 0.411,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 143,
+    "elev_deg": 10.4,
+    "head_cyl_sampled_m": 0.442,
+    "sensor_box_exact_m": 0.999
+   },
+   {
+    "view": 387,
+    "elev_deg": -2.8,
+    "head_cyl_sampled_m": 0.383,
+    "sensor_box_exact_m": 0.859
+   },
+   {
+    "view": 89,
+    "elev_deg": -23.0,
+    "head_cyl_sampled_m": 0.414,
+    "sensor_box_exact_m": 0.761
+   },
+   {
+    "view": 375,
+    "elev_deg": 14.8,
+    "head_cyl_sampled_m": 0.439,
+    "sensor_box_exact_m": 0.929
+   },
+   {
+    "view": 367,
+    "elev_deg": 17.7,
+    "head_cyl_sampled_m": 0.432,
+    "sensor_box_exact_m": 0.9
+   },
+   {
+    "view": 482,
+    "elev_deg": 1.6,
+    "head_cyl_sampled_m": 0.478,
+    "sensor_box_exact_m": 0.983
+   },
+   {
+    "view": 6,
+    "elev_deg": -37.1,
+    "head_cyl_sampled_m": 0.423,
+    "sensor_box_exact_m": 0.915
+   },
+   {
+    "view": 312,
+    "elev_deg": 1.0,
+    "head_cyl_sampled_m": 0.485,
+    "sensor_box_exact_m": 1.0
+   },
+   {
+    "view": 57,
+    "elev_deg": -22.4,
+    "head_cyl_sampled_m": 0.424,
+    "sensor_box_exact_m": 0.985
+   },
+   {
+    "view": 507,
+    "elev_deg": 4.7,
+    "head_cyl_sampled_m": 0.496,
+    "sensor_box_exact_m": 0.992
+   }
+  ],
+  "min_box_exact_m": 0.761,
+  "n_box_closer_than_cylinder": 0,
+  "n_box_below_0p3": 0
+ },
+ "E_cable_column_eye_to_ceiling_crane": {
+  "assumed_cable_radius_m": 0.05,
+  "n": 533,
+  "min_m": -0.049703711382327376,
+  "n_below_0p3": 56,
+  "n_below_0": 54
+ },
+ "E_mast_floor_to_eye_ground": {
+  "assumed_mast_radius_m": 0.05,
+  "n": 54,
+  "min_m": 0.742262172915184,
+  "n_below_0p3": 0,
+  "n_below_0": 0,
+  "ground_eye_heights_m": [
+   0.4,
+   0.44,
+   0.47,
+   0.49,
+   0.54,
+   0.65,
+   0.94,
+   1.0,
+   1.01,
+   1.02,
+   1.04,
+   1.05,
+   1.06,
+   1.07,
+   1.09,
+   1.1,
+   1.11,
+   1.12,
+   1.13,
+   1.14,
+   1.15,
+   1.18,
+   1.25,
+   1.26,
+   1.37,
+   1.39,
+   1.63,
+   1.92,
+   2.0
+  ]
+ },
+ "F_ground_body_footprint_along_routes": {
+  "envelope": "MiR250 collision bounds x[-0.404,0.395] y[+-0.29] z[0.034,0.30]; wheels r0.1 / casters r0.0625 reach z=0. Worst-case heading-free disc r=0.5 m, z 0..0.3 m (body centre assumed under the sensor: UNMODELED mount offset)",
+  "n_route_points_sampled": 416,
+  "of_total": 832,
+  "min_body_disc_m": 0.14064318296193803,
+  "n_below_0": 0,
+  "n_below_0p3": 6,
+  "min_wheel_band_z0_0p1_m": 0.22477802440797423,
+  "n_wheel_band_below_0p05": 0,
+  "gate_cylinder_z_band_at_0p40_m": [
+   0.10000000000000003,
+   1.0
+  ],
+  "gate_cylinder_z_band_at_0p36_m": [
+   0.06,
+   0.96
+  ]
+ },
+ "F_mesh_low_geometry": {
+  "n_sample_points_z_below_floor_plus_0p3": 4852,
+  "n_below_floor_plus_0p1": 1770,
+  "min_z": -0.010000001639127731
+ },
+ "seconds": 404.5,
+ "commands": {
+  "plan_cache": ".venv/Scripts/python -m prototype.experiments.body_clearance_plan <cache.pkl>   (PYTHONPATH=repo root; ~5 min; re-plans b787 seed 11 ground 0.40, 587 accepted views)",
+  "audit": ".venv/Scripts/python -m prototype.experiments.body_clearance_audit <cache.pkl> <out.json> [EF]   (~9 min full; EF recomputes only sections E/F and reuses A-D from the existing json)",
+  "run_log": "full run once, then EF rerun after fixing the floor level (hangar_mesh bounds_min z=-0.5 is a slab, the floor is z=0)"
+ },
+ "measured_findings": [
+  "Gate reproduced: 587 accepted views, 694 legs, min swept-leg clearance 0.0901 m (ground3 leg 31, 1.46 m long) = saved b787 safe_paths.json value. Exact point-to-triangle recheck of that leg gives 0.0959 m, so the sampled 0.09 m is not an artefact (sampled reads 0.006 m low here).",
+  "Exact point-to-triangle vs sampled head clearance agree within 0.0014 m on the 40 lowest crane eyes (min exact 0.3489 m, none below 0.3 m); the 0.30 m eye gate is not circular at the 0.1 m sample spacing for these eyes.",
+  "Only 1 leg is below 0.15 m and 20 of 694 below 0.3 m; the 0.3 m margin applies to eyes, not to legs. The gate for a leg is just 'swept head cylinder does not touch'.",
+  "Crane head vs sensor body: an assumed 0.30x0.10x0.15 m sensor box is never closer than the head cylinder (min 0.76 m); the radius-0.5 cylinder contains it at every tilt measured (boresight elevation -48..+85 deg), so tilt is covered only while the sensor body stays inside the head cylinder.",
+  "Cable/column: the vertical line from 54 of 533 accepted crane eyes up to the hangar ceiling passes through the 787 mesh (min -0.05 m after a 0.05 m cable radius); 56 are within 0.3 m. The gate does not check the column above the eye even though config has crane.needs_clear_column_above=true. This is a real gap (eyes under wings/tail).",
+  "Ground mast floor->eye: min 0.74 m from mesh with an assumed 0.05 m mast; no hit (measured). Mast stiffness/sway not modelled.",
+  "Ground body: worst-case disc r=0.5 m z 0..0.3 m along 416 sampled route points: min 0.141 m, 6 points below 0.3 m, none touching. Wheel band z 0..0.1 min 0.225 m. The gate cylinder at 0.40 m sensor height covers z 0.10..1.00 m, so the whole body below 0.1 m (wheels, chassis from 0.034 m) is outside it; at 0.36 m the band starts at 0.06 m. The 787 mesh has 1,770 surface samples below 0.1 m and 4,852 below 0.3 m, so low parts exist (gear/tyres)."
+ ],
+ "unmodeled_gaps_not_measured": [
+  "Arm, trolley/bridge and tracker geometry: no model exists in the repo (only head cylinder). Cable sway/pendulum for hung heads (config head_alt_hung) not checked.",
+  "MotionCam-3D CAD/envelope: none in assets/models (only Zivid, PhoXi, MiR). The sensor box here is an assumption.",
+  "Ground sensor offset on the MiR deck and bot heading: body centre assumed under the sensor; heading-free disc used. Heading changes while turning are not in the plan.",
+  "Ground units passing each other (bot_separation_min_m=1.0 in config) and crane-vs-ground collision are not checked.",
+  "Unknown-top/unsensed geometry: truth mesh covers only the object, not hangar fixtures, doors, TLS stations or the other units.",
+  "Only seed 11, ground height 0.40, one plan. 0.36 m variant and other seeds not re-run. Head sizes are placeholders."
+ ],
+ "recommended_envelope_models": [
+  {
+   "part": "crane head",
+   "model": "keep vertical cylinder (r0.5,up0.6,down0.3 +0.3 margin) AND apply the same 0.3 m margin to swept legs (min_clearance_m for check_path), not 0 m"
+  },
+  {
+   "part": "cable/column",
+   "model": "vertical capsule r=cable+0.3 from eye to the rope/trolley height (or ceiling); reject eyes whose capsule touches the mesh or sensed cells"
+  },
+  {
+   "part": "sensor body",
+   "model": "oriented box from the real MotionCam envelope at the view pose, kept inside the cylinder or checked separately; recheck when the CAD arrives"
+  },
+  {
+   "part": "arm/tracker",
+   "model": "swept convex hull of the arm link boxes between legs; add once dimensions exist"
+  },
+  {
+   "part": "ground body",
+   "model": "MiR oriented box 0.81x0.58 m, z 0..0.30 m (+margin) at the real heading, plus wheel band z 0..0.1 m; swept along each leg with turns; separate mast capsule to the sensor"
+  },
+  {
+   "part": "exact distance",
+   "model": "keep the 0.1 m sampled gate for speed, add an exact point-to-triangle (trimesh closest_point) check on the final accepted eyes and legs in the acceptance test"
+  }
+ ],
+ "recommended_regression_tests": [
+  "test_exact_vs_sampled_cylinder: cube mesh, known gap, exact closest_point result within 0.01 m of TruthSafety (extend test_safety_eval.py).",
+  "test_b787_min_leg_clearance_recorded: b787 seed 11 min swept leg stays >= 0.09 m and every leg >= the configured leg margin once added.",
+  "test_cable_column_clear: for every accepted crane eye the vertical capsule to the ceiling clears the mesh; fails today (54 of 533).",
+  "test_ground_body_box_clear: MiR box swept along ground routes keeps >= 0.3 m from the mesh; fails today (min 0.141 m, 6 points).",
+  "test_wheel_band_not_ignored: low obstacle (z<0.1 m) placed in a ground path is rejected; the current gate cylinder starts at z 0.1 m so it passes.",
+  "test_tilted_sensor_body_inside_envelope: for views at +-85 deg elevation the sensor box clearance >= head cylinder clearance."
+ ],
+ "conclusion": "The head-cylinder gate is numerically sound (exact vs sampled differ <1.4 mm) but incomplete: it misses the cable column (54 eyes), the ground body below 0.1 m and body-vs-0.3 m margin (min 0.141 m), leg margin (min 0.09 m), and arm/tracker/sensor CAD which have no model."
+}

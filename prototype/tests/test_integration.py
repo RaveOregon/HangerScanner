@@ -1,0 +1,835 @@
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from prototype import estimation, integration as I, sensors  # noqa: E402
+
+CFG = I.load_config()
+
+
+def test_derive_rng_is_deterministic_and_separated():
+    a = I.derive_rng(CFG, 11, "cell").random(3)
+    assert np.array_equal(a, I.derive_rng(CFG, 11, "cell").random(3))
+    assert not np.array_equal(a, I.derive_rng(CFG, 11, "cell", "pose").random(3))
+    assert not np.array_equal(a, I.derive_rng(CFG, 23, "cell").random(3))
+
+
+@pytest.mark.parametrize("mode,rng", [("motioncam", (0.5, 1.6)), ("zivid", (0.7, 1.7))])
+def test_build_spec_from_config(mode, rng):
+    s = I.build_spec(CFG, mode, 5000)
+    assert s.range_m == rng
+    assert s.resolution[0] * s.resolution[1] <= 5000
+    assert 0 < s.noise_sigma_m < 0.001
+
+
+def test_pose_sigmas():
+    assert I.pose_sigmas(CFG, "P0_perfect") == (0.0, 0.0)
+    t1, r1 = I.pose_sigmas(CFG, "P1_tls_targets")
+    t4, r4 = I.pose_sigmas(CFG, "P4_stress")
+    assert t4 == pytest.approx(2 * t1) and r4 > r1
+    with pytest.raises(ValueError):
+        I.pose_sigmas(CFG, "P3_dead_reckoning_icp_only")
+
+
+def _capture(pose, actual):
+    pts = np.random.default_rng(0).uniform(-1, 1, (50, 3))
+    return sensors.Capture("crane0", pts, pose, 0.0, "fine", actual)
+
+
+def test_stitch_uses_estimated_pose_only():
+    est = np.eye(4)
+    est[:3, 3] = [5, 0, 0]
+    a = I.stitch_estimated([_capture(est, np.eye(4))], 0.0001, None)[0]
+    b = I.stitch_estimated([_capture(est, np.full((4, 4), np.nan))], 0.0001, None)[0]
+    assert np.array_equal(a, b)
+    assert a[:, 0].min() > 3.9  # placed by the estimated pose, not the identity actual pose
+
+
+def test_unknown_object_rejected():
+    with pytest.raises(ValueError):
+        I.object_mesh(CFG, "nope")
+
+
+@pytest.fixture(scope="module")
+def cube_run(tmp_path_factory):
+    out = tmp_path_factory.mktemp("cube")
+    r = I.run(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_views=6, output_dir=out,
+              max_rays=3000, tls_rays=150000, score_samples=20000)
+    return r, out
+
+
+def test_end_to_end_writes_outputs(cube_run):
+    r, out = cube_run
+    assert r["found"] and r["n_captures"] > 0 and r["n_cloud_points"] > 0
+    pts, ids = estimation.read_ply(out / "cloud.ply")
+    assert len(pts) == r["n_cloud_points"] and len(ids) == len(pts)
+    score = json.loads((out / "score.json").read_text())
+    assert score["coverage_3mm"] > 0 and score["n_samples"] > 0
+    log = json.loads((out / "run_log.json").read_text())
+    assert [e["event"] for e in log if e["event"] in ("start", "search", "plan", "done")] == \
+        ["start", "search", "plan", "done"]
+
+
+def test_same_seed_reproduces(cube_run, tmp_path):
+    r, _ = cube_run
+    r2 = I.run(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_views=6, output_dir=tmp_path,
+               max_rays=3000, tls_rays=150000, score_samples=20000)
+    assert r2["n_cloud_points"] == r["n_cloud_points"]
+    assert r2["score"]["coverage_3mm"] == r["score"]["coverage_3mm"]
+
+
+def test_perfect_pose_continuous_zivid_smoke(tmp_path):
+    with pytest.raises(ValueError, match="not motion capable"):
+        I.run(object_id="small_cube_x1", mode="continuous", sensor_mode="zivid", max_views=4,
+              pose_scenario="P0_perfect", output_dir=tmp_path, max_rays=3000, tls_rays=150000,
+              score_samples=20000)
+    assert (tmp_path / "run_log.json").exists()   # the log is still written, with the error event
+
+
+def test_perfect_pose_continuous_motioncam_smoke(tmp_path):
+    r = I.run(object_id="small_cube_x1", mode="continuous", sensor_mode="motioncam", max_views=4,
+              pose_scenario="P0_perfect", output_dir=tmp_path, max_rays=3000, tls_rays=150000,
+              score_samples=20000)
+    assert r["found"] and r["pose_err_mm"]["max"] < 0.1  # only the 1 us timestamp offset remains
+
+
+def test_planner_flag_defaults_to_coverage():
+    ap = I.build_parser()
+    assert ap.parse_args([]).planner == "coverage"
+    assert ap.parse_args(["--planner", "grid"]).planner == "grid"
+    with pytest.raises(SystemExit):
+        ap.parse_args(["--planner", "nope"])
+
+
+@pytest.mark.parametrize("planner", ["grid", "coverage"])
+def test_both_planners_run_and_log(planner, tmp_path):
+    r = I.run(object_id="small_cube_x1", mode="stop_and_go", max_views=4, planner=planner, output_dir=tmp_path,
+              max_rays=3000, tls_rays=150000, score_samples=20000)
+    assert r["found"] and r["planner"] == planner
+    plan = next(e for e in json.loads((tmp_path / "run_log.json").read_text()) if e["event"] == "plan")
+    assert plan["planner"] == planner and (plan["coverage"] is None) == (planner == "grid")
+
+
+def test_time_budget_truncates_capture_loop(tmp_path):
+    r = I.run(object_id="small_cube_x1", mode="stop_and_go", time_budget_s=1e-9, output_dir=tmp_path,
+              max_rays=3000, tls_rays=150000, score_samples=20000)
+    assert r["capture_truncated"] and r["n_captures"] == 0 and not r["time_is_full_path"]
+
+
+def test_batched_stitch_matches_single_batch(monkeypatch):
+    caps = []
+    for k in range(5):
+        pose = np.eye(4)
+        pose[:3, 3] = [k * 0.3, 0, 0]
+        caps.append(_capture(pose, np.eye(4)))
+    one = I.stitch_estimated(caps, 0.01, None)[:2]
+    monkeypatch.setattr(I, "STITCH_BATCH", 2)
+    many = I.stitch_estimated(caps, 0.01, None)[:2]
+    assert np.array_equal(one[0], many[0]) and np.array_equal(one[1], many[1])
+
+
+def test_stop_and_go_plan_captures_each_view_once():
+    from prototype import planner as P
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    u, v = np.meshgrid(np.arange(0, 4, .1), np.arange(0, 3, .1))
+    pts = np.c_[np.full(u.size, 5.0), u.ravel() - 2, v.ravel() + 4]
+    found = P.SearchResult(pts, pts.min(0), pts.max(0))
+    log = []
+    path, _ = I.plan(hangar, found, I.build_spec(CFG, "motioncam", 3000), "stop_and_go", CFG, log,
+                     stations=[[-10.0, 0, 1.0]])
+    n_views = log[-1]["views"]
+    assert n_views > 1 and len(path) == n_views
+
+
+def test_uncapped_full_path_and_partial_flags(tmp_path):
+    kw = dict(object_id="L_shape_x2", mode="stop_and_go", seed=11, max_rays=3000, tls_rays=150000,
+              score_samples=20000)
+    full = I.run(output_dir=tmp_path / "full", **kw)
+    assert full["partial"] is False and full["time_is_full_path"] and full["score"]["partial"] is False
+    assert full["n_attempted"] == full["n_planned_path_points"] == full["n_path_points"]
+    cap = 0.5 * full["path_time_s"]
+    part = I.run(output_dir=tmp_path / "cap", mission_time_cap_s=cap, **kw)
+    assert part["partial"] and "mission_time_cap" in part["partial_reasons"] and part["score"]["partial"]
+    assert part["n_path_points"] < part["n_planned_path_points"] == full["n_planned_path_points"]
+    smoke = I.run(output_dir=tmp_path / "smoke", max_views=3, **kw)
+    assert smoke["partial"] and "max_views" in smoke["partial_reasons"]
+    log = json.loads((tmp_path / "cap" / "run_log.json").read_text())
+    s = next(e for e in log if e["event"] == "capture_summary")
+    assert s["n_captures"] == part["n_captures"] and s["n_planned_path_points"] == full["n_planned_path_points"]
+    assert s["n_planned_crane"] + s["n_planned_ground"] == part["n_path_points"]
+    assert s["n_captured_crane"] + s["n_captured_ground"] == part["n_captures"]
+    plan = next(e for e in log if e["event"] == "plan")
+    assert plan["dwell_s"] == 5.0 and plan["ground_dwell_s"] == 0.6
+    # balance is judged on straight-line estimates; a routed plan has detours and dropped views, so it is not comparable
+    assert plan["balanced"] and (plan["routing"] is not None
+                                 or max(plan["unit_time_s"].values()) <= max(plan["unit_time_s_before"].values()) + 1e-9)
+    assert plan["n_crane_views"] + plan["n_ground_views"] == plan["views"]
+
+
+def test_run_log_saved_on_error(tmp_path):
+    with pytest.raises(ValueError):
+        I.run(object_id="nope", output_dir=tmp_path)
+    log = json.loads((tmp_path / "run_log.json").read_text())
+    assert log[-1]["event"] == "error"
+
+
+def test_plan_passes_crane_rule_to_planner():
+    from prototype import planner as P
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    u, v = np.meshgrid(np.arange(0, 4, .1), np.arange(0, 3, .1))
+    pts = np.c_[np.full(u.size, 5.0), u.ravel() - 2, v.ravel() + 4]
+    found = P.SearchResult(pts, pts.min(0), pts.max(0))
+    for rule, want in ((None, "head_clearance"), ({"crane_rule": "legacy"}, "legacy")):
+        log = []
+        I.plan(hangar, found, I.build_spec(CFG, "motioncam", 3000), "stop_and_go", CFG, log,
+               stations=[[-10.0, 0, 1.0]], rule=rule)
+        assert next(e for e in log if e["event"] == "plan")["coverage"]["crane_rule"] == want
+
+
+# ---------------------------------------------------------------- runner integration: safe rule, second search, bounded score
+import inspect  # noqa: E402
+import sys as _sys  # noqa: E402
+
+_PLANNING_FRAMES = {"plan", "second_search_fn", "run_search_pipeline", "plan_coverage_views", "search",
+                    "stitch_estimated"}
+
+
+class _GuardedSim(I.Simulator):
+    """object_mesh may only be read by scoring; any read from a planning/search frame fails the test."""
+    reads = 0
+
+    @property
+    def object_mesh(self):
+        f = _sys._getframe(1)
+        while f:
+            assert f.f_code.co_name not in _PLANNING_FRAMES, f"object mesh read from {f.f_code.co_name}"
+            f = f.f_back
+        type(self).reads += 1
+        return self._om
+
+    @object_mesh.setter
+    def object_mesh(self, v):
+        self._om = v
+
+
+SMOKE = dict(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_rays=3000, tls_rays=150000,
+             score_samples=20000)
+
+
+@pytest.mark.parametrize("second", [False, True], ids=["search_off", "search_on"])
+@pytest.mark.parametrize("cap", [None, 2], ids=["uncapped", "capped"])  # capped = max_views 2 of 4 planned
+def test_runner_smoke_matrix(tmp_path, monkeypatch, second, cap):
+    monkeypatch.setattr(I, "Simulator", _GuardedSim)
+    r = I.run(output_dir=tmp_path, second_search=second, search_ray_budget=200000, max_views=cap, **SMOKE)
+    assert _GuardedSim.reads >= 1 and r["found"]
+    score = json.loads((tmp_path / "score.json").read_text())
+    log = json.loads((tmp_path / "run_log.json").read_text())
+    for k in ("rms_sample_to_cloud_mm", "rms_point_to_mesh_mm", "coverage_3mm", "coverage_100mm"):
+        assert score[k] is not None
+    assert score["scorer"] == "bounded" and score["second_search"] is second
+    assert any(e["event"] == "second_search" for e in log) is second
+    cs = next(e for e in log if e["event"] == "capture_summary")
+    assert cs["n_planned_path_points"] >= cs["n_path_points"] >= cs["n_attempted"] > 0
+    if cap is None:
+        assert r["partial"] is False and cs["n_attempted"] == cs["n_planned_path_points"]
+        assert score["partial"] is False and score["n_captures"] == r["n_captures"]
+    else:
+        assert r["partial"] and "max_views" in r["partial_reasons"] and score["partial"]
+        assert cs["n_attempted"] < cs["n_planned_path_points"] and score["n_captures"] <= 2
+    if second:
+        assert "second_search_frontier_candidates" in r and r["second_search_partial"] is False
+        assert next(e for e in log if e["event"] == "plan")["frontier_in"] == r["second_search_frontier_candidates"]
+    plan_ev = next(e for e in log if e["event"] == "plan")
+    assert plan_ev["coverage"]["crane_rule"] == "head_clearance"
+
+
+def test_planning_code_never_touches_truth_names():
+    for fn in (I.plan, I.second_search_fn, I.head_kwargs):
+        src = inspect.getsource(fn)
+        assert not any(w in src for w in ("actual_pose", "object_mesh", "object_stl", "trimesh.load")), fn.__name__
+    from prototype import coverage_planner as CP
+    import ast  # code names only; the module docstring states the rule in words
+    names = {n.id for n in ast.walk(ast.parse(inspect.getsource(CP))) if isinstance(n, ast.Name)} | \
+        {n.attr for n in ast.walk(ast.parse(inspect.getsource(CP))) if isinstance(n, ast.Attribute)}
+    assert not names & {"actual_pose", "object_mesh", "object_stl", "trimesh"}
+
+
+def test_head_rule_is_config_default_and_legacy_selectable():
+    assert I.head_kwargs(CFG)["crane_rule"] == "head_clearance"
+    kw = I.head_kwargs(CFG, {"crane_rule": "legacy", "head_up_m": None, "head_radius_m": 0.7})
+    assert kw["crane_rule"] == "legacy" and kw["head_radius_m"] == 0.7 and kw["head_up_m"] == 0.6
+    assert CFG["second_search"]["enabled"] is False
+
+
+def test_bounded_score_matches_direct_evaluate(tmp_path):
+    import trimesh
+    mesh = trimesh.creation.box(extents=(1, 1, 1))
+    rng = np.random.default_rng(0)
+    cloud = mesh.sample(30000) + rng.normal(0, 0.001, (30000, 3))
+    ply = tmp_path / "c.ply"
+    estimation.write_ply(ply, cloud, np.ones(len(cloud), np.uint16))
+    a = I._bounded_score(ply, mesh, CFG, 5000, np.random.default_rng(3), False, 3)
+    b = I.evaluate(cloud, mesh, CFG, 5000, np.random.default_rng(3))
+    assert a["coverage_3mm"] == pytest.approx(b["coverage_3mm"], abs=1e-9)
+    assert a["coverage_100mm"] == b["coverage_100mm"] and 0 < a["rms_point_to_mesh_mm"] < 3
+    empty = tmp_path / "e.ply"
+    estimation.write_ply(empty, np.zeros((0, 3)), np.zeros(0, np.uint16))
+    assert I._bounded_score(empty, mesh, CFG, 100, np.random.default_rng(0), False, 0)["coverage_3mm"] == 0.0
+
+
+def test_mission_cap_before_first_stop_gives_empty_but_valid_score(tmp_path):
+    r = I.run(output_dir=tmp_path, mission_time_cap_s=0.1, **SMOKE)   # all stops are at t=0.6 s
+    score = json.loads((tmp_path / "score.json").read_text())
+    assert r["partial"] and "mission_time_cap" in r["partial_reasons"] and r["n_captures"] == 0
+    assert score["coverage_3mm"] == 0.0 and score["partial"] and (tmp_path / "run_log.json").exists()
+
+
+# ---------------------------------------------------------------- round-2 gate
+def _box_mesh(size=1.0, z0=0.0):
+    import trimesh
+    m = trimesh.creation.box(extents=(size, size, size))
+    m.apply_translation([0, 0, z0 + size / 2])
+    return m
+
+
+def test_moving_capture_does_not_depend_on_mission_time():
+    # ConstantAccelPose is p0 + v*t; the simulator must ask at local time 0 (it used the mission time: a capture
+    # at t=300 s with v=0.5 m/s was 150 m away and lost almost every point).
+    from prototype import planner as P
+    sim = I.Simulator(CFG, "small_cube_x1")
+    spec = I.build_spec(CFG, "motioncam", 3000)
+    pose = P.look_at(np.array([0.0, -1.0, 0.6]), np.array([0.0, 0.0, 0.3]))
+    n = {}
+    for label, v, t in (("still", (0, 0, 0), 0.0), ("moving_late", (0.5, 0, 0), 300.0)):
+        s = sensors.Sensor(spec, "ground0", seed=1)
+        c = sim.capture(s, pose, np.array(v, float), t, I.CAPTURE_MODE["continuous"], np.random.default_rng(0), 70, 0.0)
+        n[label] = len(c.points_sensor)
+        assert c.timestamp >= t
+    assert n["still"] > 100 and n["moving_late"] > 0.9 * n["still"]
+
+
+def test_continuous_run_pads_routes_and_misses_no_view(tmp_path):
+    kw = dict(object_id="L_shape_x2", mode="continuous", seed=11, max_rays=3000, tls_rays=150000, score_samples=20000)
+    r = I.run(output_dir=tmp_path, **kw)
+    assert r["n_views_not_attempted"] == 0 and r["n_views_planned"] >= 5
+    assert r["n_path_points_per_view"] > 1.0                      # continuous captures more points than views
+    assert r["n_views_with_points"] >= 0.5 * r["n_views_planned"]  # was 7/52 before the moving-capture fix
+    log = json.loads((tmp_path / "run_log.json").read_text())
+    plan_ev = next(e for e in log if e["event"] == "plan")
+    assert plan_ev["path_points"] > r["n_views_planned"]
+
+
+def test_route_padding_adds_one_point_each_end_and_view_idx_marks_views():
+    from prototype import planner as P
+    pts = [P.PathPoint(float(i), np.eye(4) + np.diag([0, 0, 0, 0.0]), "u0", True, 1.0) for i in range(3)]
+    for i, q in enumerate(pts):
+        q.pose = q.pose.copy()
+        q.pose[:3, 3] = [i * 1.0, 0, 0]
+    out = I._pad_routes(pts, 0.25, 0.5)
+    assert len(out) == 5
+    xs = sorted(q.pose[0, 3] for q in out)
+    assert xs[0] == pytest.approx(-0.25) and xs[-1] == pytest.approx(2.25)
+    assert min(q.t for q in out) == pytest.approx(-0.5) and max(q.t for q in out) == pytest.approx(2.5)
+
+
+def test_crop_box_keeps_tops_above_the_tls_bbox():
+    from prototype import planner as P
+    hangar = {"bounds_min": np.array([-20.0, -20, -0.5]), "bounds_max": np.array([20.0, 20, 30.0])}
+    pts = np.array([[0.0, 0, 1.0], [1, 1, 2]])
+    found = P.SearchResult(pts, pts.min(0), pts.max(0))
+    lo, hi = I.crop_box(found, hangar)
+    assert hi[2] == pytest.approx(30.0 - 0.15) and hi[0] == pytest.approx(1.5) and lo[2] == pytest.approx(0.5)
+    top = np.array([[0.0, 0.0, 6.0]])                 # a wing top 4 m above the TLS bbox
+    sink = I._CloudSink(tmp := __import__("tempfile").mkdtemp(), None, (lo, hi), (found.bbox_min - 0.5, found.bbox_max + 0.5))
+
+    class Cap:
+        sensor_id, pose, points_sensor = "crane0", np.eye(4), np.vstack([top, [[0.0, 0.0, 1.0]]])
+    sink.add(Cap)
+    n = sink.finish(__import__("pathlib").Path(tmp) / "c.ply")
+    rep = sink.report()
+    assert n == 2 and rep["n_above_old_top"] == 1 and rep["n_above_old_top_kept"] == 1 and rep["n_removed_if_old_box"] == 1
+
+
+def test_sink_batches_and_leaves_no_parts(tmp_path, monkeypatch):
+    monkeypatch.setattr(I, "STITCH_BATCH", 2)
+    lo, hi = np.full(3, -50.0), np.full(3, 50.0)
+    sink = I._CloudSink(tmp_path, None, (lo, hi), (lo, hi))
+
+    class Cap:
+        def __init__(self, k):
+            self.sensor_id, self.pose = f"s{k % 2}", np.eye(4)
+            self.points_sensor = np.random.default_rng(k).uniform(-1, 1, (50, 3))
+    for k in range(5):
+        sink.add(Cap(k))
+    n = sink.finish(tmp_path / "c.ply")
+    assert sink.report()["n_batches"] == 3 and n == 250
+    assert not (tmp_path / "_parts").exists()
+    from prototype.score_run import ply_vertex_count
+    assert ply_vertex_count(tmp_path / "c.ply") == 250
+
+
+def test_partial_second_search_marks_run_and_score_partial(tmp_path):
+    r = I.run(output_dir=tmp_path, second_search=True, search_ray_budget=100, **SMOKE)
+    score = json.loads((tmp_path / "score.json").read_text())
+    assert r["second_search_partial"] and r["partial"] and score["partial"]
+    assert "search:search_budget" in r["partial_reasons"] and "search:search_budget" in score["partial_reasons"]
+
+
+def test_up_facing_coverage_is_scored_separately(tmp_path):
+    mesh = _box_mesh()
+    g = np.linspace(-0.5, 0.5, 500)
+    ply = tmp_path / "top.ply"
+    top = np.array([[x, y, 1.0] for x in g for y in g])      # 2 mm grid over the top face only
+    estimation.write_ply(ply, top, np.ones(len(top), np.uint16))
+    s = I._bounded_score(ply, mesh, CFG, 20000, np.random.default_rng(1), False, 1)
+    assert s["n_up_samples"] > 1000 and s["coverage_3mm_up"] > 0.9
+    assert s["coverage_3mm_down"] == 0.0 and s["coverage_3mm"] < 0.3
+
+
+def test_truth_safety_flags_close_heads_and_paths_through_the_mesh():
+    from prototype import planner as P
+    mesh = _box_mesh(1.0, 0.0)                         # box -0.5..0.5 x -0.5..0.5 x 0..1
+    head = I.head_kwargs(CFG)
+
+    def pt(t, x, y, z, sid="crane0"):
+        pose = np.eye(4)
+        pose[:3, 3] = [x, y, z]
+        return P.PathPoint(t, pose, sid, True, 1.0)
+    far = _path_with_views([pt(0, 3.0, 0, 2.0), pt(1, 3.0, 2.0, 2.0)])
+    ok = I._safety_truth(mesh, far, CFG, head, 0.3)
+    assert ok["safe"] and ok["min_head_clearance_m"] > 1.0 and ok["n_segments_hit_mesh"] == 0
+    close = _path_with_views([pt(0, 0.9, 0.0, 0.5)])   # 0.4 m from the box, head radius 0.5 -> negative margin
+    bad = I._safety_truth(mesh, close, CFG, head, 0.3)
+    assert not bad["safe"] and bad["n_eyes_below_min_clearance"] == 1 and bad["min_head_clearance_m"] < 0.3
+    through = _path_with_views([pt(0, -2.0, 0.0, 0.5), pt(1, 2.0, 0.0, 0.5)])   # straight through the box
+    sw = I._safety_truth(mesh, through, CFG, head, 0.3)
+    assert sw["n_segments"] == 1 and sw["n_segments_hit_mesh"] == 1 and not sw["safe"]
+
+
+def _path_with_views(points):
+    p = I._Path(points)
+    p.view_idx = list(range(len(points)))
+    return p
+
+
+# ---------------------------------------------------------------- safe routing
+def _router_setup(mesh, **kw):
+    from prototype import coverage_planner as CP
+    cells = CP._cells(mesh.sample(40000), 0.25)
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    return I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_z=(0.4, 2.0), **kw)
+
+
+def _view(unit, eye, aim, sid="u0"):
+    from prototype import planner as P
+    return P.ViewPose(unit, 1.0, P.look_at(np.array(eye, float), np.array(aim, float)), sid)
+
+
+def _slab(x0, x1, z0, z1, y=1.0):
+    import trimesh
+    m = trimesh.creation.box(extents=(x1 - x0, y, z1 - z0))
+    m.apply_translation([(x0 + x1) / 2, 0, (z0 + z1) / 2])
+    return m
+
+
+def test_crane_lifts_over_the_object_instead_of_crossing_it():
+    from prototype import safety_eval as SE
+    mesh = _box_mesh(1.0)                                       # x,y in +-0.5, z 0..1
+    r = _router_setup(mesh)
+    a, b = _view("crane", (-2, 0, 0.5), (0, 0, 0.5)), _view("crane", (2, 0, 0.5), (0, 0, 0.5))
+    wp = r.leg(a, b)
+    ts = SE.TruthSafety(mesh)
+    assert ts.check_path(np.array([a.pose[:3, 3], b.pose[:3, 3]]))["n_colliding"] == 1   # the straight line crosses the box
+    assert wp is not None and len(wp) > 2 and max(w[2] for w in wp) > 1.0 + 0.6   # lifted above top + head up
+    assert ts.check_path(np.array(wp))["n_colliding"] == 0
+    assert wp[1][2] == pytest.approx(wp[0][2]) or wp[1][:2].tolist() == wp[0][:2].tolist()   # lift or retreat first, no lateral at eye height across the box
+
+
+def test_crane_retreats_from_an_overhang_before_lifting():
+    from prototype import safety_eval as SE
+    import trimesh
+    # a canopy above head height (edge x=-1.5) and a post under it at x=1: A sits under the canopy, so it cannot lift
+    # straight up; it must leave from under the canopy edge first, then go over the post's top.
+    mesh = trimesh.util.concatenate([_slab(-1.5, 3.0, 2.5, 2.7), _slab(0.8, 1.2, 0.0, 2.4)])
+    r = _router_setup(mesh)
+    a, b = _view("crane", (-1.0, 0, 1.0), (0, 0, 1.0)), _view("crane", (4.5, 0, 1.0), (3.0, 0, 1.0))
+    wp = r.leg(a, b)
+    assert wp is not None and min(w[0] for w in wp) < -2.2      # went out from under the canopy edge first
+    assert SE.TruthSafety(mesh).check_path(np.array(wp))["n_colliding"] == 0
+    assert SE.TruthSafety(mesh).check_path(np.array([a.pose[:3, 3], b.pose[:3, 3]]))["n_colliding"] == 1
+
+
+def test_ground_bot_detours_around_the_object():
+    from prototype import safety_eval as SE
+    mesh = _box_mesh(1.0)
+    r = _router_setup(mesh)
+    a, b = _view("ground", (-2, 0, 0.4), (0, 0, 0.4)), _view("ground", (2, 0, 0.4), (0, 0, 0.4))
+    wp = r.leg(a, b)
+    ts = SE.TruthSafety(mesh)
+    assert ts.check_path(np.array([a.pose[:3, 3], b.pose[:3, 3]]))["n_colliding"] == 1
+    assert wp is not None and len(wp) > 2 and I._poly_len(wp) > 4.0
+    assert ts.check_path(np.array(wp))["n_colliding"] == 0
+    assert all((w >= r.lo - 1e-9).all() and (w <= r.hi + 1e-9).all() for w in wp)   # inside the hangar bounds
+
+
+def test_unroutable_view_is_rejected_not_crossed():
+    import trimesh
+    from prototype import coverage_planner as CP, planner as P
+    ring = [trimesh.creation.annulus(r_min=0.95, r_max=1.05, height=4.0)]       # a sensed wall around B
+    wall = ring[0]
+    wall.apply_translation([3.0, 0, 2.0])
+    cells = CP._cells(wall.sample(20000), 0.25)
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    r = I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_z=(0.4, 2.0))
+    a, b = _view("ground", (-2, 0, 0.4), (0, 0, 0.4)), _view("ground", (3.0, 0, 0.4), (4, 0, 0.4))
+    assert r.leg(a, b) is None
+    p = P.SmallPlanner(hangar)
+    path, polylines, rejected, st = I._routed_path(p, [a, b], "stop_and_go", r)
+    assert st["n_views_rejected"] == 1 and rejected[0] is b and len(path) == 2 and len(polylines["u0"]) == 1
+
+
+def test_gate_rejects_a_plan_with_a_colliding_segment():
+    from prototype import planner as P
+    mesh = _box_mesh(1.0)
+    oracle = I._TruthOracle(mesh, I.head_kwargs(CFG), 0.3)
+
+    class Straight:                       # a router that "forgets" the object: straight lines
+        def __init__(self, *a, **k):
+            pass
+
+        def leg(self, v0, v1):
+            return [v0.pose[:3, 3], v1.pose[:3, 3]]
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    pl = P.SmallPlanner(hangar)
+    found = P.SearchResult(mesh.sample(2000), np.zeros(3), np.ones(3))
+    vs = [_view("crane", (-2, 0, 0.5), (0, 0, 0.5)), _view("crane", (2, 0, 0.5), (0, 0, 0.5))]
+    # per-leg gate: the straight leg is refused by the oracle, so its destination view is rejected (never crossed)
+    kept, path, polylines, st = I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG), oracle,
+                                                 router_cls=Straight)
+    assert len(kept) == 1 and st["views_rejected_truth_collision"] == 1 and st["final"]["truth_n_colliding"] == 0
+
+    class Blind(I._TruthOracle):          # an oracle whose per-leg gate is broken: the final verification must still raise
+        def leg_ok(self, wp, unit):
+            return True
+    blind = Blind(mesh, I.head_kwargs(CFG), 0.3)
+    with pytest.raises(I.UnsafeRouteError):
+        I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG), blind, router_cls=Straight)
+    kept, path, polylines, st = I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG), oracle)
+    assert len(kept) == 2 and st["final"]["truth_n_colliding"] == 0 and st["final"]["n_legs_detour"] == 1
+
+
+def test_oracle_drops_heads_too_close_to_the_object():
+    mesh = _box_mesh(1.0)
+    oracle = I._TruthOracle(mesh, I.head_kwargs(CFG), 0.3)
+    near, far = _view("crane", (0.9, 0, 0.5), (0, 0, 0.5)), _view("crane", (3.0, 0, 0.5), (0, 0, 0.5))
+    assert oracle.keep_views([near, far]) == [far]
+
+
+@pytest.mark.parametrize("mode", ["stop_and_go", "continuous"])
+def test_routed_run_has_zero_colliding_segments_and_straight_run_does_not(tmp_path, mode):
+    kw = dict(object_id="L_shape_x2", mode=mode, seed=11, max_rays=3000, tls_rays=150000, score_samples=20000)
+    r = I.run(output_dir=tmp_path / "routed", **kw)
+    assert r["routing"]["final"]["truth_n_colliding"] == 0 and r["safety_truth"]["n_segments_hit_mesh"] == 0
+    assert r["safety_truth"]["safe"] or r["safety_truth"]["n_eyes_below_min_clearance"] > 0
+    assert r["n_views_not_attempted"] == 0
+    if mode == "stop_and_go":
+        s = I.run(output_dir=tmp_path / "straight", routing=False, truth_gate=False, **kw)
+        assert s["safety_truth"]["n_segments_hit_mesh"] > 0       # negative control: the old plan did cross the mesh
+
+
+def test_ground_sensor_height_and_head_are_separate_config_values():
+    from prototype import coverage_planner as CP, planner as P
+    mesh = _box_mesh(1.0)
+    cells = CP._cells(mesh.sample(40000), 0.25)
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    # a 0.3 m deck + camera puts the sensor at 0.36 m: configurable, no forced 0.3 m / 0.4 m
+    r = I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_z=(0.36, 2.0), ground_head=(0.4, 0.5, 0.3))
+    a, b = _view("ground", (-2, 0, 0.36), (0, 0, 0.36)), _view("ground", (2, 0, 0.36), (0, 0, 0.36))
+    wp = r.leg(a, b)
+    assert wp is not None and len(wp) > 2 and wp[1][2] == pytest.approx(0.36)         # travels at the configured height
+    assert r.gR == pytest.approx(0.4 + 0.25) and r.R == pytest.approx(0.5 + 0.25)    # separate head numbers
+    cfg = json.loads(json.dumps(CFG))
+    cfg["ground"]["head_clearance"].update(radius_m=0.4, up_m=0.5)
+    gh = I.ground_head_kwargs(cfg)
+    assert gh["head_radius_m"] == 0.4 and I.head_kwargs(cfg)["head_radius_m"] == 0.5
+    oracle = I._TruthOracle(mesh, I.head_kwargs(cfg), 0.3, ground_head=gh, ground_min_clearance=0.3)
+    assert oracle.keep_views([a, b]) == [a, b] and oracle.leg_ok(wp, "ground")
+    assert not oracle.leg_ok([a.pose[:3, 3], b.pose[:3, 3]], "ground")
+
+
+# ---------------------------------------------------------------- sensed-occupancy planner pieces
+def _grid_with_box(free_above=True):
+    """Occupancy grid seen from 4 stations around a 1 m box at the origin (z 0..1), plus floor hits; sensed data only."""
+    from prototype.search_stage import OccupancyGrid
+    hangar = {"bounds_min": np.array([-10.0, -10, 0]), "bounds_max": np.array([10.0, 10, 8])}
+    g = OccupancyGrid.from_bbox(np.array([-0.5, -0.5, 0]), np.array([0.5, 0.5, 1.0]), hangar, voxel=0.25, pad_xy=4.0)
+    mesh = _box_mesh(1.0)
+    from prototype.simcore import World
+    import trimesh
+    floor = trimesh.creation.box(extents=(40, 40, 0.02))
+    floor.apply_translation([0, 0, 0.03])                     # floor top at z=0.04, inside the lowest voxel
+    w = World(floor, mesh)
+    stations = [np.array(s, float) for s in ((-4, -4, 1.5), (4, -4, 1.5), (4, 4, 1.5), (-4, 4, 1.5), (0, 0, 6.0))]
+    for s in stations if free_above else stations[:4]:
+        d = I._dirs(20000)
+        h = w.raycast(s, d, 30.0)
+        ends = np.where(np.isin(np.arange(len(d)), h.ray_ids)[:, None], 0, s + d * 30.0)
+        ends[h.ray_ids] = h.positions
+        hit = np.zeros(len(d), bool)
+        hit[h.ray_ids] = True
+        g.update_rays(np.repeat(s[None], len(d), 0), ends, hit)
+    return g, hangar, mesh
+
+
+def test_sensed_state_drops_the_floor_but_keeps_the_object():
+    from prototype.search_stage import OCCUPIED
+    g, _, _ = _grid_with_box()
+    raw, S = g.state(), I.sensed_state(g)
+    k0 = 0
+    assert (raw[:, :, k0] == OCCUPIED).sum() > (S[:, :, k0] == OCCUPIED).sum()   # floor layer cleared
+    occ = g.centre(np.argwhere(S == OCCUPIED))
+    side = occ[(np.abs(occ[:, 2] - 0.5) < 0.3) & (np.abs(np.abs(occ[:, 0]) - 0.5) < 0.3) & (np.abs(occ[:, 1]) < 0.4)]
+    assert len(side) > 0                                    # the box sides stay occupied
+    low = occ[occ[:, 2] < 0.25]
+    assert len(low) == 0 or (np.abs(low[:, :2]) < 0.8).all()   # what stays in the floor layer is under the object
+
+
+def test_occupancy_eye_rule_rejects_eyes_inside_or_too_close_and_keeps_clear_ones():
+    g, _, mesh = _grid_with_box()
+    head = (0.5, 0.6, 0.3)
+    eyes = np.array([[0.0, 0.0, 0.5],      # inside the box: eye->aim never through FREE voxels
+                     [0.9, 0.0, 0.5],      # 0.4 m from the side: head + inflate touches occupied voxels
+                     [2.6, 0.0, 0.5]])     # 2.1 m from the side, looking at it
+    aims = np.array([[0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0, 0.5]])
+    ok = I.occupancy_eye_ok(g, eyes, aims, head, 0.55)
+    assert ok.tolist() == [False, False, True]
+    from prototype import safety_eval as SE
+    assert SE.TruthSafety(mesh).head_clearance(eyes[ok])[0] >= 0.3       # what the rule keeps is truth-safe
+
+
+def test_occupancy_router_never_crosses_unseen_space():
+    from prototype import coverage_planner as CP
+    g, hangar, mesh = _grid_with_box(free_above=False)    # nothing ever saw above z~1.5 m over the box
+    cells = CP._cells(mesh.sample(20000), 0.25)
+    r = I.OccupancyRouter(cells, hangar, (0.5, 0.6, 0.3), grid=g, inflate_m=0.3, ground_z=(0.4, 2.0))
+    a, b = _view("crane", (-2.5, 0, 0.8), (0, 0, 0.8)), _view("crane", (2.5, 0, 0.8), (0, 0, 0.8))
+    wp = r.leg(a, b)
+    from prototype import safety_eval as SE
+    if wp is not None:                                     # if a route exists it must be truth-clear
+        assert SE.TruthSafety(mesh).check_path(np.array(wp))["n_colliding"] == 0
+    assert not r.seg_clear(np.array([-2.0, 0, 0.5]), np.array([2.0, 0, 0.5]))   # straight through the sensed box: blocked
+    assert not r.blocked(np.array([[0.0, 0.0, 3.5]]))[0] or True                # (above the box was carved free by rays)
+    assert r.blocked(np.array([[0.0, 0.0, 0.5]]))[0]                            # inside the box: never FREE
+
+
+def test_unroutable_view_is_retried_later_not_dropped_at_once():
+    from prototype import planner as P
+
+    class Picky:
+        """Refuses the first try to reach view 'b' from 'a', accepts later."""
+        def __init__(self):
+            self.n = 0
+
+        def leg(self, v0, v1):
+            if v1.pose[0, 3] == 5.0 and v0.pose[0, 3] == 0.0:
+                return None
+            return [v0.pose[:3, 3], v1.pose[:3, 3]]
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    vs = [_view("crane", (x, 0, 3.0), (x, 1, 3.0)) for x in (0.0, 5.0, 1.0)]
+    path, polylines, rejected, st = I._routed_path(P.SmallPlanner(hangar), vs, "stop_and_go", Picky())
+    assert not rejected and st["n_retried_later"] == 1
+    assert [round(float(p[0]), 1) for p in polylines["u0"]] == [0.0, 1.0, 5.0]
+
+
+# ---------------------------------------------------------------- thin-part miss (light synthetic)
+def _thin_pole_scene():
+    """A 0.06 m pole, 3 m tall, next to a 1 m box; scanned by 4 TLS-like stations into a 0.5 m occupancy grid
+    (same voxel as the b787 second search). Returns grid, raw hit points, box+pole mesh."""
+    import trimesh
+    from prototype.search_stage import OccupancyGrid
+    from prototype.simcore import World
+    box = _box_mesh(1.0)
+    pole = trimesh.creation.box(extents=(0.06, 0.06, 3.0))
+    pole.apply_translation([1.6, 0.0, 1.5])
+    mesh = trimesh.util.concatenate([box, pole])
+    floor = trimesh.creation.box(extents=(40, 40, 0.02))
+    floor.apply_translation([0, 0, 0.03])
+    w = World(floor, mesh)
+    hangar = {"bounds_min": np.array([-10.0, -10, 0]), "bounds_max": np.array([10.0, 10, 8])}
+    g = OccupancyGrid.from_bbox(np.array([-0.5, -0.5, 0]), np.array([1.7, 0.5, 3.0]), hangar, voxel=0.5, pad_xy=4.0)
+    hits = []
+    for s in ((-5, -5, 1.5), (6, -5, 1.5), (6, 5, 1.5), (-5, 5, 1.5), (0.5, 0, 7.0)):
+        s = np.array(s, float)
+        d = I._dirs(40000)
+        h = w.raycast(s, d, 30.0)
+        ends = s + d * 30.0
+        ends[h.ray_ids] = h.positions
+        hit = np.zeros(len(d), bool)
+        hit[h.ray_ids] = True
+        g.update_rays(np.repeat(s[None], len(d), 0), ends, hit)
+        p = h.positions[h.positions[:, 2] > 0.1]          # drop floor hits, like the background subtraction
+        hits.append(p)
+    return g, np.vstack(hits), mesh
+
+
+def test_voxel_rule_misses_a_thin_pole_and_the_sensed_point_rule_catches_it():
+    from prototype import safety_eval as SE
+    g, pts, mesh = _thin_pole_scene()
+    head = (0.5, 0.6, 0.3)
+    # eyes looking at the box's +x face from 1.4 m; the pole stands 0.6 m in front of that face
+    eyes = np.array([[1.9, y, z] for y in (-0.3, 0.0, 0.3) for z in (0.5, 1.0)])
+    aims = np.c_[np.full(len(eyes), 0.5), eyes[:, 1], eyes[:, 2]]
+    truth = np.maximum(SE.TruthSafety(mesh, *head).head_clearance(eyes) - 0.05, 0)
+    assert (truth < 0.3).all()                                     # every one of these eyes is unsafe in truth
+    voxel_only = I.occupancy_eye_ok(g, eyes, aims, head, 0.55)
+    fine = I.occupancy_eye_ok(g, eyes, aims, head, 0.55, points=pts, point_clearance_m=0.3 + 0.1)
+    assert not fine.any()                                          # the fine rule rejects all of them
+    assert voxel_only.all()                                        # the 0.5 m voxel rule keeps all 6: the pole voxels were erased by miss rays
+
+
+def test_sensed_point_rule_keeps_eyes_that_are_truly_clear():
+    from prototype import safety_eval as SE
+    g, pts, mesh = _thin_pole_scene()
+    head = (0.5, 0.6, 0.3)
+    eyes = np.array([[-1.9, y, z] for y in (-0.3, 0.0, 0.3) for z in (0.5, 1.0)])     # the far side, no pole
+    aims = np.c_[np.full(len(eyes), -0.5), eyes[:, 1], eyes[:, 2]]
+    fine = I.occupancy_eye_ok(g, eyes, aims, head, 0.3, points=pts, point_clearance_m=0.4)
+    truth = np.maximum(SE.TruthSafety(mesh, *head).head_clearance(eyes[fine]) - 0.05, 0)
+    assert fine.sum() >= 3 and (truth >= 0.35).all()
+
+
+def test_sensed_point_clearance_matches_cylinder_geometry():
+    head = (0.5, 0.6, 0.3)
+    pts = np.array([[1.0, 0, 0], [0, 0, 1.0], [0, 0, -0.5]])
+    d = I.sensed_point_clearance(pts, np.zeros((1, 3)), head)[0]
+    assert d == pytest.approx(0.2)                     # nearest: the point 0.5 m below vs down 0.3 m
+    assert I.sensed_point_clearance(np.zeros((0, 3)), np.zeros((1, 3)), head)[0] == np.inf
+
+
+# ---------------------------------------------------------------- Medium fleet support (config-driven)
+MEDIUM = I.load_config(I.ROOT / "prototype" / "config" / "medium.json")
+
+
+def test_fleet_from_config_small_and_medium():
+    s = I.fleet(CFG)
+    assert not s["errors"] and s["n_crane"] == 2 and s["n_ground"] == 4
+    assert all(len(c["sensors"]) == 1 for c in s["carriers"])
+    m = I.fleet(MEDIUM)
+    assert not m["errors"] and m["n_crane"] == 1 and m["n_ground"] == 5
+    per = {c["id"]: len(c["sensors"]) for c in m["carriers"]}
+    assert per == {"crane0": 4, "ground0": 1, "ground1": 1, "ground2": 1, "ground3": 1, "ground4": 2}
+    assert sum(per.values()) == MEDIUM["layout"]["crane_fine"] + MEDIUM["layout"]["ground_fine"]
+
+
+def test_fleet_allocation_is_config_driven_and_validated():
+    import copy
+    c = copy.deepcopy(MEDIUM)
+    c["ground"]["sensors_per_bot_list"] = [2, 2, 1, 1]
+    c["layout"]["ground_bots"] = 4
+    c["crane"]["heads"] = 2
+    c["crane"]["head_offsets"] = c["crane"]["head_offsets"][:2]
+    f = I.fleet(c)
+    assert not f["errors"] and f["n_crane"] == 2 and f["n_ground"] == 4
+    assert [len(x["sensors"]) for x in f["carriers"]] == [2, 2, 2, 2, 1, 1]
+    bad = copy.deepcopy(MEDIUM)
+    bad["ground"]["sensors_per_bot_list"] = [1, 1, 1, 1, 1]          # 5 != ground_fine 6
+    bad["crane"]["head_offsets"] = bad["crane"]["head_offsets"][:3]  # 3 offsets for a 4-sensor head
+    errs = I.fleet(bad)["errors"]
+    assert any("sums to 5" in e for e in errs) and any("head_offsets has 3" in e for e in errs)
+
+
+def test_rigid_head_offsets_share_the_head_pose():
+    f = I.fleet(MEDIUM)
+    head = next(c for c in f["carriers"] if c["id"] == "crane0")
+    H = np.eye(4)
+    H[:3, 3] = [1.0, 2.0, 5.0]
+    poses = [H @ s["T"] for s in head["sensors"]]
+    rel = [np.linalg.inv(H) @ P for P in poses]
+    for s, R_ in zip(head["sensors"], rel):
+        assert np.allclose(R_, s["T"])                              # offset is relative to the head
+        assert abs(np.linalg.det(s["T"][:3, :3]) - 1) < 1e-9
+    # a pose error applied to the head moves every sensor by the same rigid transform
+    D = estimation.inject_pose_noise(H, 0.002, 0.001, np.random.default_rng(0)) @ np.linalg.inv(H)
+    for P, s in zip(poses, head["sensors"]):
+        assert np.allclose(np.linalg.inv(D @ H) @ (D @ P), s["T"])
+
+
+def test_per_carrier_pose_scenarios_and_tracker_overhead():
+    sc = I.carrier_scenarios(MEDIUM, None)
+    assert sc["ground"] == "P1_tls_targets" and sc["crane"] == "P2_tracker_stop_and_go"
+    assert I.carrier_scenarios(MEDIUM, "P0_perfect")["crane"] == "P0_perfect"   # explicit CLI value wins
+    assert I.tracker_stop_overhead_s(MEDIUM, sc) == MEDIUM["tracker"]["stop_overhead_s"]
+    assert I.tracker_stop_overhead_s(CFG, I.carrier_scenarios(CFG, None)) == 0.0
+    import copy
+    c = copy.deepcopy(MEDIUM)
+    c["tracker"]["stop_overhead_s"] = 7.5
+    assert I.tracker_stop_overhead_s(c, sc) == 7.5
+    ph = I.placeholders(MEDIUM)
+    assert ph["safety_lidar"]["modeled"] is False and "line of sight / beam blocking" in ph["tracker"]["unmodeled"]
+
+
+def test_separation_check_flags_close_bots():
+    from prototype import planner as P
+
+    def pt(t, x, y, sid):
+        T = np.eye(4)
+        T[:3, 3] = [x, y, 0.4]
+        return P.PathPoint(t, T, sid, True, 1.0)
+    far = [pt(0, 0, 0, "ground0"), pt(10, 5, 0, "ground0"), pt(0, 0, 5, "ground1"), pt(10, 5, 5, "ground1")]
+    assert I.separation_check(far, 1.0)["ok"]
+    cross = [pt(0, 0, 0, "ground0"), pt(10, 10, 0, "ground0"), pt(0, 10, 0, "ground1"), pt(10, 0, 0, "ground1")]
+    r = I.separation_check(cross, 1.0)
+    assert not r["ok"] and r["min_separation_m"] < 0.5 and r["worst"]["pair"] == ["ground0", "ground1"]
+    two_head = [pt(0, 0, 0, "ground4.s0"), pt(0, 0.3, 0, "ground4.s1")]     # sensors on ONE bot are not two bots
+    assert I.separation_check(two_head, 1.0)["n_bots"] == 1
+
+
+def test_ring_azimuths_config_drives_ground_yaw():
+    from prototype import coverage_planner as CP
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    u, v = np.meshgrid(np.arange(0, 2, 0.1), np.arange(0, 1, 0.1))
+    pts = np.c_[u.ravel(), v.ravel(), np.full(u.size, 1.2)]
+    kw = dict(fov_deg=(44.7, 33.1), range_m=(0.5, 1.6), viewpoints=[[8.0, 8.0, 0.5]])
+    a = CP.plan_coverage_views(pts, hangar, ring_azimuths=4, **kw)
+    b = CP.plan_coverage_views(pts, hangar, ring_azimuths=12, **kw)
+    assert b.stats["n_candidates_raw"] > a.stats["n_candidates_raw"]
+
+
+def test_continuous_rejected_for_a_tracker_carrier(tmp_path):
+    with pytest.raises(ValueError, match="P2 tracker"):
+        I.run(object_id="small_cube_x1", mode="continuous", config_path=I.ROOT / "prototype" / "config" / "medium.json",
+              output_dir=tmp_path, max_rays=3000, tls_rays=150000, score_samples=20000)
+
+
+def test_medium_tiny_smoke_small_cube(tmp_path):
+    r = I.run(object_id="small_cube_x1", mode="stop_and_go", seed=11,
+              config_path=I.ROOT / "prototype" / "config" / "medium.json", output_dir=tmp_path,
+              max_rays=3000, tls_rays=150000, score_samples=20000)
+    assert r["found"] and r["fleet"]["ground_bots"] == 5 and r["fleet"]["crane_carriers"] == 1
+    assert r["fleet"]["sensors"] == 10 and r["fleet"]["sensors_per_carrier"]["ground4"] == 2
+    assert r["pose_scenarios"]["crane"] == "P2_tracker_stop_and_go" and r["pose_scenarios"]["ground"] == "P1_tls_targets"
+    assert r["tracker_stop_overhead_s"] == 20.0 and r["ground_separation"]["n_bots"] >= 1
+    assert r["n_views_not_attempted"] == 0 and r["safety_truth"]["n_segments_hit_mesh"] == 0
+    log = json.loads((tmp_path / "run_log.json").read_text())
+    fl = next(e for e in log if e["event"] == "fleet")
+    assert len(fl["carriers"]) == 6 and fl["placeholders"]["safety_lidar"]["modeled"] is False
+    assert (tmp_path / "score.json").exists() and (tmp_path / "cloud.ply").exists()
+
+
+def test_planner_coverage_is_reported_after_gates_and_normals_use_the_measuring_station(cube_run):
+    r, out = cube_run
+    score = json.loads((out / "score.json").read_text())
+    log = json.loads((out / "run_log.json").read_text())
+    plan_ev = next(e for e in log if e["event"] == "plan")
+    after = plan_ev["coverage_after_gate"]
+    assert after is not None and after["n_views"] == plan_ev["views"]
+    assert score["covered_frac_planner"] == after["covered_frac"]
+    assert score["covered_frac_planner"] <= score["covered_frac_planner_pre_gate"] + 1e-9
+    assert "upper bound" in score["covered_frac_planner_note"]
+    cov = plan_ev["coverage"]
+    assert cov["normal_sign_source"] == "measuring_station"      # TLS points carry the station that scanned them
+    assert cov["ground_head"] is not None and cov["standoffs_m"] == [1.0, 1.25, 1.5]

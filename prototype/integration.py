@@ -1,0 +1,1638 @@
+"""End-to-end Small pipeline: config -> world -> search -> plan -> capture -> stitch -> score.
+
+Truth boundary. Only `Simulator` (hangar/object geometry, raycast, clearance), the second-search
+raycast it hands to `search_pipeline` (planner-safe output only) and `evaluate`/`_bounded_score`
+(ground-truth scoring) touch meshes or `actual_pose`. `search`, `plan`,
+`stitch_estimated` and the planner/stitcher see world points, the known hangar bounds
+and ESTIMATED poses only.
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import hashlib
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import trimesh
+from scipy.spatial import cKDTree
+
+import heapq
+
+from prototype import chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
+from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
+from prototype.simcore import World, load_world
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CONFIG = ROOT / "prototype" / "config" / "small.json"
+OUTPUT_ROOT = ROOT / "prototype" / "outputs"
+SENSOR_MODES = {"motioncam": "motioncam_like", "zivid": "zivid_like"}
+CAPTURE_MODE = {"continuous": sensors.SNAPSHOT_MOTION, "stop_and_go": sensors.STOP_AND_GO}
+TLS_RANGE_M = 120.0  # assumption: config gives no TLS range; covers the hangar diagonal (~109 m)
+STITCH_BATCH = 100  # captures per Stitcher batch
+MAX_ROI_PASSES = 4  # dense region-of-interest scans after the coarse dome
+SEARCH_VOXEL_M = 1.0  # clustering cell; TLS spacing is ~0.1-0.5 m at 30-60 m, so 0.25 m fragments wings
+STANDOFF_M = 1.0   # in both sensors' standoff_sweep_m; one stand-off, no sweep
+TEST_ID = "small_run"
+
+
+# ----------------------------------------------------------------- config / seeds
+def load_config(path=DEFAULT_CONFIG) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def derive_rng(cfg: dict, seed: int, cell_id: str, stream: str = "") -> np.random.Generator:
+    """config seeds.derive: sha256(master:seed:test:cell) mod 2**32, one Generator per stream."""
+    key = f"{cfg['seeds']['master']}:{seed}:{TEST_ID}:{cell_id}{stream}"
+    return np.random.default_rng(int(hashlib.sha256(key.encode()).hexdigest(), 16) % 2 ** 32)
+
+
+def build_spec(cfg: dict, sensor_mode: str, max_rays: int) -> sensors.SensorSpec:
+    """SensorSpec from config sensor_modes.*, evaluated at STANDOFF_M (dark, base sigma)."""
+    name = SENSOR_MODES[sensor_mode]
+    m = cfg["sensor_modes"][name]
+    rng_m = (m["range_m"]["min"], m["range_m"]["max"])
+    if "fov_deg" in m:
+        fov = (m["fov_deg"]["h"], m["fov_deg"]["v"])
+    else:
+        fp = m["ref_footprint_m_at_ref_dist"]
+        fov = tuple(2 * math.degrees(math.atan(s / 2 / fp["ref_dist_m"])) for s in (fp["w"], fp["h"]))
+    if not rng_m[0] <= STANDOFF_M <= rng_m[1]:
+        raise ValueError(f"stand-off {STANDOFF_M} outside {name} range {rng_m}")
+    d_mm = STANDOFF_M * 1000
+    pitch = m["angular_spacing_mm_per_mm"] * d_mm            # mm between pixels at stand-off
+    nx = 2 * d_mm * math.tan(math.radians(fov[0] / 2)) / pitch
+    ny = 2 * d_mm * math.tan(math.radians(fov[1] / 2)) / pitch
+    # shortcut: pixel grid capped at max_rays so a raycast stays fast; native grid is ~2 Mpx.
+    scale = min(1.0, math.sqrt(max_rays / (nx * ny)))
+    res = (max(8, int(nx * scale)), max(8, int(ny * scale)))
+    if name == "zivid_like":
+        pts = m["sigma_range_mm"]["dark"]                      # log-log interp, 0.7-1.5 m
+        ds = np.array([float(k) for k in pts]); ss = np.array(list(pts.values()))
+        sigma_mm = float(np.exp(np.interp(np.log(STANDOFF_M), np.log(ds), np.log(ss))))
+        exposure, settle = m["acquisition_s"]["base"], m["capture_s"]["base"]
+    else:
+        sigma_mm = m["sigma_range_mm"]["camera_mode"]["base"] * STANDOFF_M
+        exposure, settle = m["acquisition_s"]["base"], 0.0
+    return sensors.SensorSpec(
+        name=name, sensor_type="fine", fov_deg=fov, range_m=rng_m, resolution=res,
+        noise_sigma_m=sigma_mm / 1000, exposure_s=exposure, settle_s=settle,
+        timestamp_offset_s=cfg["noise"]["timestamp_error_s"]["base"],
+        assumption=bool(m["range_m"].get("assumed", False)))
+
+
+def pose_sigmas(cfg: dict, scenario: str) -> tuple[float, float]:
+    """(sigma_t metres per axis, sigma_r radians per axis) for a pose scenario.
+
+    shortcut: inject_pose_noise is isotropic, so normal/lateral sigmas are merged
+    into one per-axis RMS. Per-patch correlation and carrier drift are not modelled.
+    """
+    s = cfg["pose_scenarios"][scenario]
+    if scenario == "P0_perfect":
+        return 0.0, 0.0
+    if scenario == "P4_stress":
+        s, k = cfg["pose_scenarios"]["P1_tls_targets"], s["multiplier_on_P1"]
+        deg = cfg["pose_scenarios"]["P4_stress"]["orientation_deg"]
+    elif scenario == "P1_tls_targets":
+        k, deg = 1.0, s["orientation_deg"]
+    elif scenario == "P2_tracker_stop_and_go":
+        k, deg = 1.0, s["orientation_deg"]
+    else:
+        raise ValueError(f"unsupported pose scenario {scenario!r}")
+    if scenario == "P2_tracker_stop_and_go":
+        d = s["dist_to_tracker_m"]["base"]; n = lat = 0.35 + 0.01 * d
+    else:
+        d = s["dist_to_nearest_anchor_m"]["base"]
+        n, lat = 0.35 + 0.04 * d, 0.50 + 0.06 * d
+    rms_mm = k * math.sqrt((n ** 2 + 2 * lat ** 2) / 3)
+    return rms_mm / 1000, math.radians(deg)
+
+
+# ----------------------------------------------------------------- simulator (truth side)
+def _boxes(parts, scale):
+    """parts: (centre, extents) in unit-scale metres, base at z=0; returns one mesh."""
+    ms = []
+    for c, e in parts:
+        b = trimesh.creation.box(extents=np.array(e) * scale)
+        b.apply_translation(np.array(c) * scale)
+        ms.append(b)
+    return trimesh.util.concatenate(ms)
+
+
+SYNTHETIC = {
+    "table_overhang_x2": [((0, 0, .8), (1.2, .8, .08))] + [((sx * .5, sy * .3, .38), (.08, .08, .76))
+                                                           for sx in (-1, 1) for sy in (-1, 1)],
+    "hollow_side_cave_x2": [((0, -.4, .5), (1.2, .08, 1.0)), ((0, 0, 1.0), (1.2, .8, .08)),
+                            ((-.56, 0, .5), (.08, .8, 1.0)), ((.56, 0, .5), (.08, .8, 1.0))],
+    "tall_pole_x2": [((0, 0, 1.5), (.2, .2, 3.0))],
+    "L_shape_x2": [((0, 0, .5), (1.0, .3, 1.0)), ((.35, .5, .15), (.3, .7, .3))],
+    "small_cube_x1": [((0, 0, .25), (.5, .5, .5))],
+    "flat_plate_x1": [((0, 0, .01), (1.0, 1.0, .02))],
+}
+
+
+def object_mesh(cfg: dict, object_id: str):
+    ent = next((o for o in cfg["objects"] if o["id"] == object_id), None)
+    if ent is None:
+        raise ValueError(f"unknown object {object_id!r}; config lists {[o['id'] for o in cfg['objects']]}")
+    if ent["source"] == "official_stl":
+        return ent, ROOT / cfg["paths"]["object_stl"]
+    return ent, _boxes(SYNTHETIC[object_id], ent["scale"])
+
+
+class Simulator:
+    """Owns geometry and truth. Everything it returns to the pipeline is sensor data."""
+
+    def __init__(self, cfg: dict, object_id: str):
+        self.entry, obj = object_mesh(cfg, object_id)
+        hangar_path = ROOT / cfg["paths"]["hangar_stl"]
+        if isinstance(obj, Path):
+            self.world = load_world(hangar_path, obj)
+        else:
+            self.world = World(trimesh.load(str(hangar_path), force="mesh"), obj)
+        n = self.world.n_hangar_faces
+        f = len(self.world.mesh.faces)
+        self.hangar_mesh = self.world.mesh.submesh([np.arange(n)], append=True)
+        self.object_mesh = self.world.mesh.submesh([np.arange(n, f)], append=True)
+        self.min_clearance = cfg["crane"]["min_clearance_m"]
+        # the hangar model is known a priori (as-built survey); this is all the planner gets
+        self.known_hangar = {"bounds_min": self.hangar_mesh.bounds[0].copy(),
+                             "bounds_max": self.hangar_mesh.bounds[1].copy()}
+        # empty-hangar world for the survey reference (a far-away dummy box stands in for "no object")
+        dummy = trimesh.creation.box(extents=(.01, .01, .01))
+        dummy.apply_translation(self.known_hangar["bounds_max"] + 1000)
+        self._empty = World(self.hangar_mesh, dummy)
+
+    def tls_scan(self, station, d, rng, sigma_m, range_m, empty=False):
+        """TLS scan from `station` along unit rays `d`. Returns world-frame points (noisy)."""
+        hits = (self._empty if empty else self.world).raycast(station, d, range_m)
+        dirs = d[hits.ray_ids]
+        return hits.positions + dirs * rng.normal(0, sigma_m, (len(dirs), 1))
+
+    @staticmethod
+    def _stamp(c, t):
+        """The trajectory is p(0) = nominal pose, so the sensor is asked at local time 0 (ConstantAccelPose is
+        p0 + v*t: passing the mission time put moving captures v*t metres away); only the stamp carries mission time."""
+        c.timestamp += t
+        return c
+
+    def capture(self, sensor: sensors.Sensor, nominal_pose, velocity, t, mode, rng,
+                incidence_max_deg, dropout_frac):
+        """Raycast from the true pose, then run the sensor model. Returns Capture or None."""
+        traj = sensors.ConstantAccelPose(nominal_pose, velocity=tuple(velocity))
+        if self.world.clearance(nominal_pose[:3, 3], max_range=5.0, n_dirs=64) < self.min_clearance:
+            return None  # robot would collide; skip the stop
+        dirs_s = sensor.spec.ray_directions()
+        dirs_w = dirs_s @ nominal_pose[:3, :3].T
+        hits = self.world.raycast(nominal_pose[:3, 3], dirs_w, sensor.spec.range_m[1])
+        if len(hits.ray_ids) == 0:
+            return self._stamp(sensor.capture(np.zeros((0, 3)), traj, 0.0, mode), t)
+        n = self.world.mesh.face_normals[hits.triangle_ids]
+        cosi = np.abs(np.einsum("ij,ij->i", n, dirs_w[hits.ray_ids]))
+        keep = cosi >= math.cos(math.radians(incidence_max_deg))
+        keep &= rng.random(len(keep)) >= dropout_frac
+        return self._stamp(sensor.capture(hits.positions[keep], traj, 0.0, mode), t)
+
+
+# ----------------------------------------------------------------- pipeline (estimated data only)
+def tls_stations(hangar: dict, clearance_fn, count: int, inset=2.5, height=1.5):
+    lo, hi = hangar["bounds_min"], hangar["bounds_max"]
+    cands = [(lo[0] + inset, lo[1] + inset), (hi[0] - inset, lo[1] + inset),
+             (hi[0] - inset, hi[1] - inset), (lo[0] + inset, hi[1] - inset)]
+    pts = [np.array([x, y, lo[2] + height]) for x, y in cands]
+    return [p for p in pts if clearance_fn(p) >= 1.0][:count]
+
+
+def _dirs(n, axis=None, half_angle=math.pi):
+    """n Fibonacci unit rays covering a cone (full sphere by default) about `axis`."""
+    i = np.arange(n) + 0.5
+    phi = np.arccos(1 - (1 - math.cos(half_angle)) * i / n)
+    th = np.pi * (1 + 5 ** 0.5) * i
+    d = np.stack([np.cos(th) * np.sin(phi), np.sin(th) * np.sin(phi), np.cos(phi)], 1)
+    if axis is None:
+        return d
+    z = np.asarray(axis, float) / np.linalg.norm(axis)
+    x = np.cross(z, [0, 0, 1.0] if abs(z[2]) < 0.99 else [1.0, 0, 0])
+    x /= np.linalg.norm(x)
+    return d @ np.stack([x, np.cross(z, x), z])
+
+
+def _foreground(sim, stations, dirs_for, rng, sigma, planner):
+    live = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M) for s in stations]
+    ref = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M, empty=True) for s in stations]
+    sid = np.concatenate([np.full(len(x), i) for i, x in enumerate(live)])  # which station's scan each point is from
+    live, ref = np.vstack(live), np.vstack(ref)
+    d, _ = cKDTree(ref).query(live)
+    fg, fg_sid = live[d > 0.25], sid[d > 0.25]  # shortcut: 0.25 m background tolerance; objects within it of walls are lost
+    cap = {"sensor_id": "tls0", "points_sensor": fg, "pose": np.eye(4), "timestamp": 0.0,
+           "sensor_type": "tls"}
+    found = planner.extract_foreground([cap])
+    if found.found and len(fg):  # extract_foreground keeps a subset of fg unchanged: map each kept point back to its scan
+        dd, j = cKDTree(fg).query(found.points)
+        if np.all(dd < 1e-9):
+            found.station_ids = fg_sid[j]
+            found.station_pos = np.asarray(stations, float).reshape(-1, 3)
+    return fg, len(live), found
+
+
+def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
+    """TLS search: coarse dome, subtract the known empty-hangar scan, then a dense scan of
+    the region of interest around the first detection (a small object is a few dome points)."""
+    tls = cfg["sensor_modes"]["tls"]
+    stations = tls_stations(sim.known_hangar, sim.world.clearance, tls["stations"]["count_max"])
+    if not stations:
+        raise RuntimeError("no TLS station with 1 m clearance")
+    sigma = tls["sigma_range_mm"] / 1000
+    planner = SmallPlanner(sim.known_hangar, min_cluster_points=3, voxel=SEARCH_VOXEL_M)
+    dome = _dirs(n_rays)
+    fg, n_live, found = _foreground(sim, stations, lambda s: dome, rng, sigma, planner)
+    log.append({"event": "search_coarse", "stations": [s.tolist() for s in stations], "live_points": n_live,
+                "foreground_points": len(fg), "found": bool(found.found)})
+    for _ in range(MAX_ROI_PASSES if found.found else 0):
+        pad = 1.0 + 0.25 * (found.bbox_max - found.bbox_min)   # grow the ROI so occluded parts are reached
+        lo, hi = found.bbox_min - pad, found.bbox_max + pad
+        c, r = (lo + hi) / 2, np.linalg.norm(hi - lo) / 2
+
+        def roi(s):
+            v = c - s
+            return _dirs(n_rays, v, min(math.pi / 2, math.asin(min(1.0, r / np.linalg.norm(v))) + 0.02))
+
+        fg, n_live, new = _foreground(sim, stations, roi, rng, sigma,
+                                      SmallPlanner(sim.known_hangar, voxel=SEARCH_VOXEL_M))
+        grew = new.found and np.any(new.bbox_max - new.bbox_min > 1.02 * (found.bbox_max - found.bbox_min))
+        found = new if new.found else found
+        if not grew:
+            break
+    log.append({"event": "search", "roi_points": n_live, "foreground_points": len(fg),
+                "found": bool(found.found), "bbox_min": found.bbox_min.tolist(),
+                "bbox_max": found.bbox_max.tolist()})
+    return found
+
+def snap_views(views, points, standoff, z_min, z_max, radius=1.2):
+    """Slide each view along its boresight so the nearest search point within `radius` of the
+    boresight sits at `standoff`; drop views that see no search point. Uses search points only.
+
+    The planner's bbox views assume a box-filled bbox; on a 787 nearly none are in sensor range.
+    shortcut: pure boresight slide; radius 1.2 m because the search cloud is sparse (stand-off error up to ~0.3 m on sloped skin); no occlusion or clearance check beyond the capture-time one.
+    """
+    out = []
+    for v in views:
+        z, eye = v.pose[:3, 2], v.pose[:3, 3]
+        rel = points - eye
+        t = rel @ z
+        perp = np.linalg.norm(rel - t[:, None] * z, axis=1)
+        ok = (t > 0.05) & (perp <= radius)
+        if not ok.any():
+            continue
+        eye2 = eye + z * (t[ok].min() - standoff)
+        if not z_min <= eye2[2] <= z_max:
+            continue
+        pose = v.pose.copy()
+        pose[:3, 3] = eye2
+        out.append(dataclasses.replace(v, pose=pose))
+    return out
+
+def _offset_T(o):
+    """4x4 sensor-in-carrier transform from {"xyz": [..], "rpy_deg": [..]} (identity when missing)."""
+    T = np.eye(4)
+    if not o:
+        return T
+    r, pch, y = (math.radians(a) for a in o.get("rpy_deg", (0, 0, 0)))
+    cr, sr, cp, sp, cy, sy = math.cos(r), math.sin(r), math.cos(pch), math.sin(pch), math.cos(y), math.sin(y)
+    T[:3, :3] = np.array([[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+                          [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+                          [-sp, cp * sr, cp * cr]])
+    T[:3, 3] = o.get("xyz", (0, 0, 0))
+    return T
+
+
+def fleet(cfg: dict) -> dict:
+    """Carriers and their sensors from config.
+    crane: `crane.heads` rigid heads, each carrying layout.crane_fine / heads sensors at `crane.head_offsets`
+           (relative pose in the head frame, shared head pose). Without `crane.heads` every crane sensor is its own
+           carrier (Small behaviour).
+    ground: `ground.sensors_per_bot_list` (e.g. [1,1,1,1,2]); a bot with k sensors uses `ground.multi_head_offsets[:k]`.
+           Without the list: layout.ground_fine bots with one sensor each (Small behaviour).
+    Returns {"carriers": [{"id","kind","sensors":[{"id","T"}]}], "n_crane", "n_ground", "errors"}."""
+    lay, cr, gr = cfg["layout"], cfg["crane"], cfg["ground"]
+    errors, carriers = [], []
+    n_cf = int(lay["crane_fine"])
+    heads = cr.get("heads")
+    if heads:
+        per = n_cf // int(heads)
+        if per * int(heads) != n_cf:
+            errors.append(f"crane_fine {n_cf} not divisible by crane.heads {heads}")
+        offs = cr.get("head_offsets") or [{}] * per
+        if len(offs) != per:
+            errors.append(f"crane.head_offsets has {len(offs)} entries, head carries {per} sensors")
+        for h in range(int(heads)):
+            carriers.append({"id": f"crane{h}", "kind": "crane",
+                             "sensors": [{"id": f"crane{h}.s{k}", "T": _offset_T(offs[k] if k < len(offs) else {})}
+                                         for k in range(per)]})
+    else:
+        for h in range(n_cf):
+            carriers.append({"id": f"crane{h}", "kind": "crane", "sensors": [{"id": f"crane{h}", "T": np.eye(4)}]})
+    spb = gr.get("sensors_per_bot_list")
+    if spb is None:
+        spb = [1] * int(lay["ground_fine"])
+    if sum(spb) != int(lay["ground_fine"]):
+        errors.append(f"sensors_per_bot_list sums to {sum(spb)}, layout.ground_fine is {lay['ground_fine']}")
+    if "ground_bots" in lay and len(spb) != int(lay["ground_bots"]):
+        errors.append(f"{len(spb)} bots in sensors_per_bot_list, layout.ground_bots is {lay['ground_bots']}")
+    moff = gr.get("multi_head_offsets") or []
+    for b, k in enumerate(spb):
+        if k > 1 and len(moff) < k:
+            errors.append(f"bot {b} carries {k} sensors but ground.multi_head_offsets has {len(moff)}")
+        sens = ([{"id": f"ground{b}", "T": np.eye(4)}] if k == 1 else
+                [{"id": f"ground{b}.s{j}", "T": _offset_T(moff[j] if j < len(moff) else {})} for j in range(k)])
+        carriers.append({"id": f"ground{b}", "kind": "ground", "sensors": sens})
+    return {"carriers": carriers, "n_crane": sum(c["kind"] == "crane" for c in carriers),
+            "n_ground": sum(c["kind"] == "ground" for c in carriers), "errors": errors}
+
+
+def carrier_scenarios(cfg: dict, pose_scenario: str | None) -> dict:
+    """Pose scenario per carrier kind. An explicit pose_scenario applies to every carrier (old behaviour); None uses
+    config pose_assignment {"ground": .., "crane_head": ..}, else P1_tls_targets for both."""
+    if pose_scenario:
+        return {"crane": pose_scenario, "ground": pose_scenario, "source": "cli"}
+    pa = cfg.get("pose_assignment") or {}
+    return {"crane": pa.get("crane_head", "P1_tls_targets"), "ground": pa.get("ground", "P1_tls_targets"),
+            "source": "config.pose_assignment" if pa else "default"}
+
+
+def tracker_stop_overhead_s(cfg: dict, scen: dict) -> float:
+    """Extra dwell per crane stop when the crane head uses the tracker (P2): config tracker.stop_overhead_s, else
+    pose_scenarios.P2_tracker_stop_and_go.per_stop_overhead_s.base. 0 when the crane is not on P2."""
+    if scen["crane"] != "P2_tracker_stop_and_go":
+        return 0.0
+    t = (cfg.get("tracker") or {}).get("stop_overhead_s")
+    if t is None:
+        t = cfg["pose_scenarios"]["P2_tracker_stop_and_go"].get("per_stop_overhead_s", {}).get("base", 0.0)
+    return float(t)
+
+
+def placeholders(cfg: dict) -> dict:
+    """Hardware that is configured but NOT simulated (reported in every result so nobody reads it as modeled)."""
+    sl = cfg["crane"].get("safety_lidar") or {}
+    tr = cfg.get("tracker") or {}
+    return {"safety_lidar": {"configured": bool(sl), "carrier": sl.get("carrier"), "modeled": False,
+                             "note": "no rays, no keep-out; not in the scored cloud; vendor geometry unmodeled"},
+            "tracker": {"count": (cfg.get("pose_assignment") or {}).get("tracker_count", tr.get("count")),
+                        "modeled": "pose noise sigma (P2) + stop overhead only",
+                        "unmodeled": ["station placement", "line of sight / beam blocking", "SMR mounting", "warm-up"],
+                        "stop_overhead_s": tr.get("stop_overhead_s")},
+            "crane_head_offsets": {"modeled": "rigid relative poses, shared head pose", "unmodeled":
+                                   ["head housing geometry beyond the keep-clear cylinder", "cable/hoist", "crosstalk"]},
+            "two_head_bot": {"modeled": "two rigid sensor offsets on one bot, shared pose",
+                             "unmodeled": ["mast/deck geometry", "payload", "crosstalk"]}}
+
+
+def separation_check(path, min_sep_m: float, dt: float = 0.5) -> dict:
+    """Pairwise ground-bot separation over time. Positions are linear between each bot's path points (all units start
+    at t=0; a bot waits at its last point). shortcut: routed detour waypoints between path points are not timed, so
+    a detour leg is checked as its straight chord. Reports the minimum and the time steps below `min_sep_m`."""
+    by = {}
+    for q in path:
+        if q.sensor_id.startswith("ground"):
+            by.setdefault(q.sensor_id.split(".")[0], []).append((q.t, q.pose[:3, 3]))
+    ids = sorted(by)
+    if len(ids) < 2:
+        return {"n_bots": len(ids), "min_separation_m": None, "n_violations": 0, "ok": True, "min_required_m": min_sep_m}
+    T = max(t for v in by.values() for t, _ in v)
+    ts = np.arange(0.0, T + dt, dt)
+    pos = {}
+    for b in ids:
+        tt = np.array([t for t, _ in sorted(by[b], key=lambda x: x[0])])
+        pp = np.array([p for _, p in sorted(by[b], key=lambda x: x[0])])
+        pos[b] = np.stack([np.interp(ts, tt, pp[:, k]) for k in range(2)], 1)
+    mins, viol, worst = [], 0, None
+    for i in range(len(ids)):
+        for j in range(i + 1, len(ids)):
+            d = np.linalg.norm(pos[ids[i]] - pos[ids[j]], axis=1)
+            k = int(d.argmin())
+            mins.append(float(d[k]))
+            viol += int((d < min_sep_m).sum())
+            if worst is None or d[k] < worst[0]:
+                worst = (float(d[k]), ids[i], ids[j], float(ts[k]))
+    return {"n_bots": len(ids), "min_separation_m": min(mins), "min_required_m": min_sep_m,
+            "n_violations": viol, "dt_s": dt, "worst": {"d_m": worst[0], "pair": [worst[1], worst[2]], "t_s": worst[3]},
+            "ok": viol == 0, "note": "xy distance between carrier origins; footprint not subtracted"}
+
+
+def head_kwargs(cfg: dict, rule: dict | None = None) -> dict:
+    """Planner args for the crane eye rule: config crane.head_clearance, overridden by `rule` (None values ignored)."""
+    h = cfg["crane"].get("head_clearance", {})
+    kw = {"crane_rule": h.get("rule", "head_clearance"), "head_radius_m": h.get("radius_m", 0.5),
+          "head_up_m": h.get("up_m", 0.6), "head_down_m": h.get("down_m", 0.3),
+          "head_raise_max_m": h.get("raise_max_m", 0.6)}
+    kw.update({k: v for k, v in (rule or {}).items() if v is not None})
+    return kw
+
+
+def planner_head(cfg: dict, rule: dict | None = None) -> dict:
+    """Head args the coverage planner uses. The truth gate asks for `crane.min_clearance_m` between the head cylinder and
+    the surface, so the planner keeps the cylinder INFLATED by that clearance free of sensed cells (same condition,
+    judged on sensed data). Off with crane.head_clearance.inflate_by_min_clearance = false."""
+    kw = head_kwargs(cfg, rule)
+    if cfg["crane"].get("head_clearance", {}).get("inflate_by_min_clearance", True):
+        m = cfg["crane"]["min_clearance_m"]
+        kw.update(head_radius_m=kw["head_radius_m"] + m, head_up_m=kw["head_up_m"] + m, head_down_m=kw["head_down_m"] + m)
+    return kw
+
+
+def planner_ground_head(cfg: dict) -> dict | None:
+    """Ground head cylinder the coverage planner keeps free of sensed cells: ground.head_clearance inflated by its own
+    min_clearance_m (the same condition the truth gate checks, judged on sensed data). None when the config turns the
+    planner-side ground rule off (coverage_planner.ground_head_rule = false; diagnostic)."""
+    if not cfg.get("coverage_planner", {}).get("ground_head_rule", False):
+        return None
+    g = ground_head_kwargs(cfg)
+    m = cfg.get("ground", {}).get("head_clearance", {}).get("min_clearance_m", cfg["crane"]["min_clearance_m"])
+    m += float(cfg["coverage_planner"].get("ground_head_margin_m", 0.0))  # sensed cells sit up to ~cell/2 inside the skin
+    return {"radius_m": g["head_radius_m"] + m, "up_m": g["head_up_m"] + m, "down_m": g["head_down_m"] + m}
+
+
+def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
+         planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
+         oracle=None, routing: bool | None = None):
+    p = SmallPlanner(sim_hangar)
+    overlap = cfg["crane"]["overlap"]["base"]
+    p.fov_half_deg = math.degrees(math.atan(math.tan(math.radians(spec.fov_deg[0] / 2)) * (1 - overlap)))
+    p.travel_speed = cfg["crane"]["speed_mps"]["base"]
+    fl = fleet(cfg)
+    scen = carrier_scenarios(cfg, (cfg.get("_run") or {}).get("pose_scenario"))
+    p.dwell_s = cfg["crane"]["settle_s"]["rigid"]["base"] + spec.settle_s + \
+        (tracker_stop_overhead_s(cfg, scen) if mode == "stop_and_go" else 0.0)      # crane views only
+    p.ground_dwell_s = cfg["ground"]["settle_s"]["base"] + spec.settle_s            # ground views only
+    p.ground_sensor_z = cfg["layout"]["ground_min_pose_height_m"]
+    cov = None
+    if planner == "coverage":  # sensed search points + TLS stations only; no object geometry
+        cpc = cfg.get("coverage_planner", {})
+        cov = coverage_planner.plan_coverage_views(
+            found.points, sim_hangar, fov_deg=spec.fov_deg, range_m=spec.range_m, overlap=overlap,
+            standoff=STANDOFF_M, incidence_max_deg=cfg["sensor_modes"][spec.name]["incidence"]["max_deg"],
+            viewpoints=stations, ground_z=(p.ground_sensor_z, max(cfg["ground"]["pose_heights_m"])),
+            pose_heights=tuple(cfg["ground"]["pose_heights_m"]), n_crane=fl["n_crane"],
+            n_ground=fl["n_ground"], ring_azimuths=int(cfg["ground"].get("ring_azimuths", coverage_planner.RING_AZIMUTHS)), min_clearance=cfg["crane"]["min_clearance_m"],
+            wall_margin=p.wall_margin, frontier=frontier, standoffs=tuple(cpc.get("standoffs_m", (STANDOFF_M,))),
+            ground_head=planner_ground_head(cfg), overhang_probe_m=float(cpc.get("overhang_probe_m", 2.5)),
+            overhang_band_m=float(cpc.get("overhang_band_m", 0.3)),
+            occlusion_aware_normals=bool(cpc.get("occlusion_aware_normals", False)),
+            point_station=getattr(found, "station_ids", None), station_pos=getattr(found, "station_pos", None),
+            **planner_head(cfg, rule))
+        views = cov.views
+    else:
+        views = p.plan_views(found, standoffs=(STANDOFF_M,))
+    n_raw = len(views)
+    if planner == "grid" and snap:
+        views = snap_views(views, found.points, STANDOFF_M, p.ground_sensor_z,
+                           sim_hangar["bounds_max"][2] - p.wall_margin)
+    before = None
+    if planner == "coverage" and balance and views:  # balance by estimated unit time, not view count
+        before = _unit_times(p.plan_path(views, mode=mode))
+        views = _balance(p, views, mode, cfg)
+    rt = cfg.get("routing", {})
+    use_routing = rt.get("enabled", False) if routing is None else routing
+    polylines, route_stats = None, None
+    if use_routing and planner == "coverage" and views:
+        views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
+                                                              oracle)
+    else:
+        path = p.plan_path(views, mode=mode)
+    if mode == "stop_and_go":  # planner emits arrival + departure per stop; capture at departure
+        last = {(q.sensor_id, id(q.pose)): i for i, q in enumerate(path)}  # path is time-sorted across sensors
+        path = [q for i, q in enumerate(path) if last[(q.sensor_id, id(q.pose))] == i]
+    if mode == "continuous":
+        path = _pad_routes(path, cfg.get("continuous", {}).get("pad_m", 0.25), p.travel_speed)
+    vids = {id(v.pose) for v in views}
+    path = _Path(path)
+    path.polylines = polylines
+    path.view_idx = [i for i, q in enumerate(path) if id(q.pose) in vids]  # the planned views among the path points
+    total = max((q.t for q in path), default=0.0)  # all units start at t=0; includes the first dwell
+    after = None
+    if cov is not None:  # planner coverage of what is actually flown: views dropped by routing/gates no longer count
+        after = {"covered_frac": coverage_planner.covered_frac_of(cov, views), "n_views": len(views),
+                 "n_views_dropped": len(cov.views) - len(views)}
+    log.append({"event": "plan", "planner": planner, "coverage": cov.stats if cov else None,
+                "coverage_after_gate": after,
+                "views_raw": n_raw, "views": len(views), "snapped": snap and planner == "grid", "path_points": len(path), "full_path_time_s": total,
+                "mode": mode, "fov_half_deg": p.fov_half_deg, "dwell_s": p.dwell_s,
+                "ground_dwell_s": p.ground_dwell_s, "n_crane_views": sum(v.unit == "crane" for v in views),
+                "n_ground_views": sum(v.unit == "ground" for v in views), "balanced": before is not None,
+                "unit_time_s_before": before, "unit_time_s": _unit_times(path),
+                "frontier_in": 0 if frontier is None else int(len(frontier["eyes"])), "routing": route_stats})
+    return path, total
+
+
+class UnsafeRouteError(RuntimeError):
+    """The finished plan still has a segment that intersects the object after every allowed margin: rejected."""
+
+
+class Router:
+    """Safe waypoints from SENSED cells and the known hangar bounds only (no mesh, no pose truth).
+    The head is the vertical cylinder of the crane eye (radius/up/down + `margin`); a sensed cell inside it blocks.
+    shortcut: unsensed geometry is invisible (tops, thin parts): `unknown_top_m` lifts crane transits that far above the
+    highest sensed cell, and the truth oracle gates the result. The hangar is its bounds box only."""
+
+    def __init__(self, cells, hangar, head, *, margin=0.25, wall_margin=0.15, unknown_top_m=1.0, ground_z=(0.4, 2.0),
+                 grid_m=0.25, retreat=(0.5, 1.0, 1.5, 2.0, 3.0), ground_head=None):
+        r, up, down = head
+        self.R, self.up, self.down, self.margin = r + margin, up + margin, down + margin, margin
+        gr, gup, gdown = ground_head or head                # ground sensor head: its own numbers, not the crane's
+        self.gR, self.gup, self.gdown = gr + margin, gup + margin, gdown + margin
+        c = np.asarray(cells, float).reshape(-1, 3)
+        self.cells = c[np.isfinite(c).all(1)]
+        self.tree = cKDTree(self.cells[:, :2]) if len(self.cells) else None
+        self.lo = np.asarray(hangar["bounds_min"], float) + wall_margin
+        self.hi = np.asarray(hangar["bounds_max"], float) - wall_margin
+        self.zmax = float(self.cells[:, 2].max()) if len(self.cells) else float(self.lo[2])
+        self.hs = min(float(self.hi[2]), self.zmax + self.up + unknown_top_m)
+        self.g_lo, self.g_hi = ground_z
+        self.grid, self.retreat = grid_m, tuple(retreat)
+        self._gblock = None
+
+    def blocked(self, P, down=None, up=None, R=None):
+        P = np.atleast_2d(P)
+        out = np.zeros(len(P), bool)
+        if self.tree is None:
+            return out
+        down = self.down if down is None else down
+        up = self.up if up is None else up
+        for i, ids in enumerate(self.tree.query_ball_point(P[:, :2], self.R if R is None else R)):
+            if ids:
+                z = self.cells[ids, 2]
+                out[i] = bool(((z > P[i, 2] - down) & (z < P[i, 2] + up)).any())
+        return out
+
+    def seg_clear(self, a, b, down=None, up=None, step=0.15, R=None):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        n = max(int(math.ceil(float(np.linalg.norm(b - a)) / step)), 1)
+        P = a + np.linspace(0.0, 1.0, n + 1)[:, None] * (b - a)
+        if (P < self.lo - 1e-9).any() or (P > self.hi + 1e-9).any():
+            return False
+        return not self.blocked(P, down, up, R).any()
+
+    # ---- crane
+    def _exit(self, P, axis, hs):
+        """(exit point at P's height, same xy at lift height): straight up, else retreat from the surface, else any azimuth."""
+        up_pt = np.array([P[0], P[1], hs])
+        if self.seg_clear(P, up_pt):
+            return P, up_pt
+        away = -np.asarray(axis, float)[:2]
+        dirs = []
+        if np.linalg.norm(away) > 0.2:
+            dirs.append(away / np.linalg.norm(away))
+        dirs += [np.array([math.cos(a), math.sin(a)]) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)]
+        for d in self.retreat:
+            for u in dirs:
+                Q = np.array([P[0] + u[0] * d, P[1] + u[1] * d, P[2]])
+                top = np.array([Q[0], Q[1], hs])
+                if self.seg_clear(P, Q) and self.seg_clear(Q, top):
+                    return Q, top
+        return None
+
+    def crane_leg(self, A, B, za, zb):
+        if self.seg_clear(A, B):
+            return [A, B]
+        hs = max(self.hs, A[2], B[2])
+        if hs > self.hi[2]:
+            return None
+        ea, eb = self._exit(A, za, hs), self._exit(B, zb, hs)
+        if ea is None or eb is None or not self.seg_clear(ea[1], eb[1]):
+            return None
+        pts = [A]
+        for q in (ea[0], ea[1], eb[1], eb[0], B):
+            if np.linalg.norm(q - pts[-1]) > 1e-9:
+                pts.append(q)
+        return pts
+
+    # ---- ground
+    def _ground_grid(self):
+        if self._gblock is None:
+            zt = self.g_lo
+            keep = self.cells[:, 2] < zt + self.gup
+            lo = np.minimum(self.cells[:, :2].min(0), self.lo[:2]) if len(self.cells) else self.lo[:2]
+            self._gblock = (cKDTree(self.cells[keep][:, :2]) if keep.any() else None, self.lo[:2], self.hi[:2])
+        return self._gblock
+
+    def ground_leg(self, A, B):
+        zt = self.g_lo
+        down_g = zt + self.margin                       # body from the floor up to the head (sensor height is configurable)
+        A0, B0 = np.array([A[0], A[1], zt]), np.array([B[0], B[1], zt])
+        kw = dict(down=down_g, up=self.gup, R=self.gR)
+        v = [self.seg_clear(A, A0, **kw), self.seg_clear(B0, B, **kw)]
+        if not all(v):
+            return None
+        if self.seg_clear(A0, B0, **kw):
+            mid = [A0, B0]
+        else:
+            mid = self._astar(A0, B0, down_g)
+            if mid is None:
+                return None
+        pts = [A]
+        for q in mid + [B]:
+            if np.linalg.norm(q - pts[-1]) > 1e-9:
+                pts.append(q)
+        return pts
+
+    def _astar(self, A0, B0, down_g):
+        tree, lo, hi = self._ground_grid()
+        g = self.grid
+        pad = 0.0
+        ext_lo = np.minimum(np.minimum(A0[:2], B0[:2]), self.cells[:, :2].min(0) if len(self.cells) else A0[:2]) - 3.0
+        ext_hi = np.maximum(np.maximum(A0[:2], B0[:2]), self.cells[:, :2].max(0) if len(self.cells) else A0[:2]) + 3.0
+        ext_lo, ext_hi = np.maximum(ext_lo, lo), np.minimum(ext_hi, hi)
+        nx, ny = (np.ceil((ext_hi - ext_lo) / g).astype(int) + 1)
+        gx, gy = np.meshgrid(np.arange(nx), np.arange(ny), indexing="ij")
+        xy = ext_lo + np.c_[gx.ravel(), gy.ravel()] * g
+        blocked = np.zeros(len(xy), bool)
+        if tree is not None:
+            blocked = tree.query(xy)[0] <= self.gR
+        blocked = blocked.reshape(nx, ny)
+
+        def node(p):
+            return tuple(np.clip(np.round((np.asarray(p[:2]) - ext_lo) / g).astype(int), 0, [nx - 1, ny - 1]))
+        s, t = node(A0), node(B0)
+        blocked[s] = blocked[t] = False                  # endpoints are views; the view check already cleared them
+        dist, prev, pq = {s: 0.0}, {}, [(0.0, 0.0, s)]
+        steps = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if (i, j) != (0, 0)]
+        while pq:
+            _, d, u = heapq.heappop(pq)
+            if u == t:
+                break
+            if d > dist.get(u, 1e18):
+                continue
+            for di, dj in steps:
+                w = (u[0] + di, u[1] + dj)
+                if not (0 <= w[0] < nx and 0 <= w[1] < ny) or blocked[w]:
+                    continue
+                if di and dj and (blocked[u[0] + di, u[1]] or blocked[u[0], u[1] + dj]):
+                    continue                              # no corner cutting
+                nd = d + math.hypot(di, dj)
+                if nd < dist.get(w, 1e18):
+                    dist[w], prev[w] = nd, u
+                    heapq.heappush(pq, (nd + math.hypot(t[0] - w[0], t[1] - w[1]), nd, w))
+        if t not in dist:
+            return None
+        cells_ = [t]
+        while cells_[-1] != s:
+            cells_.append(prev[cells_[-1]])
+        way = [np.array([*(ext_lo + np.array(c) * g), A0[2]]) for c in cells_[::-1]]
+        way[0], way[-1] = A0, B0
+        out, i = [way[0]], 0                              # greedy line-of-sight shortcut, each shortcut re-checked
+        while i < len(way) - 1:
+            j = len(way) - 1
+            while j > i + 1 and not self.seg_clear(way[i], way[j], down=down_g, up=self.gup, R=self.gR):
+                j -= 1
+            out.append(way[j])
+            i = j
+        return out
+
+    def leg(self, v_from, v_to):
+        A, B = v_from.pose[:3, 3], v_to.pose[:3, 3]
+        if v_to.unit == "crane":
+            return self.crane_leg(A, B, v_from.pose[:3, 2], v_to.pose[:3, 2])
+        return self.ground_leg(A, B)
+
+
+def _poly_len(pts):
+    return float(sum(np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])))
+
+
+def _routed_path(p, views, mode, routers, oracle=None):
+    """plan_path with waypoints: stop-and-go dwells at views; continuous samples the polyline at capture_rate_hz.
+    Returns (path, polylines per unit, rejected views, stats)."""
+    by = {}
+    for v in views:
+        by.setdefault(v.sensor_id, []).append(v)
+    routers = list(routers) if isinstance(routers, (list, tuple)) else [routers]
+    out, polylines, rejected = [], {}, []
+    reasons, n_escalated = {"unroutable": 0, "truth_collision": 0}, 0
+    n_direct = n_detour = 0
+    straight = routed = 0.0
+    n_retried = 0
+    for sid, vs in by.items():
+        t, cur, poly = 0.0, None, []
+        vs = list(vs)
+        retry = set()                 # route-aware ordering: a view unroutable from here gets one more try at the end
+        k_i = 0
+        while k_i < len(vs):
+            v = vs[k_i]
+            k_i += 1
+            pos = v.pose[:3, 3]
+            if cur is not None:
+                wp, why = None, "unroutable"
+                for k, router in enumerate(routers):      # larger unknown-top margins are tried only when needed
+                    cand = router.leg(cur, v)
+                    if cand is None:
+                        continue
+                    if oracle is not None and not oracle.leg_ok(cand, v.unit):
+                        why = "truth_collision"
+                        continue
+                    wp, n_escalated = cand, n_escalated + (k > 0)
+                    break
+                if wp is None:
+                    if why == "unroutable" and id(v) not in retry and oracle is None:
+                        retry.add(id(v))
+                        vs.append(v)
+                        n_retried += 1
+                        continue
+                    rejected.append(v)
+                    reasons[why] += 1
+                    continue
+                L = _poly_len(wp)
+                straight += float(np.linalg.norm(pos - cur.pose[:3, 3]))
+                routed += L
+                n_direct += len(wp) == 2
+                n_detour += len(wp) > 2
+                dt = L / p.travel_speed
+                if mode == "continuous" and dt > 0:
+                    n = max(1, int(dt * p.capture_rate_hz))
+                    cum = np.r_[0.0, np.cumsum([np.linalg.norm(b - a) for a, b in zip(wp, wp[1:])])]
+                    for i in range(1, n):
+                        s_ = i / n * L
+                        k = int(np.searchsorted(cum, s_, side="right") - 1)
+                        k = min(k, len(wp) - 2)
+                        f = (s_ - cum[k]) / max(cum[k + 1] - cum[k], 1e-12)
+                        pose = cur.pose.copy()
+                        pose[:3, 3] = (1 - f) * wp[k] + f * wp[k + 1]
+                        out.append(PathPoint(t + i / n * dt, pose, sid, True, v.standoff))
+                t += dt
+                poly.extend(wp[1:])
+            else:
+                poly.append(pos)
+            if mode == "stop_and_go":
+                out.append(PathPoint(t, v.pose, sid, True, v.standoff))
+                t += p.dwell_for(v)
+                out.append(PathPoint(t, v.pose, sid, True, v.standoff))
+            else:
+                out.append(PathPoint(t, v.pose, sid, True, v.standoff))
+            cur = v
+        polylines[sid] = poly
+    out.sort(key=lambda q: (q.t, q.sensor_id))
+    return out, polylines, rejected, {"n_legs_direct": n_direct, "n_legs_detour": n_detour, "n_views_rejected": len(rejected),
+                                      "rejected_reasons": reasons, "n_legs_escalated_margin": n_escalated, "n_retried_later": n_retried,
+                                      "straight_len_m": straight, "routed_len_m": routed}
+
+
+class _TruthOracle:
+    """Truth-side accept/reject (evaluation only, safety_eval.TruthSafety). It never hands geometry to the planner:
+    a head too close to the mesh is dropped (the crane would not go there), a leg whose swept head touches the mesh is
+    rejected. Crane and ground heads have their own numbers (the ground sensor height is configured separately)."""
+
+    def __init__(self, mesh, head, min_clearance, sample_m=0.1, ground_head=None, ground_min_clearance=None):
+        def mk(h):
+            return safety_eval.TruthSafety(mesh, radius=h["head_radius_m"], up=h["head_up_m"], down=h["head_down_m"],
+                                           sample_m=sample_m)
+        self.ts = mk(head)
+        same = ground_head is None or ground_head == head
+        self.tsg = self.ts if same else mk(ground_head)
+        self.min_clearance = min_clearance
+        self.min_clearance_g = min_clearance if ground_min_clearance is None else ground_min_clearance
+        self.last = None
+
+    def _pick(self, unit):
+        return (self.tsg, self.min_clearance_g) if unit == "ground" else (self.ts, self.min_clearance)
+
+    def keep_views(self, views):
+        keep = np.zeros(len(views), bool)
+        detail = {"n_in": len(views), "n_touching": 0, "n_below_min_clearance": 0}
+        for unit in ("crane", "ground"):
+            idx = [i for i, v in enumerate(views) if (v.unit == "ground") == (unit == "ground")]
+            if not idx:
+                continue
+            ts, mc = self._pick(unit)
+            d = ts.head_clearance(np.array([views[i].pose[:3, 3] for i in idx]))
+            ok = np.maximum(d - ts.err_m, 0.0) >= mc
+            keep[idx] = ok
+            detail[unit] = {"n_in": len(idx), "n_touching": int((d <= 0).sum()), "n_below_min_clearance": int((~ok).sum()),
+                            "min_clearance_required_m": mc, "err_m": ts.err_m,
+                            "z_of_rejected": sorted({round(float(views[i].pose[2, 3]), 2) for i, k in zip(idx, ok) if not k})[:6]}
+            detail["n_touching"] += detail[unit]["n_touching"]
+            detail["n_below_min_clearance"] += detail[unit]["n_below_min_clearance"]
+        self.last = detail
+        return [v for v, k in zip(views, keep) if k]
+
+    def leg_ok(self, wp, unit):
+        return self._pick(unit)[0].check_path(np.array(wp))["n_colliding"] == 0
+
+    def check(self, polylines):
+        segs = n_col = 0
+        min_c = None
+        cols = []
+        for sid, poly in polylines.items():
+            if len(poly) < 2:
+                continue
+            r = self._pick("ground" if sid.startswith("ground") else "crane")[0].check_path(np.array(poly))
+            segs += r["n_segments"]
+            n_col += r["n_colliding"]
+            if r["min_clearance_m"] is not None:
+                min_c = r["min_clearance_m"] if min_c is None else min(min_c, r["min_clearance_m"])
+            cols += [{"unit": sid, "segment": i} for i in r["colliding_segments"]]
+        return {"n_segments": segs, "n_colliding": n_col, "min_segment_clearance_m": min_c, "colliding": cols[:20]}
+
+
+def ground_head_kwargs(cfg: dict) -> dict:
+    """Ground sensor head cylinder (config ground.head_clearance), independent of the crane head and of the ground
+    sensor HEIGHT (ground.pose_heights_m / layout.ground_min_pose_height_m, e.g. 0.36 m for a 0.3 m deck + camera)."""
+    h = cfg.get("ground", {}).get("head_clearance")
+    if not h:
+        return head_kwargs(cfg)
+    return {"head_radius_m": h.get("radius_m", 0.5), "head_up_m": h.get("up_m", 0.6), "head_down_m": h.get("down_m", 0.3)}
+
+
+def route_and_gate(p, views, found, hangar, mode, cfg, head, oracle=None, router_cls=None):
+    """Route every unit with the sensed-data router. With an oracle: drop heads too close to the mesh, then gate EVERY leg
+    (try larger unknown-top margins, else reject the destination view), then verify the finished plan; a plan that still
+    has a colliding segment raises UnsafeRouteError. Returns (views kept, path, polylines, stats)."""
+    rt = cfg.get("routing", {})
+    cells = coverage_planner._cells(np.asarray(found.points, float), 0.25)
+    h = (head["head_radius_m"], head["head_up_m"], head["head_down_m"])
+    gh = ground_head_kwargs(cfg)
+    gh = (gh["head_radius_m"], gh["head_up_m"], gh["head_down_m"])
+    n0 = len(views)
+    if oracle is not None:
+        views = oracle.keep_views(views)
+    n_head_rej = n0 - len(views)
+    routers = [(router_cls or Router)(cells, hangar, h, margin=rt.get("margin_m", 0.25), wall_margin=p.wall_margin,
+                                      unknown_top_m=top, ground_z=(p.ground_sensor_z, max(cfg["ground"]["pose_heights_m"])),
+                                      grid_m=rt.get("grid_m", 0.25), ground_head=gh,
+                                      retreat=tuple(rt.get("retreat_m", (0.5, 1.0, 1.5, 2.0, 3.0))))
+               for top in rt.get("unknown_top_margins_m", [1.0])]
+    path, polylines, rejected, st = _routed_path(p, views, mode, routers, oracle)
+    rej_ids = {id(v.pose) for v in rejected}
+    kept = [v for v in views if id(v.pose) not in rej_ids]
+    a = {"unknown_top_margins_m": rt.get("unknown_top_margins_m", [1.0]), **st}
+    if oracle is not None:
+        chk = oracle.check(polylines)
+        a.update(truth_n_segments=chk["n_segments"], truth_n_colliding=chk["n_colliding"],
+                 truth_min_segment_clearance_m=chk["min_segment_clearance_m"], colliding=chk["colliding"])
+        if chk["n_colliding"]:
+            raise UnsafeRouteError(f"{chk['n_colliding']} of {chk['n_segments']} segments still collide after per-leg gating")
+    return kept, path, polylines, {"views_in": n0, "views_rejected_head_clearance": n_head_rej,
+                                   "head_rejection_detail": getattr(oracle, "last", None),
+                                   "views_rejected_unroutable": st["rejected_reasons"]["unroutable"],
+                                   "views_rejected_truth_collision": st["rejected_reasons"]["truth_collision"],
+                                   "views_routed": len(kept), "attempts": [a], "oracle": oracle is not None, "final": a}
+
+
+def _head_offsets(R, up, dn, step):
+    return np.array([[x, y, z] for x in np.arange(-R, R + 1e-9, step) for y in np.arange(-R, R + 1e-9, step)
+                     for z in np.arange(-dn, up + 1e-9, step) if x * x + y * y <= R * R + 1e-12])
+
+
+def sensed_state(grid, floor_z=0.0):
+    """Occupancy state with the floor removed: floor hits fill the lowest voxel layer(s) everywhere. A floor-layer voxel
+    (centre below floor_z + voxel) stays OCCUPIED only if the voxel above it is OCCUPIED too (a gear leg or tyre that
+    rises off the floor); otherwise it becomes FREE. shortcut: an object part lower than one voxel with nothing above
+    it is invisible here."""
+    from prototype.search_stage import FREE, OCCUPIED
+    S = grid.state().copy()
+    zc = grid.centre(np.c_[np.zeros(grid.shape[2]), np.zeros(grid.shape[2]), np.arange(grid.shape[2])])[:, 2]
+    for k in np.flatnonzero(zc < floor_z + grid.v):
+        if k + 1 < grid.shape[2]:
+            lay = S[:, :, k] == OCCUPIED
+            S[:, :, k][lay & (S[:, :, k + 1] != OCCUPIED)] = FREE
+    return S
+
+
+def forbidden_grid(grid, S, head, inflate_m):
+    """Bool grid: True where a head centre may not be. Not FREE, or an OCCUPIED voxel within the head cylinder
+    (radius/up/down + inflate) of the voxel centre. Built by dilating OCCUPIED with the reflected cylinder (voxel
+    quantised: offsets are rounded UP to whole voxels, so the test is conservative by up to one voxel)."""
+    from prototype.search_stage import FREE, OCCUPIED
+    v = grid.v
+    R, up, dn = head[0] + inflate_m, head[1] + inflate_m, head[2] + inflate_m
+    nr, nu, nd = int(math.ceil(R / v)), int(math.ceil(up / v)), int(math.ceil(dn / v))
+    occ = S == OCCUPIED
+    F = np.zeros_like(occ)
+    pad = max(nr, nu, nd)
+    P = np.pad(occ, pad)
+    X, Y, Z = occ.shape
+    for di in range(-nr, nr + 1):
+        for dj in range(-nr, nr + 1):
+            # a voxel whose nearest point is within R horizontally (one voxel of slack = conservative)
+            if math.hypot(max(abs(di) - 1, 0), max(abs(dj) - 1, 0)) * v > R:
+                continue
+            for dk in range(-nd, nu + 1):   # occupied voxel dk layers above (up) or below (down) the head centre
+                F |= P[pad + di:pad + di + X, pad + dj:pad + dj + Y, pad + dk:pad + dk + Z]
+    return F | (S != FREE)
+
+
+def sensed_point_clearance(points, eyes, head):
+    """Exact distance from each head cylinder (radius, up, down) to the nearest SENSED point (raw hits, not voxels).
+    Thin parts survive here: a 0.5 m voxel crossed by many miss rays can turn FREE in the log-odds grid even though
+    a few rays hit a pole or gear leg inside it; the raw hit is still in `points`. Inf when no point is near."""
+    pts = np.asarray(points, float).reshape(-1, 3)
+    eyes = np.atleast_2d(np.asarray(eyes, float))
+    out = np.full(len(eyes), np.inf)
+    if not len(pts):
+        return out
+    R, up, dn = head
+    tree = cKDTree(pts)
+    reach = math.hypot(R, max(up, dn)) + 3.0
+    for i, (e, ids) in enumerate(zip(eyes, tree.query_ball_point(eyes, reach))):
+        if ids:
+            P = pts[ids]
+            dr = np.maximum(np.hypot(P[:, 0] - e[0], P[:, 1] - e[1]) - R, 0.0)
+            dz = np.maximum(np.maximum((e[2] - dn) - P[:, 2], P[:, 2] - (e[2] + up)), 0.0)
+            out[i] = float(np.hypot(dr, dz).min())
+    return out
+
+
+def occupancy_eye_ok(grid, eyes, aims, head, inflate_m, S=None, points=None, point_clearance_m=None):
+    """SENSED-DATA eye rule (no mesh): (1) every sample of eye -> aim (short of the aim voxel) lies in a FREE voxel,
+    i.e. a sensor ray has passed there, so the eye is not inside or behind unseen surface; (2) no OCCUPIED voxel touches
+    the head cylinder inflated by `inflate_m` (the measured-surface clearance margin). Returns a bool mask."""
+    from prototype.search_stage import FREE, OCCUPIED
+    S = sensed_state(grid) if S is None else S
+    off = _head_offsets(head[0] + inflate_m, head[1] + inflate_m, head[2] + inflate_m, grid.v / 2)
+    ok = np.zeros(len(eyes), bool)
+    for i, (e, a) in enumerate(zip(np.atleast_2d(eyes), np.atleast_2d(aims))):
+        n = int(np.linalg.norm(a - e) / (grid.v / 2))
+        P = e + (a - e) * (np.arange(max(n - 1, 1)) / max(n, 1))[:, None]
+        ijk, inside = grid.index(P)
+        if not inside.all() or (S[tuple(ijk.T)] != FREE).any():
+            continue
+        ijk, inside = grid.index(e + off)
+        ok[i] = not (S[tuple(ijk[inside].T)] == OCCUPIED).any()
+    if points is not None and ok.any():  # fine rule on raw sensed hits: catches thin parts the voxels lost
+        need = inflate_m if point_clearance_m is None else point_clearance_m
+        idx = np.flatnonzero(ok)
+        ok[idx] = sensed_point_clearance(points, np.atleast_2d(eyes)[idx], head) >= need
+    return ok
+
+
+class OccupancyRouter(Router):
+    """Router whose free space is the SENSED occupancy grid: a travelled point must sit in a FREE voxel (or outside the
+    grid, i.e. far from the object), and its head cylinder, inflated by `inflate_m`, must touch no OCCUPIED voxel.
+    The cell rule of Router still applies on top. No mesh, no truth."""
+
+    def __init__(self, cells, hangar, head, grid=None, inflate_m=0.3, S=None, **kw):
+        super().__init__(cells, hangar, head, **kw)
+        from prototype.search_stage import FREE, OCCUPIED
+        self.grid, self._FREE, self._OCC = grid, FREE, OCCUPIED
+        self._S = (sensed_state(grid) if S is None else S) if grid is not None else None
+        self._off = {}
+        self.inflate = inflate_m
+
+    def _occ_blocked(self, P, R, up, dn):
+        key = (round(R, 3), round(up, 3), round(dn, 3))
+        if key not in self._off:   # forbidden voxels: not FREE, or an OCCUPIED voxel inside the inflated head cylinder
+            self._off[key] = forbidden_grid(self.grid, self._S, (R - self.margin, up - self.margin,
+                                                                   max(dn - self.margin, 0.0)), self.inflate)
+        F = self._off[key]
+        out = np.zeros(len(P), bool)
+        ijk, inside = self.grid.index(P)
+        out[inside] = F[tuple(ijk[inside].T)]
+        return out
+
+    def blocked(self, P, down=None, up=None, R=None):
+        P = np.atleast_2d(P)
+        out = super().blocked(P, down, up, R)
+        if self.grid is None:
+            return out
+        R = self.R if R is None else R
+        up = self.up if up is None else up
+        down = self.down if down is None else down
+        rest = ~out
+        if rest.any():
+            # ground legs pass down = full body height; the occupancy check uses the head span only (body is the AMR)
+            out[rest] = self._occ_blocked(P[rest], R, up, min(down, self.down))
+        return out
+
+
+class _Path(list):
+    """Path points; `view_idx` lists the indices that are planned views (the rest are interpolation/padding)."""
+    view_idx: list = []
+    polylines: dict | None = None   # per unit: planned waypoints (what the crane/bot actually travels)
+
+
+def _pad_routes(path, pad_m, speed):
+    """Continuous mode: one extrapolated capture point before the first and after the last view of each unit,
+    along the adjacent segment, so end views are interior points (two-sided velocity) and not route ends."""
+    by = {}
+    for q in path:
+        by.setdefault(q.sensor_id, []).append(q)
+    extra = []
+    for sid, qs in by.items():
+        qs.sort(key=lambda q: q.t)
+        if len(qs) < 2 or pad_m <= 0:
+            continue
+        for a, b, sign in ((qs[1], qs[0], -1), (qs[-2], qs[-1], 1)):  # (neighbour, end, direction)
+            d = b.pose[:3, 3] - a.pose[:3, 3]
+            n = float(np.linalg.norm(d))
+            if n < 1e-9:
+                continue
+            pose = b.pose.copy()
+            pose[:3, 3] = b.pose[:3, 3] + d / n * pad_m
+            extra.append(dataclasses.replace(b, t=b.t + sign * pad_m / speed, pose=pose))
+    out = list(path) + extra
+    out.sort(key=lambda q: (q.t, q.sensor_id))
+    return out
+
+
+def _unit_times(path) -> dict:
+    """Busy time per sensor unit (last path time; every unit starts at t=0)."""
+    t1 = {}
+    for q in path:
+        t1[q.sensor_id] = max(t1.get(q.sensor_id, q.t), q.t)
+    return {k: t1[k] for k in sorted(t1)}
+
+
+def _balance(p, views, mode, cfg):
+    """Re-split crane and ground views across their units by estimated unit time."""
+    out = []
+    fl = fleet(cfg)
+    for unit, n in (("crane", fl["n_crane"]), ("ground", fl["n_ground"])):
+        settle = p.dwell_for(ViewPose(unit, 0.0, np.eye(4))) if mode == "stop_and_go" else 0.0
+        out += balance_units([v for v in views if v.unit == unit], n, unit, settle, p.travel_speed)[0]
+    return out
+
+
+def velocities(path):
+    """Nominal velocity at each path point from its neighbours on the same sensor (continuous)."""
+    by = {}
+    for i, q in enumerate(path):
+        by.setdefault(q.sensor_id, []).append(i)
+    v = [np.zeros(3)] * len(path)
+    for ids in by.values():
+        for k, i in enumerate(ids):
+            a, b = (i, ids[k + 1]) if k + 1 < len(ids) else (ids[k - 1], i) if k else (i, i)
+            dt = path[b].t - path[a].t
+            v[i] = (path[b].pose[:3, 3] - path[a].pose[:3, 3]) / dt if dt > 1e-9 else np.zeros(3)
+    return v
+
+
+def stitch_estimated(captures, voxel: float, crop):
+    """Stitch with estimated poses only. actual_pose is dropped before the stitcher sees a capture."""
+    ids = {s: i + 1 for i, s in enumerate(sorted({c.sensor_id for c in captures}))}
+    parts = []
+    for b in range(0, max(len(captures), 1), STITCH_BATCH):  # batches bound peak memory; same result
+        st = estimation.Stitcher(voxel=voxel)
+        for c in captures[b:b + STITCH_BATCH]:
+            st.add({"sensor_id": ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": c.pose})
+        parts.append(st.cloud())
+    pts, sid = np.vstack([p for p, _ in parts]), np.concatenate([s for _, s in parts])
+    if voxel and len(parts) > 1 and len(pts):  # merge batches: first point per voxel, voxel-lexicographic order
+        v = np.floor(pts / voxel).astype(np.int64)
+        v -= v.min(axis=0)
+        key = (v[:, 0] << 42) | (v[:, 1] << 21) | v[:, 2]  # shortcut: 21 bits per axis, ok below ~2000 km at 1 mm
+        _, idx = np.unique(key, return_index=True)
+        pts, sid = pts[idx], sid[idx]
+    if crop is not None and len(pts):
+        lo, hi = crop
+        m = ((pts >= lo) & (pts <= hi)).all(axis=1)
+        pts, sid = pts[m], sid[m]
+    return pts, sid, ids
+
+
+# ----------------------------------------------------------------- evaluation (truth side)
+def evaluate(cloud, obj_mesh, cfg, n_samples, rng, exclude_floor_contact=False, n_err=2000):
+    cloud = np.asarray(cloud, float).reshape(-1, 3)
+    tol = cfg["noise"]["tolerances_mm"]["coverage_distance"] / 1000
+    samples = estimation.sample_surface(obj_mesh, n_samples, rng)
+    if exclude_floor_contact:
+        samples = samples[samples[:, 2] > obj_mesh.bounds[0, 2] + 0.1]
+    out = {"n_points": int(len(cloud)), "n_samples": int(len(samples)), "tolerance_mm": tol * 1000}
+    if len(cloud) == 0:
+        return {**out, "coverage_3mm": 0.0, "coverage_100mm": 0.0, "rms_mm": None, "p95_mm": None,
+                "points_within_10mm_of_surface": 0.0}
+    d, _ = cKDTree(cloud).query(samples)
+    sub = cloud[rng.choice(len(cloud), min(n_err, len(cloud)), replace=False)]
+    _, e, _ = trimesh.proximity.closest_point(obj_mesh, sub)
+    near = e <= 0.010
+    return {**out, "coverage_3mm": float(np.mean(d <= tol)), "coverage_100mm": float(np.mean(d <= 0.1)),
+            "rms_mm": float(np.sqrt(np.mean(e[near] ** 2)) * 1000) if near.any() else None,
+            "p95_mm": float(np.percentile(e[near], 95) * 1000) if near.any() else None,
+            "points_within_10mm_of_surface": float(near.mean()),
+            "note": "coverage vs area-weighted surface samples; rms/p95 over cloud points within 10 mm of the surface"}
+
+
+def _sample_with_normals(mesh, n, rng):
+    """estimation.sample_surface (same rng stream) plus the face normal of every sample. Truth side."""
+    tri = np.asarray(mesh.triangles, dtype=float)
+    area = np.asarray(mesh.area_faces, dtype=float)
+    f = rng.choice(len(tri), size=n, p=area / area.sum())
+    u, v = rng.random(n), rng.random(n)
+    flip = u + v > 1
+    u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
+    a_, b_, c_ = tri[f, 0], tri[f, 1], tri[f, 2]
+    return a_ + u[:, None] * (b_ - a_) + v[:, None] * (c_ - a_), np.asarray(mesh.face_normals)[f]
+
+
+def _bounded_score(ply, obj_mesh, cfg, n_samples, rng, exclude_floor_contact, seed):
+    """Bounded-memory score of a saved cloud: chunked sample->cloud distances + point->mesh RMS on a seeded
+    cloud sample. Both RMS metrics, plus coverage of up-facing (normal.z > 0.5) and down-facing (< -0.5) samples
+    so the tops can be judged separately. No full-cloud tree is built. Truth side."""
+    sc = cfg.get("scoring", {})
+    chunk, mesh_pts = int(sc.get("chunk", 1_000_000)), int(sc.get("mesh_points", 20_000))
+    tol = cfg["noise"]["tolerances_mm"]["coverage_distance"] / 1000
+    samples, nz = _sample_with_normals(obj_mesh, n_samples, rng)
+    nz = nz[:, 2]
+    if exclude_floor_contact:
+        keep = samples[:, 2] > obj_mesh.bounds[0, 2] + 0.1
+        samples, nz = samples[keep], nz[keep]
+    n = score_run.ply_vertex_count(ply)
+    up, down = nz > 0.5, nz < -0.5
+    out = {"n_points": int(n), "n_samples": int(len(samples)), "tolerance_mm": tol * 1000, "scorer": "bounded",
+           "chunk": chunk, "mesh_points_cap": mesh_pts, "n_up_samples": int(up.sum()), "n_down_samples": int(down.sum())}
+    if n == 0:
+        return {**out, "coverage_3mm": 0.0, "coverage_100mm": 0.0, "coverage_3mm_up": 0.0, "coverage_100mm_up": 0.0,
+                "coverage_3mm_down": 0.0, "rms_sample_to_cloud_mm": None, "rms_point_to_mesh_mm": None,
+                "rms_mm": None, "n_point_to_mesh_samples": 0}
+    t0 = time.perf_counter()
+    d, _ = chunk_score.chunk_min_dist(samples, chunk_score.ply_chunks(ply, chunk), max(0.1, tol))
+    near = d <= 0.1
+
+    def cov(m, t):
+        return float(np.mean(d[m] <= t)) if m.any() else None
+
+    allm = np.ones(len(d), bool)
+    pts = score_run.sample_cloud_points(ply, mesh_pts, seed, chunk)
+    p2m = score_run.point_to_mesh_rms_mm(obj_mesh, pts)
+    return {**out, "coverage_3mm": cov(allm, tol) or 0.0, "coverage_100mm": cov(allm, 0.1) or 0.0,
+            "coverage_3mm_up": cov(up, tol), "coverage_100mm_up": cov(up, 0.1),
+            "coverage_3mm_down": cov(down, tol), "coverage_100mm_down": cov(down, 0.1),
+            "rms_sample_to_cloud_mm": float(np.sqrt(np.mean(d[near] ** 2)) * 1000) if near.any() else None,
+            "rms_point_to_mesh_mm": p2m, "rms_mm": p2m, "n_point_to_mesh_samples": int(len(pts)),
+            "score_seconds": round(time.perf_counter() - t0, 2), "peak_working_set_mb": score_run.peak_working_set_mb(),
+            "note": "coverage vs area-weighted surface samples; rms_sample_to_cloud_mm over samples within 100 mm; "
+                    "rms_point_to_mesh_mm over a seeded sample of cloud points (rms_mm is an alias of it); "
+                    "up = face normal z > 0.5"}
+
+
+class _CloudSink:
+    """Stitch captures in batches (ESTIMATED poses only), crop, spill each batch to disk and stream one PLY at the
+    end, so neither the Capture list nor the full cloud is ever held in memory.
+    shortcut: voxel de-duplication is per batch (not across batches), so overlapping batches may keep duplicate
+    points; harmless for coverage, larger file."""
+    MAX_BATCH_POINTS = 4_000_000
+
+    def __init__(self, out, voxel, crop, old_crop):
+        self.dir = Path(out) / "_parts"
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.voxel, self.crop, self.old = voxel, crop, old_crop
+        self.buf, self.buf_pts, self.parts, self.ids = [], 0, [], {}
+        self.n_stitched = self.n_kept = self.n_removed = self.n_removed_old = self.n_above_old_top = 0
+        self.n_above_old_top_kept = self.n_batches = 0
+
+    def add(self, c):
+        self.ids.setdefault(c.sensor_id, len(self.ids) + 1)
+        self.buf.append(c)
+        self.buf_pts += len(c.points_sensor)
+        if len(self.buf) >= STITCH_BATCH or self.buf_pts >= self.MAX_BATCH_POINTS:
+            self.flush()
+
+    def flush(self):
+        if not self.buf:
+            return
+        st = estimation.Stitcher(voxel=self.voxel)
+        for c in self.buf:
+            st.add({"sensor_id": self.ids[c.sensor_id], "points_sensor": c.points_sensor, "pose_est": c.pose})
+        pts, sid = st.cloud()
+        self.buf, self.buf_pts = [], 0
+        self.n_batches += 1
+        self.n_stitched += len(pts)
+        lo, hi = self.crop
+        keep = ((pts >= lo) & (pts <= hi)).all(1)
+        olo, ohi = self.old
+        old_keep = ((pts >= olo) & (pts <= ohi)).all(1)
+        above = pts[:, 2] > ohi[2]
+        self.n_above_old_top += int(above.sum())
+        self.n_above_old_top_kept += int((above & keep).sum())
+        self.n_removed += int((~keep).sum())
+        self.n_removed_old += int((~old_keep).sum())
+        pts, sid = pts[keep], sid[keep]
+        self.n_kept += len(pts)
+        rec = np.empty(len(pts), dtype=estimation._PLY_DTYPE)
+        rec["x"], rec["y"], rec["z"], rec["sensor_id"] = pts[:, 0], pts[:, 1], pts[:, 2], sid
+        f = self.dir / f"part_{len(self.parts):05d}.npy"
+        np.save(f, rec)
+        self.parts.append(f)
+
+    def finish(self, ply):
+        self.flush()
+        header = ("ply\nformat binary_little_endian 1.0\n" f"element vertex {self.n_kept}\n"
+                  "property float x\nproperty float y\nproperty float z\nproperty ushort sensor_id\nend_header\n")
+        with open(ply, "wb") as f:
+            f.write(header.encode("ascii"))
+            for p_ in self.parts:
+                f.write(np.load(p_, mmap_mode="r").tobytes())
+                p_.unlink()
+        self.dir.rmdir()
+        return self.n_kept
+
+    def report(self):
+        return {"box_lo": self.crop[0].tolist(), "box_hi": self.crop[1].tolist(),
+                "old_box_lo": self.old[0].tolist(), "old_box_hi": self.old[1].tolist(),
+                "n_stitched": self.n_stitched, "n_kept": self.n_kept, "n_removed": self.n_removed,
+                "n_removed_if_old_box": self.n_removed_old, "n_above_old_top": self.n_above_old_top,
+                "n_above_old_top_kept": self.n_above_old_top_kept, "n_batches": self.n_batches}
+
+
+def crop_box(found, hangar, wall_margin=0.15, m=0.5):
+    """Estimated crop box. xy and floor follow the (merged) search bbox +/- m. The top of an object is unknown
+    (TLS stands at ~1.5 m), so z is bounded only by the known hangar ceiling; the hangar shell guard is the
+    inset of all faces by `wall_margin`. Estimated data and known bounds only."""
+    lo = np.minimum(found.bbox_min, found.points.min(0)) - m
+    hi = np.maximum(found.bbox_max, found.points.max(0)) + m
+    hlo, hhi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
+    lo = np.maximum(lo, hlo + wall_margin)
+    hi = np.minimum(np.array([hi[0], hi[1], hhi[2]]), hhi - wall_margin)
+    return lo, hi
+
+
+def _safety_truth(obj_mesh, path, cfg, head, min_clearance, n_mesh=300_000, seed=0):
+    """TRUTH-SIDE oracle, evaluation only (never planner input): (1) distance from each planned crane head
+    cylinder to the object surface, (2) planned straight-line travel segments (head radius, 5 rays) that hit the mesh.
+    Surface distance uses a seeded surface sample (error <= half the sample spacing, subtracted: conservative).
+    shortcut: object mesh only (hangar shell not checked); segments are straight lines as planned."""
+    from prototype.simcore import World as _W
+    r, up, down = head["head_radius_m"], head["head_up_m"], head["head_down_m"]
+    pts = estimation.sample_surface(obj_mesh, n_mesh, np.random.default_rng(seed))
+    spacing = math.sqrt(float(obj_mesh.area) / n_mesh)
+    tree = cKDTree(pts)
+    views = _view_points(path)
+    eyes = np.array([q.pose[:3, 3] for q in views if q.sensor_id.startswith("crane")]).reshape(-1, 3)
+    az = np.linspace(0, 2 * math.pi, 8, endpoint=False)
+    rim = [(0.0, 0.0)] + [(rr * math.cos(a), rr * math.sin(a)) for rr in (r / 2, r) for a in az]
+    zl = np.linspace(-down, up, 5)
+    off = np.array([[x, y, z] for x, y in rim for z in zl])
+    if len(eyes):
+        dmin = np.full(len(eyes), np.inf)
+        for k in range(0, len(eyes), 2000):
+            e = eyes[k:k + 2000]
+            q = (e[:, None, :] + off[None]).reshape(-1, 3)
+            dmin[k:k + 2000] = tree.query(q)[0].reshape(len(e), -1).min(1)
+        clear = np.maximum(dmin - spacing / 2, 0.0)
+    else:
+        clear = np.zeros(0)
+    # swept travel: consecutive path points of each unit
+    by = {}
+    for q in path:
+        by.setdefault(q.sensor_id, []).append(q)
+    poly = getattr(path, "polylines", None)
+    if poly:  # routed plan: the travelled polyline, not the straight line between views
+        by = {sid: [PathPoint(float(i), _pose_at(pt), sid, True, 1.0) for i, pt in enumerate(pts)]
+              for sid, pts in poly.items()}
+    o, d, ln = [], [], []
+    rays = [np.zeros(3)] + [np.array([x, y, 0.0]) for x, y in ((r, 0), (-r, 0), (0, r), (0, -r))]
+    for qs in by.values():
+        qs.sort(key=lambda q: q.t)
+        for a, b in zip(qs, qs[1:]):
+            v = b.pose[:3, 3] - a.pose[:3, 3]
+            n = float(np.linalg.norm(v))
+            if n < 1e-9:
+                continue
+            for off3 in rays:
+                o.append(a.pose[:3, 3] + off3)
+                d.append(v / n)
+                ln.append(n)
+    n_seg_rays_hit = 0
+    n_segments = len(o) // len(rays) if o else 0
+    seg_hit = np.zeros(n_segments, bool)
+    if o:
+        o, d, ln = np.array(o), np.array(d), np.array(ln)
+        ray = _W._make_ray(obj_mesh)
+        loc, idx, _ = ray.intersects_location(o, d, multiple_hits=False)
+        if len(idx):
+            dist = np.linalg.norm(loc - o[idx], axis=1)
+            hit = idx[dist <= ln[idx]]
+            seg_hit[np.unique(hit // len(rays))] = True
+    return {"truth_side": True, "head_cylinder_m": {"radius": r, "up": up, "down": down, "placeholder": True},
+            "min_clearance_required_m": min_clearance, "n_crane_eyes": int(len(eyes)),
+            "min_head_clearance_m": float(clear.min()) if len(clear) else None,
+            "n_eyes_below_min_clearance": int((clear < min_clearance).sum()),
+            "surface_sample_spacing_m": spacing, "n_segments": int(n_segments),
+            "n_segments_hit_mesh": int(seg_hit.sum()),
+            "safe": bool((not len(clear) or clear.min() >= min_clearance) and not seg_hit.any()),
+            "note": "object mesh only; clearance = sampled-surface distance minus half spacing; segments swept with 5 rays"}
+
+
+def _pose_at(pt):
+    T = np.eye(4)
+    T[:3, 3] = pt
+    return T
+
+
+def _view_points(path):
+    vi = getattr(path, "view_idx", None)
+    return [path[i] for i in vi] if vi else list(path)
+
+
+def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=150000):
+    """Optional second search (crane sweep -> occupancy -> frontier). The simulator world is only handed to the
+    raycast inside search_pipeline; what comes back is planner-safe (checked) estimated data."""
+    c = cfg["second_search"]
+    t_w = time.perf_counter()
+    out = search_pipeline.run_search_pipeline(
+        sim.world, sim.known_hangar, found.points, np.asarray(stations, float), sensor=c["sensor"],
+        occupancy=c.get("occupancy"), step_m=c.get("step_m", 1.0),
+        ray_budget=ray_budget if ray_budget is not None else c.get("ray_budget"), seed=seed,
+        up_angle_max_deg=c.get("up_angle_max_deg", 60.0))
+    wall = time.perf_counter() - t_w
+    search_pipeline.assert_planner_safe(out)
+    out["stats"]["replan_wall_s"] = wall  # occupancy update + frontier wall clock (search_stage_plan section 8)
+    st = out["stats"]
+    log.append({"event": "second_search", "stats": st, "partial": out["partial"],
+                "partial_reasons": out["partial_reasons"], "sensor": c["sensor"], "assumed": c.get("assumed")})
+    # The sweep also sees the hangar shell. Subtract the as-built empty-hangar survey exactly as the TLS stage does
+    # (same stations, same dome, tolerance `background_tol_m`), so floor/wall/ceiling hits are not planned as object.
+    # shortcut: survey density limits this; interior hangar structure the survey misses would stay.
+    tol = c.get("background_tol_m", 0.25)
+    stn = np.asarray(next(e["stations"] for e in log if e["event"] == "search_coarse"), float)  # TLS stations only
+    dome = _dirs(tls_rays)
+    sig = cfg["sensor_modes"]["tls"]["sigma_range_mm"] / 1000
+    ref = np.vstack([sim.tls_scan(s_, dome, derive_rng(cfg, seed, "second_search_ref", str(i)), sig, TLS_RANGE_M,
+                                  empty=True) for i, s_ in enumerate(stn)])
+    pts = out["points"]
+    keep = cKDTree(ref).query(pts)[0] > tol if len(ref) and len(pts) else np.ones(len(pts), bool)
+    low = ref[ref[:, 2] < sim.known_hangar["bounds_min"][2] + 1.0, 2]  # floor height = mode of the lowest survey points
+    if len(low):
+        h, e = np.histogram(low, bins=np.arange(low.min(), low.max() + 0.05, 0.05))
+        floor_z = float(e[int(np.argmax(h))])
+        keep &= pts[:, 2] > floor_z + c.get("floor_margin_m", 0.1) + 0.05
+        log[-1]["floor_z_est"] = floor_z
+    log[-1]["n_merged_dropped_background"] = int((~keep).sum())
+    out = {**out, "points": pts[keep]}
+    # crop box stays the TLS bbox: the captured cloud must not grow to the hangar shell
+    return dataclasses.replace(found, points=out["points"]), out
+
+
+# ----------------------------------------------------------------- driver
+def run(object_id="b787_10", mode="continuous", seed=11, sensor_mode="motioncam", max_views=None,
+        output_dir=None, pose_scenario=None, max_rays=20000, tls_rays=150000,
+        score_samples=200000, voxel=0.001, snap=True, config_path=DEFAULT_CONFIG, planner="coverage", time_budget_s=None,
+        mission_time_cap_s=None, balance=True, rule=None, second_search=False,
+        search_ray_budget=None, routing=None, truth_gate=True) -> dict:
+    """time_budget_s: wall-clock cap on the capture loop. mission_time_cap_s: only path points with
+    simulated mission time <= cap are captured. Both default to None = uncapped full path. A run that
+    does not attempt every path point (either cap, or max_views) is flagged partial in result and score.
+    run_log.json is always written, including when the run raises."""
+    cfg = load_config(config_path)
+    out = Path(output_dir) if output_dir else OUTPUT_ROOT / f"small_{object_id}_{mode}_{sensor_mode}_s{seed}"
+    out.mkdir(parents=True, exist_ok=True)
+    log: list = []
+    try:
+        return _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scenario, max_rays,
+                    tls_rays, score_samples, voxel, snap, planner, time_budget_s, mission_time_cap_s, balance, rule, second_search,
+                    search_ray_budget, routing, truth_gate)
+    except BaseException as e:
+        log.append({"event": "error", "error": repr(e)})
+        raise
+    finally:
+        (out / "run_log.json").write_text(json.dumps(log, indent=1, default=_json), encoding="utf-8")
+
+
+def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scenario, max_rays, tls_rays,
+         score_samples, voxel, snap, planner, time_budget_s, mission_time_cap_s, balance, rule=None, second_search=False,
+         search_ray_budget=None, routing=None, truth_gate=True) -> dict:
+    t0 = time.time()
+    _sc = carrier_scenarios(cfg, pose_scenario)
+    pose_scenario = pose_scenario or (_sc["crane"] if _sc["crane"] == _sc["ground"] else f"{_sc['ground']}+{_sc['crane']}")
+    cell = f"{object_id}:{mode}:{sensor_mode}:{pose_scenario}"
+    log.append({"event": "start", "args": {"object": object_id, "mode": mode, "seed": seed,
+                                           "sensor_mode": sensor_mode, "max_views": max_views, "planner": planner,
+                                           "time_budget_s": time_budget_s, "mission_time_cap_s": mission_time_cap_s,
+                                           "balance": balance, "rule": rule, "second_search": second_search, "pose_scenario": pose_scenario,
+                                           "max_rays": max_rays}})
+    fl = fleet(cfg)
+    if fl["errors"]:
+        raise ValueError(f"fleet config: {fl['errors']}")
+    scen = _sc
+    cfg["_run"] = {"pose_scenario": pose_scenario if pose_scenario in cfg["pose_scenarios"] else None}
+    if mode == "continuous" and "P2_tracker_stop_and_go" in (scen["crane"], scen["ground"]):
+        raise ValueError("P2 tracker pose needs a stop per capture: continuous mode is rejected for a P2 carrier")
+    log.append({"event": "fleet", "carriers": [{"id": c["id"], "kind": c["kind"],
+                                                "sensors": [s_["id"] for s_ in c["sensors"]]} for c in fl["carriers"]],
+                "pose_scenarios": scen, "tracker_stop_overhead_s": tracker_stop_overhead_s(cfg, scen),
+                "placeholders": placeholders(cfg)})
+    sim = Simulator(cfg, object_id)
+    spec = build_spec(cfg, sensor_mode, max_rays)
+    log.append({"event": "sensor", "spec": {k: (list(v) if isinstance(v, tuple) else v)
+                                            for k, v in spec.__dict__.items()}})
+    if mode == "continuous" and not cfg["sensor_modes"][spec.name]["motion_capable"]:
+        raise ValueError(f"{spec.name} is not motion capable: continuous mode is rejected (use stop_and_go)")
+
+    found = search(sim, cfg, derive_rng(cfg, seed, cell, "search"), tls_rays, log)
+    result = {"second_search": bool(second_search), "object": object_id, "mode": mode, "sensor_mode": sensor_mode, "seed": seed,
+              "pose_scenario": pose_scenario, "found": bool(found.found), "partial": False,
+              "partial_reasons": []}
+    pose_err = []
+    sink = None
+    if found.found:
+        stations = next(e["stations"] for e in log if e["event"] == "search_coarse")
+        frontier, ss_time, ss_replan = None, 0.0, 0.0
+        tls_bbox = (found.bbox_min.copy(), found.bbox_max.copy())
+        if second_search:
+            found, ss = second_search_fn(sim, cfg, found, stations, seed, search_ray_budget, log, tls_rays)
+            stations, frontier = ss["viewpoints"], ss["frontier"]
+            ss_time = float(ss["stats"]["sweep"].get("time_s") or 0.0)  # sweep travel incl. planned hoist
+            ss_replan = float(ss["stats"]["replan_wall_s"])
+            result.update(second_search_partial=ss["partial"], second_search_partial_reasons=ss["partial_reasons"],
+                          second_search_stats={k: ss["stats"][k] for k in ("n_found", "n_hit_points", "n_merged",
+                                                                           "up_facing_before", "up_facing_after")},
+                          second_search_rays_cast=ss["stats"]["sweep"]["rays_cast"],
+                          second_search_frontier_candidates=ss["stats"]["frontier"]["n_frontier_candidates"],
+                          second_search_time_s=ss_time, second_search_replan_wall_s=ss_replan)
+        oracle = None
+        if truth_gate and planner == "coverage" and (cfg.get("routing", {}).get("enabled", False) if routing is None else routing):
+            gcfg = cfg.get("ground", {}).get("head_clearance", {})
+            oracle = _TruthOracle(sim.object_mesh, head_kwargs(cfg, rule), cfg["crane"]["min_clearance_m"],
+                                  ground_head=ground_head_kwargs(cfg), ground_min_clearance=gcfg.get("min_clearance_m"))
+        path, path_time = plan(sim.known_hangar, found, spec, mode, cfg, log, snap, planner,
+                               stations, balance, rule, frontier, oracle=oracle, routing=routing)
+        polylines = path.polylines
+        result["routing"] = next((e["routing"] for e in reversed(log) if e["event"] == "plan"), None)
+        n_full = len(path)
+        is_view = np.zeros(n_full, bool)
+        is_view[path.view_idx] = True
+        keep_pts = np.ones(n_full, bool)
+        if mission_time_cap_s:  # simulated mission-time cap: path points later than the cap are not captured
+            keep_pts = np.array([q.t <= mission_time_cap_s for q in path])
+        path = [q for q, k in zip(path, keep_pts) if k]
+        is_view = is_view[keep_pts]
+        view_ne = np.zeros(len(path), bool)  # a planned view whose capture returned points
+        view_cap = np.zeros(len(path), bool)  # a planned view got a (collision-free) capture attempt
+        vel = velocities(path) if mode == "continuous" else [np.zeros(3)] * len(path)
+        order = np.arange(len(path))
+        sig = {k: pose_sigmas(cfg, scen[k]) for k in ("crane", "ground")}
+        sensors_of = {c["id"]: c["sensors"] for c in fl["carriers"]}
+        rng_pose = derive_rng(cfg, seed, cell, "pose")
+        rng_cap = derive_rng(cfg, seed, cell, "capture")
+        sens = {}
+        skipped = n_cap = n_cap_crane = n_cap_ground = 0
+        sink = _CloudSink(out, voxel, crop_box(found, sim.known_hangar, 0.15),
+                          (tls_bbox[0] - 0.5, tls_bbox[1] + 0.5))
+        if max_views:  # smoke test: random spread over the whole path, stop at max_views non-empty captures
+            order = derive_rng(cfg, seed, cell, "select").permutation(len(path))[:max_views * 25]
+        attempted, truncated, t_cap = 0, False, time.perf_counter()
+        for i in order:
+            if max_views and n_cap >= max_views:
+                break
+            if time_budget_s and time.perf_counter() - t_cap >= time_budget_s:
+                truncated = True  # wall-clock cap on the capture loop; remaining path points are not captured
+                break
+            attempted += 1
+            q, v = path[i], vel[i]
+            kind = "crane" if q.sensor_id.startswith("crane") else "ground"
+            # one pose error per carrier stop, shared by every sensor on the carrier (rigid head / two-head bot)
+            D = estimation.inject_pose_noise(q.pose, *sig[kind], rng_pose) @ np.linalg.inv(q.pose)
+            for so in sensors_of.get(q.sensor_id, [{"id": q.sensor_id, "T": np.eye(4)}]):
+                s = sens.setdefault(so["id"], sensors.Sensor(
+                    spec, so["id"], seed=int(derive_rng(cfg, seed, cell, "sensor" + so["id"]).integers(2 ** 31))))
+                c = sim.capture(s, q.pose @ so["T"], v, q.t, CAPTURE_MODE[mode], rng_cap,
+                                cfg["sensor_modes"][spec.name]["incidence"]["dropout_above_deg"],
+                                cfg["sensor_modes"][spec.name]["dropout_rate_frac"])
+                if c is None:
+                    skipped += 1
+                    continue
+                view_cap[i] = view_cap[i] or is_view[i]
+                truth = c.actual_pose                                   # simulator-only, logging
+                c.pose = D @ c.pose
+                pose_err.append(float(np.linalg.norm(c.pose[:3, 3] - truth[:3, 3])))
+                if len(c.points_sensor):
+                    view_ne[i] = view_ne[i] or is_view[i]
+                    n_cap += 1
+                    n_cap_crane += kind == "crane"
+                    n_cap_ground += kind == "ground"
+                    sink.add(c)
+        reasons = [r for r, on in (("mission_time_cap", n_full > len(path)), ("wall_clock_budget", truncated),
+                                   ("max_views", bool(max_views) and attempted < len(path)),
+                                   ("second_search_partial", second_search and bool(result.get("second_search_partial"))))
+                   if on]
+        if second_search:  # the cause of a partial search (e.g. search_budget) is kept in the reasons
+            reasons += [f"search:{r}" for r in result.get("second_search_partial_reasons", [])]
+        partial = bool(reasons)
+        n_cloud = sink.finish(out / "cloud.ply")
+        n_views = int(is_view.sum())
+        view_idx_all = np.flatnonzero(is_view)
+        attempted_set = set(order[:attempted].tolist()) if attempted else set()
+        views_not_attempted = int(sum(i not in attempted_set for i in view_idx_all))
+        views_captured = int(view_cap.sum())
+        heads = head_kwargs(cfg, rule)
+        pv = _Path(path)
+        pv.view_idx = [int(i) for i in view_idx_all]
+        pv.polylines = polylines
+        safety = _safety_truth(sim.object_mesh, pv, cfg, heads, cfg["crane"]["min_clearance_m"], seed=seed) \
+            if planner == "coverage" else None
+        times_cfg = cfg["tests"]["T3_timing"]["serial_overhead_s"]
+        serial = times_cfg["search"] + times_cfg["plan"] + times_cfg["register_base"]
+        result.update(n_captures=n_cap, n_skipped_collision=skipped, n_cloud_points=int(n_cloud),
+                      path_time_s=path_time, serial_overhead_s=serial,
+                      total_time_s=path_time + serial + ss_time + ss_replan,
+                      time_terms_s={"path": path_time, "serial_search_plan_register": serial,
+                                    "second_search_sweep_incl_planned_hoist": ss_time,
+                                    "second_search_occupancy_replan_wall": ss_replan,
+                                    "second_search_share_of_total": (ss_time + ss_replan) / max(
+                                        path_time + serial + ss_time + ss_replan, 1e-9),
+                                    "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; "
+                                            "no mid-run replan pass in this version"},
+                      n_views_planned=n_views, n_views_captured=views_captured, n_views_not_attempted=views_not_attempted,
+                      n_views_skipped_collision=int(n_views - views_captured - views_not_attempted),
+                      n_path_points_per_view=(len(path) / n_views if n_views else None),
+                      n_views_missed=int(n_views - views_captured), n_views_with_points=int(view_ne.sum()),
+                      all_views_captured=bool(n_views and views_captured == n_views),
+                      crop=sink.report(), safety_truth=safety,
+                      peak_working_set_mb=score_run.peak_working_set_mb(),
+                      n_attempted=attempted, n_path_points=len(path), capture_truncated=truncated,
+                      partial=partial, partial_reasons=reasons, n_planned_path_points=n_full,
+                      n_planned_crane=sum(q.sensor_id.startswith("crane") for q in path),
+                      n_planned_ground=sum(q.sensor_id.startswith("ground") for q in path),
+                      n_captured_crane=n_cap_crane, n_captured_ground=n_cap_ground,
+                      time_is_full_path=not partial, planner=planner,
+                      pose_err_mm={"mean": float(np.mean(pose_err) * 1000) if pose_err else None,
+                                   "max": float(np.max(pose_err) * 1000) if pose_err else None,
+                                   "sigma_t_mm_per_axis": {k: v_[0] * 1000 for k, v_ in sig.items()},
+                                   "sigma_r_deg": {k: math.degrees(v_[1]) for k, v_ in sig.items()}},
+                      pose_scenarios=scen, fleet={"carriers": len(fl["carriers"]), "crane_carriers": fl["n_crane"],
+                                                  "ground_bots": fl["n_ground"],
+                                                  "sensors": sum(len(c_["sensors"]) for c_ in fl["carriers"]),
+                                                  "sensors_per_carrier": {c_["id"]: len(c_["sensors"]) for c_ in fl["carriers"]}},
+                      ground_separation=separation_check(path, float(cfg["ground"].get("bot_separation_min_m", 1.0))),
+                      tracker_stop_overhead_s=tracker_stop_overhead_s(cfg, scen), placeholders=placeholders(cfg),
+                      sensor_ids=sink.ids)
+    else:
+        estimation.write_ply(out / "cloud.ply", np.zeros((0, 3)), np.zeros(0, dtype=np.uint16))
+    score = _bounded_score(out / "cloud.ply", sim.object_mesh, cfg, score_samples or cfg["scoring"]["samples"],
+                           derive_rng(cfg, seed, cell, "score"), sim.entry.get("exclude_floor_contact", False), seed)
+    score.update(second_search=bool(second_search))
+    score.update({k: result[k] for k in ("object", "mode", "sensor_mode", "seed", "pose_scenario")})
+    score["partial"] = result.get("partial", False)  # a capped/truncated score is not a full-mission score
+    score["partial_reasons"] = result.get("partial_reasons", [])
+    score["n_captures"] = result.get("n_captures")
+    score["safety_truth"] = result.get("safety_truth")
+    # planner self-estimate on SENSED cells, after routing/gates dropped views (the pre-gate number is kept, labelled):
+    # an upper bound on what the planner knows about, never a coverage score
+    pe = next((e for e in log if e["event"] == "plan" and e.get("coverage")), None)
+    score["covered_frac_planner"] = (pe.get("coverage_after_gate") or {}).get("covered_frac") if pe else None
+    score["covered_frac_planner_pre_gate"] = pe["coverage"]["covered_frac"] if pe else None
+    score["covered_frac_planner_note"] = "sensed-cell self-estimate after gates; upper bound, not a coverage score"
+    score["time_terms_s"] = result.get("time_terms_s")
+    score["n_planned_path_points"] = result.get("n_planned_path_points")
+    result["score"] = score
+    result["runtime_s"] = time.time() - t0
+    result["peak_working_set_mb"] = score_run.peak_working_set_mb()
+    log.append({"event": "capture_summary", **{k: result.get(k) for k in (
+        "n_captures", "n_attempted", "n_planned_path_points", "n_path_points", "n_planned_crane", "n_planned_ground",
+        "n_captured_crane", "n_captured_ground", "n_skipped_collision", "partial", "partial_reasons",
+        "n_views_planned", "n_views_captured", "n_views_not_attempted", "n_views_skipped_collision",
+        "peak_working_set_mb")}})
+    log.append({"event": "done", "result": result})
+    (out / "score.json").write_text(json.dumps(score, indent=1, default=_json), encoding="utf-8")
+    result["output_dir"] = str(out)
+    return result
+
+
+def _json(o):
+    if isinstance(o, np.generic):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    raise TypeError(type(o))
+
+
+def build_parser():
+    ap = argparse.ArgumentParser(description="Run the Small design prototype end to end.")
+    ap.add_argument("--object", default="b787_10", dest="object_id")
+    ap.add_argument("--mode", choices=["continuous", "stop_and_go"], default="continuous")
+    ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--sensor-mode", choices=sorted(SENSOR_MODES), default="motioncam")
+    ap.add_argument("--max-views", type=int, default=None, help="cap captures (smoke tests)")
+    ap.add_argument("--output-dir", default=None)
+    ap.add_argument("--pose-scenario", default=None, help="one scenario for every carrier; default: config pose_assignment, else P1",
+                    choices=["P0_perfect", "P1_tls_targets", "P2_tracker_stop_and_go", "P4_stress"])
+    ap.add_argument("--max-rays", type=int, default=20000, help="pixel grid cap per capture")
+    ap.add_argument("--tls-rays", type=int, default=150000)
+    ap.add_argument("--score-samples", type=int, default=200000)
+    ap.add_argument("--planner", choices=["grid", "coverage"], default="coverage")
+    ap.add_argument("--time-budget-s", type=float, default=None, help="wall-clock cap on the capture loop")
+    ap.add_argument("--mission-time-cap-s", type=float, default=None,
+                    help="simulated mission-time cap; default none = full path")
+    ap.add_argument("--crane-rule", choices=["head_clearance", "legacy"], default=None, help="default: config crane.head_clearance")
+    ap.add_argument("--no-routing", dest="routing", action="store_false", default=None, help="straight lines between views (unsafe; diagnostics)")
+    ap.add_argument("--no-truth-gate", dest="truth_gate", action="store_false", help="skip the truth-side route/eye gate")
+    ap.add_argument("--second-search", action="store_true", help="optional crane sweep + frontier (default off)")
+    ap.add_argument("--search-ray-budget", type=int, default=None)
+    ap.add_argument("--head-radius-m", type=float, default=None)
+    ap.add_argument("--head-up-m", type=float, default=None)
+    ap.add_argument("--head-down-m", type=float, default=None)
+    ap.add_argument("--head-raise-max-m", type=float, default=None)
+    ap.add_argument("--no-balance", dest="balance", action="store_false", help="keep equal-count unit split")
+    ap.add_argument("--no-snap", dest="snap", action="store_false", help="use raw planner bbox views")
+    ap.add_argument("--config", default=str(DEFAULT_CONFIG), dest="config_path")
+    return ap
+
+
+def main(argv=None) -> int:
+    a = vars(build_parser().parse_args(argv))
+    heads = ("head_radius_m", "head_up_m", "head_down_m", "head_raise_max_m")
+    a["rule"] = {"crane_rule": a.pop("crane_rule"), **{k: a.pop(k) for k in heads}}  # None = config default
+    r = run(**a)
+    print(json.dumps({k: v for k, v in r.items() if k != "sensor_ids"}, indent=1, default=_json))
+    return 0 if r["found"] else 2

@@ -1,0 +1,160 @@
+{
+ "item": "Restore useful safe b787 coverage",
+ "status": "PAUSED (conductor stop: host memory). No oracle-off b787 result was completed in this pass, so the targets are NOT met and NOT claimed.",
+ "targets": {
+  "footprint_no_occlusion_accepted_min": 0.2,
+  "low_ground_footprint_min": 0.005,
+  "eyes_exact_clearance_target_m": 0.35,
+  "eyes_hard_floor_m": 0.3,
+  "colliding_segments": 0,
+  "planner": "sensed only; truth oracle OFF; TruthSafety audits only",
+  "note": "footprint is a no-occlusion bound, not a coverage score; the full-mission gate is 10.9% @100 mm and 0.13% @3 mm"
+ },
+ "baseline_truth_filtered_safe_paths": {
+  "label": "TRUTH-FILTERED (oracle on) from safe_paths.json, seed 11, ground 0.40 m",
+  "views_planned": 3600,
+  "views_accepted": 587,
+  "rejected": {
+   "head_clearance": 1943,
+   "leg_truth_collision": 1044,
+   "leg_unroutable_on_sensed_data": 26
+  },
+  "footprint_accepted": 0.0665,
+  "footprint_low_ground_accepted": 0.002,
+  "low_ground_views": {
+   "planned": 83,
+   "accepted": 14,
+   "rejected": 69
+  },
+  "unit_time_s": {
+   "crane0": 3654.798136795512,
+   "crane1": 130.64778705268066,
+   "ground0": 64.01338425106567,
+   "ground1": 171.41095947229167,
+   "ground2": 81.92819611220075,
+   "ground3": 97.79197893306907
+  },
+  "makespan_s": 3654.798136795512
+ },
+ "measured_probes_seed11_ground0p40": {
+  "how": "experiments/_probe_occ.py and _probe_occ2.py: planned eyes audited with safety_eval.TruthSafety (sample 0.1 m, lower bound = distance - 0.05 m); sensed rules applied to the same eyes. No routing in these probes.",
+  "tls_only_plan_standoff_1p0": {
+   "views": 3600,
+   "truth_unsafe_eyes": 1943,
+   "sensed_rule_all_head_voxels_free": {
+    "kept": 397,
+    "kept_unsafe": 73
+   },
+   "sensed_rule_no_occupied_voxel": {
+    "kept": 955,
+    "kept_unsafe": 322
+   }
+  },
+  "search_on_plan_standoff_1p0": {
+   "views": 6014,
+   "ground": 302,
+   "truth_unsafe_eyes": 720,
+   "unsafe_ground": 223,
+   "unsafe_inside_or_touching_lb0": 193,
+   "rule_eye_to_aim_free": {
+    "kept": 3057,
+    "kept_unsafe": 352
+   },
+   "rule_eye_to_aim_free_plus_no_occupied_within_head+0.3": {
+    "kept": 1426,
+    "kept_unsafe": 46,
+    "kept_ground": 30
+   },
+   "rule_eye_to_aim_free_plus_no_occupied_within_head+0.55": {
+    "kept": 193,
+    "kept_unsafe": 14
+   }
+  },
+  "search_on_plan_standoff_1p4": {
+   "views": 3918,
+   "ground": 209,
+   "truth_unsafe_eyes": 368,
+   "unsafe_ground": 125,
+   "rule_eye_to_aim_free": {
+    "kept": 1833,
+    "kept_unsafe": 104
+   },
+   "rule_eye_to_aim_free_plus_no_occupied_within_head+0.3": {
+    "kept": 1657,
+    "kept_unsafe": 19,
+    "kept_ground": 18,
+    "kept_unsafe_ground": 7,
+    "kept_below_0p35": 32
+   },
+   "rule_eye_to_aim_free_plus_no_occupied_within_head+0.55": {
+    "kept": 1005,
+    "kept_unsafe": 4,
+    "kept_ground": 10,
+    "kept_unsafe_ground": 2,
+    "kept_below_0p35": 7
+   }
+  },
+  "read": "Search-on data plus a 1.4 m stand-off plus the occupancy eye rule cut truth-unsafe eyes from 1943 to 4, while keeping 1005 views. It never reached zero on any setting tried. Footprint, routing and makespan for these kept sets were not measured: the full b787 runs were stopped first."
+ },
+ "measured_limit_and_blocker": {
+  "best_measured_sensed_only_eye_set": "1005 eyes kept, 4 still under 0.3 m (2 ground), 7 under 0.35 m; seed 11, ground 0.40 m, stand-off 1.4 m, inflate 0.55 m",
+  "blocker_1": "0.5 m occupancy voxels cannot certify 0.3 m clearance near surface the search never sensed (thin parts, gear, wing edges). Raising inflate to 0.8 m left 3 unsafe of 10 kept, so zero unsafe at useful counts was not shown.",
+  "blocker_2": "Full b787 oracle-off runs (route + audit) were not completed: 4 parallel runs hit MemoryError (estimate_normals allocates (cells x viewpoints) arrays, 483 viewpoints after the sweep), a later run was stopped for host memory.",
+  "next": [
+   "single b787 run (seed 11, ground 0.40) of experiments/safe_coverage.py when memory allows (about 2-3 GB peak)",
+   "cap viewpoints passed to estimate_normals (e.g. stations + 50 sweep eyes) to cut memory",
+   "finer second-search voxel (0.25 m) near the object to tighten the sensed rule; or reject eyes whose kept-unsafe pattern is ground (2 of 4)"
+  ]
+ },
+ "code_built_sensed_only": {
+  "integration.sensed_state": "occupancy state with the floor layer removed unless the voxel above is occupied",
+  "integration.occupancy_eye_ok": "eye->aim through FREE voxels and no OCCUPIED voxel within head + inflate",
+  "integration.forbidden_grid": "dilated forbidden-voxel grid (not FREE, or OCCUPIED within the inflated head) for O(1) travel checks",
+  "integration.OccupancyRouter": "Router whose travel must stay in FREE voxels away from OCCUPIED ones (sensed only)",
+  "integration._routed_path": "route-aware ordering: a view unroutable on sensed data is retried once at the end of its unit's route (no truth input)",
+  "experiments/safe_coverage.py": "oracle-off plan, then audit: safety_eval eyes + segments, exact point-to-triangle eye clearance (trimesh.proximity, 0.1 m probes, bound subtracted), different-seed surface sample for swept segments, footprint and low-ground footprint, makespan, labelled truth-filtered fallback"
+ },
+ "tests": {
+  "command": ".venv/Scripts/python -m pytest prototype/tests/test_integration.py -q -k \"sensed_state or occupancy_eye or occupancy_router or retried_later\"",
+  "result": "4 passed (focused, light). Full test_integration.py last run: 44 passed before these additions; not rerun in this pass (memory stop).",
+  "new_tests": [
+   "test_sensed_state_drops_the_floor_but_keeps_the_object",
+   "test_occupancy_eye_rule_rejects_eyes_inside_or_too_close_and_keeps_clear_ones",
+   "test_occupancy_router_never_crosses_unseen_space",
+   "test_unroutable_view_is_retried_later_not_dropped_at_once"
+  ]
+ },
+ "deferred": [
+  "seed 23",
+  "ground 0.36 m",
+  "unit balance result (the harness rebalances by time before routing; not measured)"
+ ],
+ "ownership": "physical_clearance.py and its tests not touched; safety_eval.py not edited",
+ "thin_part_fix_light_tests": {
+  "date": "2026-12-19",
+  "scope": "small synthetic only; no b787 load, no mission run, no background job (memory hold)",
+  "finding": "Root cause of thin-part misses in the sensed rule: in the 0.5 m log-odds grid, miss rays passing through a voxel erase a thin part inside it. Synthetic 0.06 m pole, 3 m tall, scanned from 5 stations: 60 raw hits on the pole, 0 of 6 pole voxels OCCUPIED. All 6 test eyes 0.3 m from the pole are truth-unsafe (lower bound 0.0 m); the voxel-only rule kept 6/6 (inflate 0.3 and 0.55).",
+  "fix": "integration.sensed_point_clearance: exact head-cylinder distance to the RAW sensed hit points (cKDTree, no voxels); occupancy_eye_ok(points=..., point_clearance_m=...) applies it after the voxel rule. Sensed data only, no mesh.",
+  "result": {
+   "thin_pole_unsafe_eyes_kept": {
+    "voxel_only": 6,
+    "with_sensed_point_rule": 0,
+    "of": 6
+   },
+   "far_side_clear_eyes": "kept >= 3 of 6, all with truth clearance >= 0.35 m"
+  },
+  "tests": {
+   "command": ".venv/Scripts/python -m pytest prototype/tests/test_integration.py -q -k \"thin_pole or truly_clear or cylinder_geometry or sensed_state or occupancy_eye or occupancy_router or retried_later or crane_lifts or ground_bot or gate_rejects\"",
+   "result": "10 passed",
+   "new": [
+    "test_voxel_rule_misses_a_thin_pole_and_the_sensed_point_rule_catches_it",
+    "test_sensed_point_rule_keeps_eyes_that_are_truly_clear",
+    "test_sensed_point_clearance_matches_cylinder_geometry"
+   ]
+  },
+  "not_done": [
+   "not applied to b787 (heavy run on hold): whether the 4 remaining b787 misses had sensed hits nearby is unknown; a part with NO sensed hit stays invisible to any sensed-only rule",
+   "safe_coverage.py does not pass points= yet; wire it (merged second-search points) on the next heavy run"
+  ]
+ }
+}

@@ -1,0 +1,383 @@
+{
+ "item": "physical clearance envelopes (simulator-side)",
+ "module": "prototype/physical_clearance.py",
+ "tests": "prototype/tests/test_physical_clearance.py",
+ "pytest_command": "set PYTHONPATH=. ; .venv/Scripts/python -m pytest prototype/tests/test_physical_clearance.py -v   (b787 test needs PHYS_CLEAR_B787_CACHE=<pkl from prototype/experiments/body_clearance_plan.py>; not run here)",
+ "pytest_result": [
+  "prototype/tests/test_physical_clearance.py::test_exact_point_to_triangle_on_cube PASSED [ 11%]",
+  "prototype/tests/test_physical_clearance.py::test_min_dist_matches_exact_and_caps PASSED [ 22%]",
+  "prototype/tests/test_physical_clearance.py::test_cylinder_envelope_distance PASSED [ 33%]",
+  "prototype/tests/test_physical_clearance.py::test_cable_clear_and_pierced PASSED [ 44%]",
+  "prototype/tests/test_physical_clearance.py::test_wheel_band_below_gate_start_is_caught PASSED [ 55%]",
+  "prototype/tests/test_physical_clearance.py::test_ground_sensor_body_depends_on_tilt PASSED [ 66%]",
+  "prototype/tests/test_physical_clearance.py::test_unmodeled_parts_are_explicit_not_clear PASSED [ 77%]",
+  "prototype/tests/test_physical_clearance.py::test_segments_report_swept_parts PASSED [ 88%]",
+  "prototype/tests/test_physical_clearance.py::test_b787_saved_plan_reaudit SKIPPED [100%]",
+  "=================== 8 passed, 1 skipped, 1 warning in 2.54s ==================="
+ ],
+ "pytest_returncode": 0,
+ "analytic_tests_cover": [
+  "exact point-to-triangle on a cube (face, corner, on-surface)",
+  "prefilter returns exact value and caps far points",
+  "cylinder envelope distance",
+  "cable clear and pierced",
+  "wheel band z<0.10 m caught while the 0.10 m gate cylinder sees only a 0.02 m gap",
+  "ground sensor body up vs down tilt (2.0 vs 1.85 m)",
+  "unmodeled arm/tracker report modeled=False",
+  "swept chassis/head legs"
+ ],
+ "api": "audit_plan(plan, object_mesh, ceiling_z, floor_z=0.0, parts=None, margins=(0.1,0.3), step_m=0.05, leg_step_m=0.25, cap_m=2.0) -> {parts, segments, settings}; summarize(res)",
+ "b787_partial_reaudit": {
+  "status": "PARTIAL - not the full plan. The full b787 re-audit was stopped (memory); the full earlier audit is separate evidence in prototype/experiments/results/body_clearance_audit.json (cable 54/533 eyes pierce the mesh, ground body disc min 0.141 m, exact min leg 0.0959 m).",
+  "selection": {
+   "n_views": 20,
+   "view_indices": [
+    584,
+    212,
+    159,
+    561,
+    154,
+    566,
+    5,
+    167,
+    108,
+    152,
+    432,
+    471,
+    382,
+    347,
+    460,
+    210,
+    76,
+    10,
+    11,
+    24
+   ],
+   "n_crane": 17,
+   "n_ground": 3,
+   "how": "10 of the 30 lowest sampled-clearance crane eyes and 6 random crane eyes from the earlier audit, the lowest-z crane eye, and the 3 lowest ground views",
+   "legs": [
+    {
+     "unit": "ground3",
+     "index": 31,
+     "earlier_exact_m": 0.0959057486591114
+    },
+    {
+     "unit": "ground2",
+     "index": 20,
+     "earlier_exact_m": 0.16731842441996594
+    },
+    {
+     "unit": "ground3",
+     "index": 32,
+     "earlier_exact_m": 0.1988000947720966
+    },
+    {
+     "unit": "ground1",
+     "index": 37,
+     "earlier_exact_m": 0.21904153132913873
+    },
+    {
+     "unit": "ground3",
+     "index": 33,
+     "earlier_exact_m": 0.2232575536403267
+    }
+   ],
+   "legs_how": "5 worst saved legs by earlier sampled clearance"
+  },
+  "audit_seconds": 27.7,
+  "leg_step_m": 0.1,
+  "summary_min_distance_and_collisions": {
+   "crane_cable": [
+    -0.04564141787780095,
+    5
+   ],
+   "crane_head": [
+    0.3489431861978851,
+    0
+   ],
+   "crane_sensor_body": [
+    0.8411177465039756,
+    0
+   ],
+   "ground_chassis": [
+    0.4784607889888095,
+    0
+   ],
+   "ground_wheels": [
+    0.48446178812410995,
+    0
+   ],
+   "ground_sensor_body": [
+    0.8718737595944828,
+    0
+   ],
+   "ground_mast": [
+    0.8293185789312753,
+    0
+   ],
+   "crane_arm": [
+    null,
+    null
+   ],
+   "crane_tracker": [
+    null,
+    null
+   ],
+   "ground_arm": [
+    null,
+    null
+   ],
+   "ground_chassis_swept": [
+    0.32415930814189725,
+    0
+   ],
+   "ground_wheels_swept": [
+    0.39460319137068106,
+    0
+   ],
+   "ground_head_swept": [
+    0.09269464147469339,
+    0
+   ]
+  },
+  "parts": {
+   "crane_cable": {
+    "modeled": true,
+    "source": "estimate",
+    "n_checked": 17,
+    "min_distance_m": -0.04564141787780095,
+    "n_collisions": 5,
+    "n_below_margin": {
+     "0.1": 5,
+     "0.3": 5
+    },
+    "worst": {
+     "view": 5,
+     "eye": [
+      -10.858242461532804,
+      28.742492851541257,
+      6.330804224895408
+     ]
+    }
+   },
+   "crane_head": {
+    "modeled": true,
+    "source": "config crane.head_clearance (placeholder)",
+    "n_checked": 17,
+    "min_distance_m": 0.3489431861978851,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "view": 2,
+     "eye": [
+      -11.515370140663398,
+      3.637204134517418,
+      3.6793010243715143
+     ]
+    }
+   },
+   "crane_sensor_body": {
+    "modeled": true,
+    "source": "estimate",
+    "n_checked": 17,
+    "min_distance_m": 0.8411177465039756,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "view": 11,
+     "eye": [
+      -30.502856880980357,
+      -1.026244972329616,
+      11.595649186591599
+     ]
+    }
+   },
+   "ground_chassis": {
+    "modeled": true,
+    "source": "repo_asset mir250 collision bounds; sensor_offset is an estimate (sensor over body centre)",
+    "n_checked": 3,
+    "min_distance_m": 0.4784607889888095,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "view": 19,
+     "eye": [
+      -1.5298089543051565,
+      2.9998392865421963,
+      0.4
+     ]
+    }
+   },
+   "ground_wheels": {
+    "modeled": true,
+    "source": "estimate: wheel radius 0.1 m (URDF) applied to the whole footprint, conservative",
+    "n_checked": 3,
+    "min_distance_m": 0.48446178812410995,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "view": 19,
+     "eye": [
+      -1.5298089543051565,
+      2.9998392865421963,
+      0.4
+     ]
+    }
+   },
+   "ground_sensor_body": {
+    "modeled": true,
+    "source": "estimate",
+    "n_checked": 3,
+    "min_distance_m": 0.8718737595944828,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "view": 19,
+     "eye": [
+      -1.5298089543051565,
+      2.9998392865421963,
+      0.4
+     ]
+    }
+   },
+   "ground_mast": {
+    "modeled": true,
+    "source": "estimate",
+    "n_checked": 3,
+    "min_distance_m": 0.8293185789312753,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "view": 19,
+     "eye": [
+      -1.5298089543051565,
+      2.9998392865421963,
+      0.4
+     ]
+    }
+   },
+   "crane_arm": {
+    "modeled": false,
+    "source": "unmodeled: no arm/trolley dimensions in repo",
+    "min_distance_m": null,
+    "n_collisions": null
+   },
+   "crane_tracker": {
+    "modeled": false,
+    "source": "unmodeled: no tracker mount geometry in repo",
+    "min_distance_m": null,
+    "n_collisions": null
+   },
+   "ground_arm": {
+    "modeled": false,
+    "source": "unmodeled",
+    "min_distance_m": null,
+    "n_collisions": null
+   }
+  },
+  "segments": {
+   "ground_chassis_swept": {
+    "modeled": true,
+    "source": "repo_asset mir250 collision bounds; sensor_offset is an estimate (sensor over body centre)",
+    "n_checked": 5,
+    "min_distance_m": 0.32415930814189725,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "unit": "ground3#0",
+     "leg": 0,
+     "a": [
+      27.752915981038807,
+      -1.2554790279859371,
+      0.4
+     ],
+     "b": [
+      27.533509874286324,
+      0.18449198430553793,
+      0.4
+     ]
+    }
+   },
+   "ground_wheels_swept": {
+    "modeled": true,
+    "source": "estimate: wheel radius 0.1 m (URDF) applied to the whole footprint, conservative",
+    "n_checked": 5,
+    "min_distance_m": 0.39460319137068106,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 0,
+     "0.3": 0
+    },
+    "worst": {
+     "unit": "ground3#0",
+     "leg": 0,
+     "a": [
+      27.752915981038807,
+      -1.2554790279859371,
+      0.4
+     ],
+     "b": [
+      27.533509874286324,
+      0.18449198430553793,
+      0.4
+     ]
+    }
+   },
+   "ground_head_swept": {
+    "modeled": true,
+    "source": "config ground.head_clearance (placeholder)",
+    "n_checked": 5,
+    "min_distance_m": 0.09269464147469339,
+    "n_collisions": 0,
+    "n_below_margin": {
+     "0.1": 1,
+     "0.3": 5
+    },
+    "worst": {
+     "unit": "ground3#0",
+     "leg": 0,
+     "a": [
+      27.752915981038807,
+      -1.2554790279859371,
+      0.4
+     ],
+     "b": [
+      27.533509874286324,
+      0.18449198430553793,
+      0.4
+     ]
+    }
+   }
+  },
+  "caveat": "minima over a hand-picked subset, so they are upper bounds on the plan-wide minimum, not the plan result."
+ },
+ "limits": [
+  "Envelope dimensions come from config / repo asset / estimate, each labelled in parts[*].source; no vendor figures asserted.",
+  "Arm, tracker: modeled=False, no distance.",
+  "Collision = distance < 0.01 m to the surface; an envelope fully inside a non-watertight mesh with no surface contact is not detected.",
+  "Ground heading: boresight yaw at views, travel direction on legs; sensor over chassis centre (estimate)."
+ ],
+ "not_wired": "integration.py, safety_eval.py, planner untouched. The integrator calls audit_plan on the accepted plan and fails on n_collisions>0 or distance below a chosen margin."
+}

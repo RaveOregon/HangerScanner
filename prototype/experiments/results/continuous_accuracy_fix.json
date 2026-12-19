@@ -1,0 +1,67 @@
+{
+ "item": "continuous-capture accuracy (matrix M2, L_shape_x2)",
+ "verdict": "Not a continuous-mode bug. The 161 mm vs 6.4 mm gap is floor returns (z~0) kept in the saved cloud and scored as object error. With floor points dropped (z <= 0.02 m) continuous is 1.07-1.28 mm vs stop 0.83-0.97 mm. Mean gap 0.22 mm; seed-11 gap 0.31 mm.",
+ "cause": {
+  "primary": "Crop box (integration.crop_box) keeps the floor: lo z = bbox min - 0.5 clipped to hangar floor. Continuous captures every path point (10 Hz) incl. travel samples where ground0 looks down (z-axis z=-0.38..-0.54) at 0.4-0.5 m height: 5-100% of returns of those captures are floor. Stop views are aimed at the object, so seed 11 happens to have 0.2% floor. Stop mode is also hit when its views see floor: seed 12 stop = 19.9 mm raw.",
+  "where": "prototype/integration.py _CloudSink.flush / crop_box (owned by another agent; not edited)",
+  "ruled_out": {
+   "pose_timestamp": "est-vs-actual pose error per capture max 0.001 mm over 51 continuous captures (timestamp_error_s base 1e-6 s)",
+   "velocity_double_or_wrong_frame": "velocities() are world-frame finite differences, speed <= 0.5 m/s; ConstantAccelPose asked at local t=0 (already fixed); rotation diff 0",
+   "skew": "exposure 1e-5 s * 0.5 m/s = 0.005 mm (0.0005 mm at 0.05 m/s)",
+   "padding_samples": "bad points were all z in [-0.003, 0.004] i.e. floor, not off-surface padding"
+  },
+  "residual_gap": "0.2 mm mean (0.31 mm seed 11). Pose noise is the same distribution in both modes (sigma 1 mm/axis, 0.005 deg; mean pose err 1.77 vs 1.71 mm); continuous has 51 draws vs 12 (max 4.3 vs 2.6 mm) and a different/longer view set. Seed spread of stop alone is 0.83-0.97 mm."
+ },
+ "before_rms_point_to_mesh_mm": {
+  "continuous_seed11": 162.2,
+  "stop_seed11": 6.41,
+  "continuous_seed13": 100.4,
+  "stop_seed12": 19.9
+ },
+ "after_floor_removed_rms_mm": {
+  "continuous": {
+   "11": 1.28,
+   "12": 1.07,
+   "13": 1.07
+  },
+  "stop_and_go": {
+   "11": 0.97,
+   "12": 0.83,
+   "13": 0.96
+  },
+  "mean_gap_mm": 0.22,
+  "seed11_gap_mm": 0.31,
+  "margins_tested_m": [
+   0.015,
+   0.02,
+   0.03
+  ],
+  "note": "same result for all margins"
+ },
+ "per_sensor_rms_after_mm_seed11": {
+  "continuous": {
+   "ground0": 1.43,
+   "crane0": 1.78,
+   "ground3": 0.89
+  },
+  "stop": {
+   "ground0": 1.0,
+   "crane0": 0.76,
+   "ground3": 1.45
+  }
+ },
+ "skew_estimate_mm": {
+  "continuous_0.5mps": 0.005,
+  "exposure_s": 1e-05
+ },
+ "repro": [
+  ".venv/Scripts/python prototype/run_small.py --object L_shape_x2 --mode continuous --seed 11 --max-rays 3000 --score-samples 20000 --output-dir prototype/outputs/fix_check/L_continuous",
+  ".venv/Scripts/python prototype/experiments/diag_continuous.py <same args> (per-capture pose error, speed, floor fraction)",
+  ".venv/Scripts/python prototype/experiments/diag_cloud_error.py <run_dir> L_shape_x2 (error by sensor)",
+  ".venv/Scripts/python prototype/experiments/floor_filter_rescore.py <run_dir> L_shape_x2 0.02 (diagnostic only, not a production filter)"
+ ],
+ "patch": "prototype/experiments/results/continuous_fix_integration.patch (optional suggestion for the integration owner: drop cloud points below floor+0.02 m in _CloudSink; not applied; production floor-crop is the integration owner's call)",
+ "files_edited": "none of continuous_adapter.py, paths.py, sensors, integration.py, coverage_planner.py. Added experiments/diag_*.py, floor_filter_rescore.py, tests/test_continuous_accuracy.py (real test). Nothing written to prototype/tests except that test file; my commands did not overwrite test_boundaries.py.",
+ "tests_run": "pytest test_continuous_accuracy.py test_continuous_adapter.py test_sensors.py: 17 passed (before adding my 1 test); mission runs: L_shape_x2 x 2 modes x 3 seeds, max-rays 3000, score-samples 20000, one process at a time",
+ "implication": "Medium plan's continuous speed is not undermined by accuracy. Fix the evaluation: floor returns must be cropped from the estimated cloud for both modes, or the score flags it. Not done for thin_pole/small_cube."
+}

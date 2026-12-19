@@ -1,0 +1,76 @@
+{
+  "generated": "2026-12-18T23:37:11",
+  "command": ".venv/Scripts/python -m pytest prototype/web/tests -q",
+  "runner_used": "tests/fake_runner.py through the real subprocess adapter (no b787 mission launched)",
+  "checks": [
+    {
+      "test": "lifecycle_and_ply",
+      "passed": true,
+      "job_status": "done",
+      "ply_bytes": 128
+    },
+    {
+      "test": "ascii_stl_and_uppercase_ext",
+      "passed": true
+    },
+    {
+      "test": "bad_inputs",
+      "passed": true,
+      "codes": {
+        "wrong_ext": 400,
+        "exe_traversal_name": 400,
+        "empty": 400,
+        "garbage": 400,
+        "too_large": 413
+      }
+    },
+    {
+      "test": "traversal",
+      "passed": true,
+      "id_codes": [
+        404,
+        404,
+        404,
+        404,
+        404
+      ],
+      "file_codes": [
+        404,
+        404,
+        404,
+        404
+      ]
+    },
+    {
+      "test": "failed_runner",
+      "passed": true,
+      "error": "runner exit 3",
+      "noply_error": "no cloud.ply produced"
+    },
+    {
+      "test": "missing_runner",
+      "passed": true,
+      "error": "FileNotFoundError: [WinError 2] The system cannot find the file specified"
+    },
+    {
+      "test": "isolation",
+      "passed": true,
+      "sizes": [
+        134,
+        234
+      ]
+    },
+    {
+      "test": "no_shell",
+      "passed": true
+    }
+  ],
+  "skipped": [
+    "Real run_small.py not launched (tiny-fixture rule); default command only built, not executed.",
+    "Runner has no STL input flag (only --object id): upload is stored but the default command does not consume it. A runner adapter is needed later.",
+    "No httpx installed, so tests use a live uvicorn thread + urllib instead of TestClient.",
+    "Concurrency limit, auth, job retention/cleanup and kill-on-shutdown not implemented.",
+    "STL validation is structural only (binary size match or 'solid' header), not mesh watertightness.",
+    "Browser UI page not exercised."
+  ]
+}
