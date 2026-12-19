@@ -340,3 +340,21 @@ def test_hypothesis_targets_win_a_view_of_an_unseen_top_without_entering_the_saf
     assert on.stats["n_targets"] == 16 and on.stats["n_targets_covered"] > 8 and on.stats["n_views_seeing_targets"] >= 1
     assert on.stats["n_cells"] == off.stats["n_cells"] and on.stats["covered_frac"] >= off.stats["covered_frac"] - 1e-9
     assert len(on.uncovered) <= on.stats["n_cells"]
+
+
+def test_underside_targets_get_ground_eyes_below_and_respect_eye_ok():
+    """A table top is sensed from above only; its underside (normal -z) is a hypothesis. Ground eyes at pose heights
+    under it must cover the targets; an eye_ok veto removes them."""
+    x, y = np.meshgrid(np.arange(-1.0, 1.0, 0.1), np.arange(-1.0, 1.0, 0.1))
+    top = np.c_[x.ravel(), y.ravel(), np.full(x.size, 1.2)]
+    gx, gy = np.meshgrid(np.arange(-0.75, 1.0, 0.5), np.arange(-0.75, 1.0, 0.5))
+    under = {"points": np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.1)], "normals": np.tile([0, 0, -1.0], (gx.size, 1))}
+    kw = dict(KW, n_crane=1, n_ground=2, viewpoints=[[0.0, 0.0, 6.0]], pose_heights=(0.4, 0.6, 1.0), ground_z=(0.4, 1.0))
+    on = C.plan_coverage_views(top, HANGAR, targets=under, **kw)
+    assert on.stats["n_targets_covered_down"] > 8
+    assert any(v.unit == "ground" and v.pose[2, 2] > 0.3 for v in on.views)          # a ground eye looking up
+    off = C.plan_coverage_views(top, HANGAR, **kw)
+    assert not any(v.unit == "ground" and v.pose[2, 2] > 0.3 for v in off.views)      # nothing earns credit from below
+    veto = C.plan_coverage_views(top, HANGAR, targets={**under, "eye_ok": lambda e: np.zeros(len(e), bool)}, **kw)
+    assert veto.stats["n_target_eyes_rejected_not_free"] > 0                           # only target-made eyes are vetoed
+    assert veto.stats["n_targets_covered_down"] <= on.stats["n_targets_covered_down"]

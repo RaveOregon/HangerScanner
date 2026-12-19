@@ -397,8 +397,10 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     (the cable column from the head to the roof).
     alt_angles_deg: when every stand-off of a cell's normal view fails a rule, also try directions tilted by these angles
     (`alternative_dirs`) at every stand-off; the mildest feasible tilt, then the nearest stand-off, replaces the view.
-    targets: optional dict(points (M,3), normals (M,3)): hypothesis surface the search could NOT see (e.g. second-search
-    frontier: unknown voxels next to occupied ones with free space above, normal +z). They earn credit in view selection
+    targets: optional dict(points (M,3), normals (M,3), eye_ok=None): hypothesis surface the search could NOT see (e.g.
+    second-search frontier: unknown voxels next to occupied ones with free space on one face, normal = that face).
+    Each target gets a normal-view eye per stand-off and, unless it faces up, ground-ring eyes at the pose heights;
+    eye_ok(eyes) -> bool may veto those eyes (e.g. not in known-free space). They earn credit in view selection
     (so a view of an unseen top or frontier can win) but are never used by the safety rules and are not in covered_frac,
     which stays over sensed cells; stats report n_targets / n_targets_covered.
     point_station / station_pos: per search point, the index of the TLS station whose scan measured it, and the station
@@ -467,13 +469,29 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
         aims.append(np.asarray(frontier["aims"], float).reshape(-1, 3))
         sof.append(np.linalg.norm(eyes[-1] - aims[-1], axis=1))
         grp.append(nc * (1 + len(zgs) * len(az)) + np.arange(n_frontier))
-    if n_tg:   # each hypothesis target gets its own normal-view group (one eye per stand-off), same checks as any eye
+    n_tg_eyes_rejected = 0
+    if n_tg:   # hypothesis targets: a normal-view group per target, plus ground-ring groups for undersides and sides
         tbase = nc * (1 + len(zgs) * len(az)) + n_frontier
+        tc, tnv, tix = cr_cells[nc:], cr_normals[nc:], np.arange(n_tg)
+        t_eye_ok = targets.get("eye_ok") if isinstance(targets, dict) else None
+        te, ta, ts, tg = [], [], [], []
         for so in sos:
-            eyes.append(cr_cells[nc:] + cr_normals[nc:] * so)
-            aims.append(cr_cells[nc:])
-            sof.append(np.full(n_tg, so))
-            grp.append(tbase + np.arange(n_tg))
+            te.append(tc + tnv * so); ta.append(tc); ts.append(np.full(n_tg, so)); tg.append(tbase + tix)
+            low = tnv[:, 2] <= 0.5                         # not a top: ground eyes at pose heights may see it
+            for hi_, zg in enumerate(zgs):
+                dz = tc[:, 2] - zg
+                m = low & (np.abs(dz) < so)
+                h = np.sqrt(so ** 2 - dz[m] ** 2)
+                for ai, a in enumerate(az):
+                    te.append(np.stack([tc[m, 0] + h * math.cos(a), tc[m, 1] + h * math.sin(a), np.full(int(m.sum()), zg)], 1))
+                    ta.append(tc[m]); ts.append(np.full(int(m.sum()), so))
+                    tg.append(tbase + n_tg * (1 + hi_ * len(az) + ai) + tix[m])
+        te, ta, ts, tg = np.vstack(te), np.vstack(ta), np.concatenate(ts), np.concatenate(tg)
+        if t_eye_ok is not None and len(te):   # e.g. eye must be in known-free space of the search grid
+            k_ = np.asarray(t_eye_ok(te), bool)
+            n_tg_eyes_rejected = int((~k_).sum())
+            te, ta, ts, tg = te[k_], ta[k_], ts[k_], tg[k_]
+        eyes.append(te); aims.append(ta); sof.append(ts); grp.append(tg)
     eyes, aims, sof, grp = np.vstack(eyes), np.vstack(aims), np.concatenate(sof), np.concatenate(grp)
     n_raw = len(eyes)
 
@@ -644,7 +662,10 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
              "n_views_saved_by_alternatives": len(saved),
              "n_views_saved_by_tilt": int(sum(prf_sel[i] > 0 for i in saved)),
              "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved)),
-             "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets}
+             "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets,
+             "n_target_eyes_rejected_not_free": n_tg_eyes_rejected,
+             "n_targets_by_face": dict(targets.get("n_by_face", {})) if isinstance(targets, dict) and n_tg else {},
+             "n_targets_covered_down": int(covered_all[nc:][cr_normals[nc:, 2] < -0.5].sum()) if n_tg else 0}
     if diagnose:
         stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
     out = CoveragePlan(routed, stats, cells[~covered], diag)

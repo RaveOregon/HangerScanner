@@ -288,14 +288,38 @@ def _map_floor_z(hangar_mesh):
     return float(zs[np.argmax(np.bincount(inv, weights=hangar_mesh.area_faces[up]))])
 
 
-def _foreground(sim, stations, dirs_for, rng, sigma, planner):
+def ray_changes(live, ref, station, range_tol_m=0.01, dir_tol=2e-4):
+    """Change detection along the ray (sensor data only): the live and the empty-hangar reference scan share the
+    station and the ray directions, so each live return is matched to the reference return of the same ray (unit
+    directions within `dir_tol`) and flagged when it is SHORTER by more than `range_tol_m` (something now stands in
+    front of the hangar surface). Catches objects within the 0.25 m distance tolerance of the floor or a wall (a 2 cm
+    plate on the floor). Returns (changed, matched) masks over `live`.
+    shortcut: assumes the reference survey reuses the station positions and the dome (as the sim does)."""
+    live, ref = np.asarray(live, float).reshape(-1, 3), np.asarray(ref, float).reshape(-1, 3)
+    if not len(live) or not len(ref):
+        return np.zeros(len(live), bool), np.zeros(len(live), bool)
+    st = np.asarray(station, float)
+    dl, dr = live - st, ref - st
+    rl, rr = np.linalg.norm(dl, axis=1), np.linalg.norm(dr, axis=1)
+    dd, j = cKDTree(dr / rr[:, None]).query(dl / rl[:, None])
+    matched = dd < dir_tol
+    return matched & (rl < rr[j] - range_tol_m), matched
+
+
+def _foreground(sim, stations, dirs_for, rng, sigma, planner, change=None):
     live = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M) for s in stations]
     ref = [sim.tls_scan(s, dirs_for(s), rng, sigma, TLS_RANGE_M, empty=True) for s in stations]
+    ch = dict(range_tol_m=0.01, dir_tol=2e-4, enabled=True)
+    ch.update(change or {})
+    changed = np.concatenate([ray_changes(l_, r_, s_, ch["range_tol_m"], ch["dir_tol"])[0] if ch["enabled"]
+                              else np.zeros(len(l_), bool) for l_, r_, s_ in zip(live, ref, stations)])
     sid = np.concatenate([np.full(len(x), i) for i, x in enumerate(live)])  # which station's scan each point is from
     live, ref = np.vstack(live), np.vstack(ref)
     d, _ = cKDTree(ref).query(live)
-    fg, fg_sid = live[d > 0.25], sid[d > 0.25]  # shortcut: 0.25 m background tolerance; objects within it of walls are lost
-    floor = fit_floor_plane(live[d <= 0.25], sim.known_hangar)  # live floor returns this run measured
+    # shortcut: 0.25 m background tolerance; objects within it of walls/floor are recovered by ray_changes only
+    is_fg = (d > 0.25) | changed
+    fg, fg_sid = live[is_fg], sid[is_fg]
+    floor = fit_floor_plane(live[~is_fg], sim.known_hangar)  # live floor returns this run measured
     cap = {"sensor_id": "tls0", "points_sensor": fg, "pose": np.eye(4), "timestamp": 0.0,
            "sensor_type": "tls"}
     found = planner.extract_foreground([cap])
@@ -319,7 +343,7 @@ def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
     sigma = tls["sigma_range_mm"] / 1000
     planner = SmallPlanner(sim.known_hangar, min_cluster_points=3, voxel=SEARCH_VOXEL_M)
     dome = _dirs(n_rays)
-    fg, n_live, found = _foreground(sim, stations, lambda s: dome, rng, sigma, planner)
+    fg, n_live, found = _foreground(sim, stations, lambda s: dome, rng, sigma, planner, cfg.get("tls_change"))
     log.append({"event": "search_coarse", "stations": [s.tolist() for s in stations], "live_points": n_live,
                 "foreground_points": len(fg), "found": bool(found.found)})
     for _ in range(MAX_ROI_PASSES if found.found else 0):
@@ -332,7 +356,7 @@ def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
             return _dirs(n_rays, v, min(math.pi / 2, math.asin(min(1.0, r / np.linalg.norm(v))) + 0.02))
 
         fg, n_live, new = _foreground(sim, stations, roi, rng, sigma,
-                                      SmallPlanner(sim.known_hangar, voxel=SEARCH_VOXEL_M))
+                                      SmallPlanner(sim.known_hangar, voxel=SEARCH_VOXEL_M), cfg.get("tls_change"))
         grew = new.found and np.any(new.bbox_max - new.bbox_min > 1.02 * (found.bbox_max - found.bbox_min))
         found = new if new.found else found
         if not grew:
@@ -503,12 +527,85 @@ def separation_check(path, min_sep_m: float, dt: float = 0.5, polylines=None, sp
             "note": "xy distance between carrier origins; footprint not subtracted"}
 
 
-def frontier_targets(frontier, cfg: dict, cell: float = 0.25):
-    """Hypothesis surface for the planner from the second search's frontier (estimated data only): each frontier voxel
-    (unknown, touching an occupied voxel, free above) becomes a (voxel/cell)^2 grid of target points at its centre
-    height, normal +z. None when there is no frontier or second_search.frontier_targets is false."""
+_FACES = {"top": (2, 1), "under": (2, -1), "+x": (0, 1), "-x": (0, -1), "+y": (1, 1), "-y": (1, -1)}
+
+
+def grid_frontier_targets(grid, cfg: dict, cell: float = 0.25):
+    """Hypothesis surface on every face from the search occupancy grid (estimated data only): an UNKNOWN voxel that
+    touches an OCCUPIED voxel and has a FREE neighbour across face f is surface the search never saw, facing f
+    (tops, undersides, unseen sides). Each becomes a (voxel/cell)^2 grid of points on its mid-plane, normal = f.
+    Ranked by unknown neighbours (as frontier_candidates), capped at second_search.max_target_voxels.
+    eye_ok: a target's eye must be in a FREE voxel or outside the grid (never in unknown or occupied space)."""
+    from prototype.search_stage import FREE, OCCUPIED, UNKNOWN
     ssc = cfg.get("second_search", {})
-    if frontier is None or not ssc.get("frontier_targets", True) or not len(frontier.get("aims", ())):
+    faces = ssc.get("target_faces", list(_FACES))
+    st = grid.state()
+    occ, unk = st == OCCUPIED, st == UNKNOWN
+    pad = np.pad(occ, 1)
+    nb_occ = np.zeros(st.shape, bool)
+    for ax in range(3):
+        for sg in (-1, 1):
+            sl = [slice(1, -1)] * 3
+            sl[ax] = slice(1 + sg, st.shape[ax] + 1 + sg)
+            nb_occ |= pad[tuple(sl)]
+    fpad = np.pad(st == FREE, 1)
+    upad = np.pad(unk, 1).astype(np.int16)
+    v = float(grid.v)
+    k = max(1, int(round(v / cell)))
+    off = (np.arange(k) + 0.5) / k * v - v / 2
+    ga, gb = [a.ravel() for a in np.meshgrid(off, off)]
+    rows, n_by = [], {}
+    for name in faces:
+        ax, sg = _FACES[name]
+        sl = [slice(1, -1)] * 3
+        sl[ax] = slice(1 + sg, st.shape[ax] + 1 + sg)
+        idx = np.argwhere(unk & nb_occ & fpad[tuple(sl)])
+        n_by[name] = int(len(idx))
+        if not len(idx):
+            continue
+        score = sum(upad[idx[:, 0] + 1 + dx, idx[:, 1] + 1 + dy, idx[:, 2] + 1 + dz]
+                    for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1))
+        n = np.zeros(3); n[ax] = sg
+        rows.append((score, grid.centre(idx), n))
+    if not rows:
+        return None
+    score = np.concatenate([r[0] for r in rows])
+    cen = np.vstack([r[1] for r in rows])
+    nrm = np.vstack([np.tile(r[2], (len(r[1]), 1)) for r in rows])
+    cap = int(ssc.get("max_target_voxels", 20000))
+    o = np.argsort(-score, kind="stable")[:cap]
+    cen, nrm = cen[o], nrm[o]
+    pts, nn = [], []
+    for ax in range(3):   # spread each voxel's points over its mid-plane perpendicular to the normal
+        m = np.abs(nrm[:, ax]) > 0.5
+        if not m.any():
+            continue
+        u, w = [a for a in range(3) if a != ax]
+        d = np.zeros((len(ga), 3)); d[:, u], d[:, w] = ga, gb
+        pts.append((cen[m][:, None, :] + d[None]).reshape(-1, 3))
+        nn.append(np.repeat(nrm[m], len(ga), axis=0))
+    shape = np.array(st.shape)
+
+    def eye_ok(eyes):
+        ijk, inside = grid.index(eyes)
+        ok = ~inside
+        ok[inside] = st[tuple(ijk[inside].T)] == FREE
+        return ok
+    return {"points": np.vstack(pts), "normals": np.vstack(nn), "eye_ok": eye_ok, "n_voxels": int(len(cen)),
+            "n_by_face": n_by, "grid_shape": shape.tolist()}
+
+
+def frontier_targets(frontier, cfg: dict, cell: float = 0.25):
+    """Hypothesis surface for the planner from the second search (estimated data only). With the search grid in
+    `frontier["grid"]`: every face (grid_frontier_targets). Without it: each top-frontier voxel (unknown, touching an
+    occupied voxel, free above) becomes a (voxel/cell)^2 grid of target points at its centre height, normal +z.
+    None when there is no frontier or second_search.frontier_targets is false."""
+    ssc = cfg.get("second_search", {})
+    if frontier is None or not ssc.get("frontier_targets", True):
+        return None
+    if frontier.get("grid") is not None and ssc.get("target_faces", True):
+        return grid_frontier_targets(frontier["grid"], cfg, cell)
+    if not len(frontier.get("aims", ())):
         return None
     v = float(ssc.get("occupancy", {}).get("voxel", 0.5))
     aims = np.unique(np.round(np.asarray(frontier["aims"], float).reshape(-1, 3), 6), axis=0)
@@ -1708,7 +1805,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         tls_bbox = (found.bbox_min.copy(), found.bbox_max.copy())
         if second_search:
             found, ss = second_search_fn(sim, cfg, found, stations, seed, search_ray_budget, log, tls_rays)
-            stations, frontier = ss["viewpoints"], ss["frontier"]
+            stations, frontier = ss["viewpoints"], {**ss["frontier"], "grid": ss.get("grid")}
             ss_time = float(ss["stats"]["sweep"].get("time_s") or 0.0)  # sweep travel incl. planned hoist
             ss_replan = float(ss["stats"]["replan_wall_s"])
             result.update(second_search_partial=ss["partial"], second_search_partial_reasons=ss["partial_reasons"],

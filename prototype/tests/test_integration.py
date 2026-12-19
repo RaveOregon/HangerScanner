@@ -945,3 +945,51 @@ def test_frontier_targets_from_second_search_aims():
     assert I.frontier_targets(None, CFG) is None
     off = {**CFG, "second_search": {**CFG["second_search"], "frontier_targets": False}}
     assert I.frontier_targets(fr, off) is None
+
+
+class _FakeGrid:
+    """Minimal OccupancyGrid stand-in: a fixed state array."""
+    def __init__(self, st, lo=(0.0, 0.0, 0.0), v=0.5):
+        self._st, self.lo, self.v, self.shape = st, np.asarray(lo, float), v, st.shape
+
+    def state(self):
+        return self._st
+
+    def centre(self, ijk):
+        return self.lo + (np.asarray(ijk, float) + 0.5) * self.v
+
+    def index(self, pts):
+        ijk = np.floor((np.asarray(pts, float) - self.lo) / self.v).astype(np.int64)
+        return ijk, ((ijk >= 0) & (ijk < np.array(self.shape))).all(-1)
+
+
+def test_grid_frontier_targets_find_an_unseen_underside_and_veto_eyes_in_unknown_space():
+    from prototype.search_stage import FREE, OCCUPIED, UNKNOWN
+    st = np.full((6, 6, 6), FREE, np.int8)
+    st[2:4, 2:4, 4] = OCCUPIED            # a slab seen from above
+    st[2:4, 2:4, 3] = UNKNOWN             # never seen: just under the slab
+    t = I.grid_frontier_targets(_FakeGrid(st), CFG)
+    down = t["normals"][:, 2] < -0.5
+    assert t["n_by_face"]["under"] == 4 and down.any()
+    assert np.allclose(t["points"][down, 2], 1.75)                     # mid-plane of the unknown layer (z 1.5..2.0)
+    assert len(t["points"]) == 4 * t["n_voxels"]                       # (0.5/0.25)^2 points per voxel
+    ok = t["eye_ok"](np.array([[1.25, 1.25, 1.75], [0.25, 0.25, 0.25], [9.0, 9.0, 9.0], [1.25, 1.25, 2.25]]))
+    assert ok.tolist() == [False, True, True, False]                  # unknown, free, outside the grid, occupied
+
+
+def test_ray_changes_flags_a_thin_plate_on_the_floor_that_the_distance_rule_misses():
+    stn = np.array([0.0, 0.0, 1.5])
+    gx, gy = np.meshgrid(np.linspace(2, 6, 40), np.linspace(-2, 2, 40))
+    floor = np.c_[gx.ravel(), gy.ravel(), np.zeros(gx.size)]
+    d = (floor - stn) / np.linalg.norm(floor - stn, axis=1)[:, None]
+    on_plate = (np.abs(floor[:, 0] - 4) < 0.5) & (np.abs(floor[:, 1]) < 0.5)
+    t = (0.02 - stn[2]) / d[:, 2]                                       # ray meets the plate top at z = 0.02
+    live = np.where(on_plate[:, None], stn + d * t[:, None], floor)
+    rng = np.random.default_rng(0)
+    live = live + d * rng.normal(0, 0.0004, (len(d), 1))
+    ref = floor + d * rng.normal(0, 0.0004, (len(d), 1))
+    ch, matched = I.ray_changes(live, ref, stn)
+    assert matched.all()
+    from scipy.spatial import cKDTree
+    assert not (cKDTree(ref).query(live)[0] > 0.25).any()              # the old rule sees nothing
+    assert ch[on_plate].mean() > 0.9 and not ch[~on_plate].any()
