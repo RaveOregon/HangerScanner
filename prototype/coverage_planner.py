@@ -311,6 +311,7 @@ def ground_head_check(eyes, cells, radius_m, up_m, down_m, probe_m=2.5, band_m=0
 
 
 GROUND_BODY_FAIL_CHASSIS, GROUND_BODY_FAIL_MAST = 4, 5
+SPACE_FAIL = 10   # space_ok veto: the eye's head reaches unseen or occupied space of the sensed grid
 
 
 def ground_body_check(eyes, aims, cells, floor_z, body):
@@ -375,7 +376,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                         frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
                         overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
                         point_station=None, station_pos=None, ground_body=None, crane_cable=None,
-                        alt_angles_deg=(), targets=None) -> CoveragePlan:
+                        alt_angles_deg=(), targets=None, space_ok=None) -> CoveragePlan:
     """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
       "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
         [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
@@ -390,6 +391,8 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     farther out, so a view that fails a head rule is replaced by a safe one instead of leaving its cells uncovered.
     Values beyond range_m[1] are ignored.
     ground_head: optional dict(radius_m, up_m, down_m), the ground sensor head already inflated by its clearance;
+    space_ok(eyes) -> bool (optional, sensed data): every candidate eye, after any crane raise and including tilted
+    alternatives, must pass it (e.g. its head touches no unseen or occupied voxel of the search grid).
     ground candidates must pass `ground_head_check` (sensed cells only). None keeps the old point-clearance rule only.
     ground_body: optional dict(lo, hi, mast_radius_m, clearance_m, floor_z, wall_inset_m): the ground chassis+wheels box and
     mast (`ground_body_check`); ground candidates must keep them clear of sensed cells and the chassis inside the walls.
@@ -499,12 +502,12 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
     # point clearance. Crane eyes may be raised in place (head rule).
     floor_z = float(ground_body.get("floor_z", lo[2])) if ground_body is not None else float(lo[2])
     txy = cKDTree(cells[:, :2])
-    n_raised, n_cable = 0, 0
+    n_raised, n_cable, n_space = 0, 0, 0
 
     def _feasible(eyes, aims):
         """-> (eyes, reason, col, clear). reason: 0 ok so far, 1-3 ground head, 4 chassis, 5 mast, 9 out of bounds.
         col: crane head/cable rule; clear: point clearance."""
-        nonlocal n_raised, n_cable
+        nonlocal n_raised, n_cable, n_space
         eyes = eyes.copy()
         reason = np.zeros(len(eyes), np.int8)
         inb = (eyes >= lo + wall_margin).all(1) & (eyes <= hi - wall_margin).all(1) & (eyes[:, 2] >= g_lo)
@@ -551,6 +554,12 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
                         continue
                 n_raised += int(col[i] and eyes[i, 2] > z0)
         clear = tree.query(eyes)[0] >= min_clearance
+        if space_ok is not None:
+            chk = np.flatnonzero((reason == 0) & (col | is_g))
+            if len(chk):
+                bad = chk[~np.asarray(space_ok(eyes[chk]), bool)]
+                reason[bad] = SPACE_FAIL
+                n_space += int(len(bad))
         return eyes, reason, col, clear
 
     prf = np.zeros(len(eyes), np.int16)  # 0 = nominal direction; k > 0 = k-th tilted alternative
@@ -663,14 +672,31 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
              "n_views_saved_by_tilt": int(sum(prf_sel[i] > 0 for i in saved)),
              "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved)),
              "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets,
-             "n_target_eyes_rejected_not_free": n_tg_eyes_rejected,
+             "n_target_eyes_rejected_not_free": n_tg_eyes_rejected, "n_eyes_rejected_unseen_space": n_space,
              "n_targets_by_face": dict(targets.get("n_by_face", {})) if isinstance(targets, dict) and n_tg else {},
              "n_targets_covered_down": int(covered_all[nc:][cr_normals[nc:, 2] < -0.5].sum()) if n_tg else 0}
     if diagnose:
         stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
     out = CoveragePlan(routed, stats, cells[~covered], diag)
     out.credit_args = (tree, cells, normals, fov_tan, range_m, cos_inc)
+    out.target_args = (cr_tree, cr_cells, cr_normals, nc) if n_tg else None
     return out
+
+
+def targets_covered_of(plan: CoveragePlan, views) -> int:
+    """Hypothesis targets that `views` still cover (same rule as the greedy); recompute after routing, gates or
+    grounding drop views. 0 when the plan had no targets."""
+    ta, ca = getattr(plan, "target_args", None), getattr(plan, "credit_args", None)
+    if ta is None or ca is None or not views:
+        return 0
+    cr_tree, cr_cells, cr_normals, nc = ta
+    _, _, _, fov_tan, rng_m, cos_inc = ca
+    eyes = np.array([v.pose[:3, 3] for v in views])
+    poses = np.array([v.pose for v in views])
+    cov = np.zeros(len(cr_cells), bool)
+    for st in _credit(cr_tree, cr_cells, cr_normals, eyes, poses, fov_tan, rng_m, cos_inc):
+        cov[st] = True
+    return int(cov[nc:].sum())
 
 
 def covered_frac_of(plan: CoveragePlan, views) -> float:

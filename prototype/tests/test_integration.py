@@ -149,7 +149,13 @@ def test_uncapped_full_path_and_partial_flags(tmp_path):
     kw = dict(object_id="L_shape_x2", mode="stop_and_go", seed=11, max_rays=3000, tls_rays=150000,
               score_samples=20000)
     full = I.run(output_dir=tmp_path / "full", **kw)
-    assert full["partial"] is False and full["time_is_full_path"] and full["score"]["partial"] is False
+    # H4: a grounded unit is a partial run (its views are lost); nothing else may make the uncapped run partial
+    assert set(full["partial_reasons"]) <= {"units_grounded"} and full["time_is_full_path"] == (not full["partial"])
+    assert full["partial"] == bool(full["grounded_units"]) == full["score"]["partial"]
+    assert full["n_views_lost_grounding"] == 0 or full["grounded_units"]
+    assert not full["mission_failed"] and full["n_views_captured"] == full["n_views_planned"]   # the frozen plan, all flown
+    assert full["n_views_planner"] >= full["n_views_planned"]                     # routing drops + grounding come off it
+    assert full["all_views_captured"] == (full["n_views_captured"] == full["n_views_planner"])
     assert full["n_attempted"] == full["n_planned_path_points"] == full["n_path_points"]
     cap = 0.5 * full["path_time_s"]
     part = I.run(output_dir=tmp_path / "cap", mission_time_cap_s=cap, **kw)
@@ -421,6 +427,7 @@ def _router_setup(mesh, **kw):
     from prototype import coverage_planner as CP
     cells = CP._cells(mesh.sample(40000), 0.25)
     hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    kw.setdefault("margin", I.router_margin(CFG))     # production margin: required clearance + half a cell
     return I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_z=(0.4, 2.0), **kw)
 
 
@@ -492,8 +499,14 @@ def test_unroutable_view_is_rejected_not_crossed():
     assert st["n_views_rejected"] == 1 and rejected[0] is b and len(path) == 2 and len(polylines["u0"]) == 1
 
 
-def test_gate_rejects_a_plan_with_a_colliding_segment():
+def test_routing_takes_no_truth_and_truth_evaluate_only_reports_the_first_violation():
+    """C1: route_and_gate has no oracle input; a router that 'forgets' the object keeps both views (the plan is
+    frozen), and truth_evaluate reports the colliding leg with its departure time instead of replacing it."""
+    import inspect
     from prototype import planner as P
+    assert "oracle" not in inspect.signature(I.route_and_gate).parameters
+    assert "oracle" not in inspect.signature(I.plan).parameters
+    assert "oracle" not in inspect.signature(I._routed_path).parameters
     mesh = _box_mesh(1.0)
     oracle = I._TruthOracle(mesh, I.head_kwargs(CFG), 0.3)
 
@@ -507,19 +520,48 @@ def test_gate_rejects_a_plan_with_a_colliding_segment():
     pl = P.SmallPlanner(hangar)
     found = P.SearchResult(mesh.sample(2000), np.zeros(3), np.ones(3))
     vs = [_view("crane", (-2, 0, 0.5), (0, 0, 0.5)), _view("crane", (2, 0, 0.5), (0, 0, 0.5))]
-    # per-leg gate: the straight leg is refused by the oracle, so its destination view is rejected (never crossed)
-    kept, path, polylines, st = I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG), oracle,
+    kept, path, polylines, st = I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG),
                                                  router_cls=Straight)
-    assert len(kept) == 1 and st["views_rejected_truth_collision"] == 1 and st["final"]["truth_n_colliding"] == 0
+    assert len(kept) == 2 and st["truth_input"] is False
+    te = I.truth_evaluate(oracle, path, polylines, 0.5)
+    assert te["n_legs_colliding"] == 1 and te["events"][0]["what"] == "leg_hits_mesh"
+    t_depart = min(q.t for q in path if np.allclose(q.pose[:3, 3], (-2, 0, 0.5)) and q.t > 0) if \
+        sum(np.allclose(q.pose[:3, 3], (-2, 0, 0.5)) for q in path) > 1 else 0.0
+    assert te["t_first_violation_s"] == pytest.approx(t_depart)
+    kept, path, polylines, st = I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG))
+    assert I.truth_evaluate(oracle, path, polylines, 0.5)["n_legs_colliding"] == 0 and st["final"]["n_legs_detour"] == 1
 
-    class Blind(I._TruthOracle):          # an oracle whose per-leg gate is broken: the final verification must still raise
-        def leg_ok(self, wp, unit):
-            return True
-    blind = Blind(mesh, I.head_kwargs(CFG), 0.3)
-    with pytest.raises(I.UnsafeRouteError):
-        I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG), blind, router_cls=Straight)
-    kept, path, polylines, st = I.route_and_gate(pl, vs, found, hangar, "stop_and_go", CFG, I.head_kwargs(CFG), oracle)
-    assert len(kept) == 2 and st["final"]["truth_n_colliding"] == 0 and st["final"]["n_legs_detour"] == 1
+
+def test_plan_is_identical_when_the_truth_mesh_is_swapped(tmp_path, monkeypatch):
+    """C1: the truth mesh (oracle, audit, scorer) is replaced by a different solid after the simulator is built; the
+    sensor returns come from the unchanged world, so the plan must be bit-identical (plan_digest)."""
+    import trimesh
+    kw = dict(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_rays=3000, tls_rays=150000,
+              score_samples=2000, max_views=2)
+    I.run(output_dir=tmp_path / "a", **kw)
+    orig = I.Simulator.__init__
+
+    def swapped(self, *a, **k):
+        orig(self, *a, **k)
+        slab = trimesh.creation.box(extents=(20.0, 20.0, 0.2))   # through the ground sensor height (0.4 m)
+        slab.apply_translation([0, 0, CFG["layout"]["ground_min_pose_height_m"]])
+        self.object_mesh = slab                   # truth side only: the world the sensors see is unchanged
+    monkeypatch.setattr(I.Simulator, "__init__", swapped)
+    I.run(output_dir=tmp_path / "b", **kw)
+    pa, pb = (next(e for e in json.loads((tmp_path / d / "run_log.json").read_text()) if e["event"] == "plan")
+              for d in ("a", "b"))
+    assert pa["plan_digest"] == pb["plan_digest"] and pa["views"] == pb["views"]
+    la = json.loads((tmp_path / "b" / "run_log.json").read_text())
+    te = next(e for e in la if e["event"] == "truth_evaluation")
+    assert te["n_eyes_too_close"] > 0                # the swapped truth does see violations: it only stops execution
+    done = next(e for e in la if e["event"] == "done")["result"]
+    assert done["mission_failed"] and "truth_violation" in done["failure_reasons"]
+
+
+def test_tls_stations_use_the_hangar_map_only():
+    import inspect
+    src = inspect.getsource(I.search)
+    assert "sim._empty.clearance" in src and "sim.world.clearance" not in src
 
 
 def test_oracle_drops_heads_too_close_to_the_object():
@@ -533,7 +575,7 @@ def test_oracle_drops_heads_too_close_to_the_object():
 def test_routed_run_has_zero_colliding_segments_and_straight_run_does_not(tmp_path, mode):
     kw = dict(object_id="L_shape_x2", mode=mode, seed=11, max_rays=3000, tls_rays=150000, score_samples=20000)
     r = I.run(output_dir=tmp_path / "routed", **kw)
-    assert r["routing"]["final"]["truth_n_colliding"] == 0 and r["safety_truth"]["n_segments_hit_mesh"] == 0
+    assert r["truth_evaluation"]["n_legs_colliding"] == 0 and r["safety_truth"]["n_segments_hit_mesh"] == 0
     assert r["safety_truth"]["safe"] or r["safety_truth"]["n_eyes_below_min_clearance"] > 0
     assert r["n_views_not_attempted"] == 0
     if mode == "stop_and_go":
@@ -552,11 +594,12 @@ def test_ground_sensor_height_and_head_are_separate_config_values():
     cells = CP._cells(mesh.sample(40000), 0.25)
     hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
     # a 0.3 m deck + camera puts the sensor at 0.36 m: configurable, no forced 0.3 m / 0.4 m
-    r = I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_z=(0.36, 2.0), ground_head=(0.4, 0.5, 0.3))
+    m = I.router_margin(CFG)
+    r = I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_z=(0.36, 2.0), ground_head=(0.4, 0.5, 0.3), margin=m)
     a, b = _view("ground", (-2, 0, 0.36), (0, 0, 0.36)), _view("ground", (2, 0, 0.36), (0, 0, 0.36))
     wp = r.leg(a, b)
     assert wp is not None and len(wp) > 2 and wp[1][2] == pytest.approx(0.36)         # travels at the configured height
-    assert r.gR == pytest.approx(0.4 + 0.25) and r.R == pytest.approx(0.5 + 0.25)    # separate head numbers
+    assert r.gR == pytest.approx(0.4 + m) and r.R == pytest.approx(0.5 + m)          # separate head numbers
     cfg = json.loads(json.dumps(CFG))
     cfg["ground"]["head_clearance"].update(radius_m=0.4, up_m=0.5)
     gh = I.ground_head_kwargs(cfg)
@@ -1009,3 +1052,115 @@ def test_crop_box_follows_the_tls_bbox_not_added_second_search_points():
 def test_cloud_export_voxel_default_is_2mm():
     import inspect
     assert inspect.signature(I.run).parameters["voxel"].default == 0.002     # 491921a
+
+
+def test_separation_verdict_rejects_unsafe_missions():
+    """C2: not ok when the all-pairs report fails, conflicts stay open, or a fleet unit has no valid track."""
+    from prototype import planner as P
+    pt = lambda sid: P.PathPoint(0.0, np.eye(4), sid, True, 1.0)
+    path = [pt("crane0"), pt("ground0")]
+    good = {"check": {"ok": True}, "schedule": {"unresolved": []}, "parked": {}}
+    assert I.separation_verdict(good, ["crane0", "ground0"], path)["ok"]
+    bad = {"check": {"ok": False, "worst": {"center_m": 0.0273}}, "schedule": {"unresolved": []}}
+    v = I.separation_verdict(bad, ["crane0", "ground0"], path)
+    assert not v["ok"] and "separation_report_not_ok" in v["reasons"]
+    v = I.separation_verdict({**good, "schedule": {"unresolved": ["ground0"]}}, ["crane0", "ground0"], path)
+    assert not v["ok"] and "unresolved_conflicts" in v["reasons"]
+    v = I.separation_verdict(good, ["crane0", "ground0", "ground1"], path)          # ground1 has no track
+    assert not v["ok"] and v["untracked_units"] == ["ground1"]
+    v = I.separation_verdict({**good, "check": {"ok": True, "unresolved_conflicts": [{"units": ["a", "b"]}]}},
+                             ["crane0", "ground0"], path)
+    assert not v["ok"]                                                              # worker A's exact-check fields
+    v = I.separation_verdict({**good, "parked": {"ground0": None}}, ["crane0", "ground0"], path)
+    assert not v["ok"] and "units_without_valid_track" in v["reasons"]
+
+
+def test_router_checks_the_swept_cable_column_and_the_ground_body():
+    """H2: a crane leg (-2,0,3) -> (2,0,3) under a sensed obstruction at (0,0,5) must not be flown straight."""
+    g = np.arange(-0.3, 0.31, 0.1)
+    gx, gy = np.meshgrid(g, g)
+    cells = np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 5.0)]
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    A, B = np.array([-2.0, 0, 3]), np.array([2.0, 0, 3])
+    old = I.Router(cells, hangar, (0.5, 0.6, 0.3))
+    assert old.crane_leg(A, B, [0, 0, -1], [0, 0, -1]) == [A, B]                   # the bug: straight under it
+    r = I.Router(cells, hangar, (0.5, 0.6, 0.3), cable_radius_m=0.4)
+    leg = r.crane_leg(A, B, [0, 0, -1], [0, 0, -1])
+    assert leg is not None and len(leg) > 2
+    P = np.vstack([np.linspace(a, b, 40) for a, b in zip(leg, leg[1:])])
+    assert not r.blocked(P, cable=True).any()                                       # nothing sensed above the cable
+    body = I.planner_ground_body(CFG, 0.0)
+    rg = I.Router(cells, hangar, (0.5, 0.6, 0.3), ground_body=body)
+    assert rg.body_R >= 0.497 + body["clearance_m"] - 1e-6 and rg.gR >= rg.body_R
+
+
+def test_stop_and_go_keeps_the_arrival_so_the_dwell_is_at_the_view():
+    """H3: each stop has an arrival (transit) and a departure (capture) at the same pose, dwell apart."""
+    from prototype import planner as P
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    u, v = np.meshgrid(np.arange(0, 4, .1), np.arange(0, 3, .1))
+    pts = np.c_[np.full(u.size, 5.0), u.ravel() - 2, v.ravel() + 4]
+    found = P.SearchResult(pts, pts.min(0), pts.max(0))
+    log = []
+    path, _ = I.plan(hangar, found, I.build_spec(CFG, "motioncam", 3000), "stop_and_go", CFG, log,
+                     stations=[[-10.0, 0, 1.0]])
+    caps = [q for q in path if q.capturing]
+    assert caps
+    for c in caps:
+        arr = [q for q in path if q.sensor_id == c.sensor_id and not q.capturing and np.allclose(q.pose, c.pose)
+               and q.t < c.t]
+        assert arr, "every capture has its arrival point at the same pose before it"
+    assert path.view_idx and all(path[i].capturing for i in path.view_idx)
+
+
+def test_score_uses_the_full_sample_population():
+    """M2: no 100 mm floor pre-filter; both scores come from every sample."""
+    import tempfile
+    import trimesh
+    from prototype import score_run
+    mesh = trimesh.creation.box(extents=(1.0, 1.0, 0.02))
+    mesh.apply_translation([0, 0, 0.01])                                            # a flat plate: all of it < 100 mm
+    ply = Path(tempfile.mkdtemp()) / "c.ply"
+    I._CloudSink(ply.parent, 0.002, (np.full(3, -5.0), np.full(3, 5.0)), (np.full(3, -5.0), np.full(3, 5.0))).finish(ply)
+    a = I._bounded_score(ply, mesh, CFG, 500, np.random.default_rng(0), True, 0)
+    b = I._bounded_score(ply, mesh, CFG, 500, np.random.default_rng(0), False, 0)
+    assert a["n_samples"] == b["n_samples"] == 500
+
+
+def test_second_search_gets_the_configured_crane_head_count():
+    import inspect
+    src = inspect.getsource(I.second_search_fn)
+    assert '"n_heads"' in src and 'c_["kind"] == "crane"' in src
+
+
+def test_router_margin_covers_the_required_clearance_plus_half_a_cell():
+    assert I.router_margin(CFG) == pytest.approx(max(CFG["routing"]["margin_m"], CFG["crane"]["min_clearance_m"] + 0.175))
+    assert I.planner_skin_margin(CFG) >= 0.175 and I.planner_head(CFG)["head_radius_m"] == pytest.approx(
+        I.head_kwargs(CFG)["head_radius_m"] + CFG["crane"]["min_clearance_m"] + I.planner_skin_margin(CFG))
+    cfg = json.loads(json.dumps(CFG))
+    cfg["routing"]["margin_m"] = 1.0
+    assert I.router_margin(cfg) == 1.0
+
+
+def test_unseparated_mission_is_rejected_as_unsafe_before_it_flies(tmp_path, monkeypatch):
+    """C2: a failing separation verdict raises UnsafeRouteError (run_small exit 10) before any capture; the log is kept.
+    unit_separation.reject_unsafe = false (diagnostic) flies it but the run is a failed mission."""
+    bad = {"ok": False, "reasons": ["unresolved_conflicts"], "untracked_units": [], "unresolved_units": ["ground3"],
+           "unresolved_conflicts": [{"units": ["ground3", "ground4"]}], "worst": {"center_m": 0.37}}
+    monkeypatch.setattr(I, "separation_verdict", lambda *a, **k: bad)
+    caps = []
+    orig = I.Simulator.capture
+    monkeypatch.setattr(I.Simulator, "capture", lambda self, *a, **k: caps.append(1) or orig(self, *a, **k))
+    kw = dict(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_rays=3000, tls_rays=150000,
+              score_samples=2000, max_views=2)
+    with pytest.raises(I.UnsafeRouteError, match="mission rejected"):
+        I.run(output_dir=tmp_path / "a", **kw)
+    assert not caps
+    log = json.loads((tmp_path / "a" / "run_log.json").read_text())
+    assert any(e["event"] == "mission_rejected" for e in log)
+    cfg = json.loads(json.dumps(CFG))
+    cfg["unit_separation"]["reject_unsafe"] = False
+    p = tmp_path / "cfg.json"
+    p.write_text(json.dumps(cfg))
+    r = I.run(output_dir=tmp_path / "b", config_path=p, **kw)
+    assert r["mission_failed"] and "unsafe_mission:unresolved_conflicts" in r["failure_reasons"]
