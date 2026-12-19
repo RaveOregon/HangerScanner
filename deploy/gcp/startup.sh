@@ -9,6 +9,9 @@ REGION=$(curl -fs -H "$H" $MD/instance/attributes/region)
 TOKEN=$(curl -fs -H "$H" $MD/instance/attributes/small-token || true)
 
 export HOME=/root
+# COS root fs is read-only: keep docker credentials on a writable path.
+export DOCKER_CONFIG=/var/lib/hangar-docker
+mkdir -p "$DOCKER_CONFIG"
 ACCESS=$(curl -fs -H "$H" $MD/instance/service-accounts/default/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
 echo "$ACCESS" | docker login -u oauth2accesstoken --password-stdin "https://${REGION}-docker.pkg.dev"
 
