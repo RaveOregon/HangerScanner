@@ -584,11 +584,15 @@ def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0):
     def space_ok(eyes):
         eyes = np.atleast_2d(np.asarray(eyes, float))
         ok = np.ones(len(eyes), bool)
-        for i, e in enumerate(eyes):
-            P = e + off
-            P = P[P[:, 2] > floor_z + 1e-6]
+        step = max(1, 400000 // max(len(off), 1))
+        for s0 in range(0, len(eyes), step):
+            E = eyes[s0:s0 + step]
+            P = (E[:, None, :] + off[None]).reshape(-1, 3)
             jk, ins = grid.index(P)
-            ok[i] = not np.isin(S[tuple(jk[ins].T)], (UNKNOWN, OCCUPIED)).any()
+            ins &= P[:, 2] > floor_z + 1e-6
+            bad = np.zeros(len(P), bool)
+            bad[ins] = np.isin(S[tuple(jk[ins].T)], (UNKNOWN, OCCUPIED))
+            ok[s0:s0 + step] = ~bad.reshape(len(E), -1).any(1)
         return ok
     return space_ok
 
@@ -921,8 +925,10 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     p.ground_dwell_s = cfg["ground"]["settle_s"]["base"] + spec.settle_s            # ground views only
     p.ground_sensor_z = cfg["layout"]["ground_min_pose_height_m"]
     cov = None
+    cpc = cfg.get("coverage_planner", {})
+    space_ok = (grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)))
+                if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None)
     if planner == "coverage":  # sensed search points + TLS stations only; no object geometry
-        cpc = cfg.get("coverage_planner", {})
         cov = coverage_planner.plan_coverage_views(
             found.points, sim_hangar, fov_deg=spec.fov_deg, range_m=spec.range_m, overlap=overlap,
             standoff=STANDOFF_M, incidence_max_deg=cfg["sensor_modes"][spec.name]["incidence"]["max_deg"],
@@ -938,8 +944,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
             crane_cable=planner_crane_cable(cfg), alt_angles_deg=tuple(cpc.get("alt_angles_deg", ())),
             targets=frontier_targets(frontier, cfg), crane_head=planner_crane_head(cfg),
             gain_time=planner_gain_time(cfg, p.dwell_s, p.ground_dwell_s, mode),
-            space_ok=(grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)))
-                      if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None),
+            space_ok=space_ok,
             **planner_head(cfg, rule))
         views = cov.views
     else:
@@ -956,7 +961,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     use_routing = rt.get("enabled", False) if routing is None else routing
     polylines, route_stats = None, None
     if use_routing and planner == "coverage" and views:
-        views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule))
+        views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
+                                                                 space_ok=space_ok if rt.get("unseen_space_legs", False) else None)
     else:
         path = p.plan_path(views, mode=mode)
     if mode == "stop_and_go":
@@ -1020,7 +1026,9 @@ class Router:
     bounds box only."""
 
     def __init__(self, cells, hangar, head, *, margin=0.25, wall_margin=0.15, unknown_top_m=1.0, ground_z=(0.4, 2.0),
-                 grid_m=0.25, retreat=(0.5, 1.0, 1.5, 2.0, 3.0), ground_head=None, cable_radius_m=None, ground_body=None):
+                 grid_m=0.25, retreat=(0.5, 1.0, 1.5, 2.0, 3.0), ground_head=None, cable_radius_m=None, ground_body=None,
+                 space_ok=None):
+        self.space_ok = space_ok   # crane legs: the same unseen-space rule an eye must pass (grid_space_ok), every 0.25 m
         r, up, down = head
         self.R, self.up, self.down, self.margin = r + margin, up + margin, down + margin, margin
         gr, gup, gdown = ground_head or head                # ground sensor head: its own numbers, not the crane's
@@ -1071,6 +1079,10 @@ class Router:
         if (P < self.lo - 1e-9).any() or (P > self.hi + 1e-9).any():
             return False
         cable = (R is None and down is None) if cable is None else cable
+        if self.space_ok is not None and R is None and down is None:   # crane leg: no head cylinder in unseen space
+            idx = np.unique(np.r_[0:len(P):max(1, int(round(0.25 / step))), len(P) - 1])
+            if not self.space_ok(P[idx]).all():
+                return False
         return not self.blocked(P, down, up, R, cable).any()
 
     # ---- crane
@@ -1429,7 +1441,7 @@ def ground_head_kwargs(cfg: dict) -> dict:
     return {"head_radius_m": h.get("radius_m", 0.5), "head_up_m": h.get("up_m", 0.6), "head_down_m": h.get("down_m", 0.3)}
 
 
-def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None):
+def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, space_ok=None):
     """Route every unit with the sensed-data router (sensed cells + hangar bounds only; larger unknown-top margins are
     tried only when a leg cannot be routed). No truth input: the result is the frozen plan that truth_evaluate later
     checks without changing it. Returns (views kept, path, polylines, stats)."""
@@ -1445,7 +1457,8 @@ def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None):
                                       retreat=tuple(rt.get("retreat_m", (0.5, 1.0, 1.5, 2.0, 3.0))),
                                       cable_radius_m=(planner_crane_cable(cfg) or {}).get("radius_m"),
                                       ground_body=planner_ground_body(
-                                          cfg, floor_or_known(getattr(found, "floor_plane", None), hangar)["c"]))
+                                          cfg, floor_or_known(getattr(found, "floor_plane", None), hangar)["c"]),
+                                      space_ok=space_ok)
                for top in rt.get("unknown_top_margins_m", [1.0])]
     path, polylines, rejected, st = _routed_path(p, views, mode, routers)
     rej_ids = {id(v.pose) for v in rejected}

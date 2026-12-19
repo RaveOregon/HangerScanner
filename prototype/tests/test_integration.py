@@ -1194,3 +1194,15 @@ def test_planner_gain_time_is_off_by_default_and_costs_dwell_plus_travel():
     assert g["cost_s"] == {"crane": pytest.approx(5.0 + 2.0 / cs), "ground": pytest.approx(0.6 + 2.0 / gs)}
     assert g["rate_stop_frac"] == {"crane": 0.1}
     assert I.planner_gain_time(cfg, 5.0, 0.6, "continuous")["cost_s"]["crane"] == pytest.approx(2.0 / cs)
+
+
+def test_router_crane_leg_must_keep_out_of_unseen_space_when_space_ok_is_given():
+    hangar = {"bounds_min": np.array([-20.0, -20.0, 0.0]), "bounds_max": np.array([20.0, 20.0, 30.0])}
+    cells = np.array([[0.0, 0.0, 1.0]])
+    unseen = lambda P: ~((np.asarray(P)[:, 0] > 4.0) & (np.asarray(P)[:, 0] < 6.0) & (np.asarray(P)[:, 2] < 12.0))
+    A, B = np.array([0.0, 5.0, 8.0]), np.array([10.0, 5.0, 8.0])
+    plain = I.Router(cells, hangar, (0.5, 0.6, 0.3))
+    assert plain.seg_clear(A, B)                                   # nothing sensed in the way
+    guarded = I.Router(cells, hangar, (0.5, 0.6, 0.3), space_ok=unseen)
+    assert not guarded.seg_clear(A, B)                             # the straight leg crosses unseen space
+    assert guarded.seg_clear(A + [0, 0, 6], B + [0, 0, 6])         # above it the leg is clear
