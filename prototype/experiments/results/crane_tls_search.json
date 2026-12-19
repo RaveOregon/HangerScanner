@@ -1,0 +1,455 @@
+[
+ {
+  "object": "small_cube_x1",
+  "height_m": 1.5,
+  "inverted_blind_cone": false,
+  "found": true,
+  "wall_s": 8.6,
+  "n_stations": 3,
+  "true_bbox_size": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "n_points": 4415,
+  "found_bbox_size": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "bbox_overlap_frac": 0.999,
+  "top_z_found": 0.5,
+  "top_z_true": 0.5
+ },
+ {
+  "object": "small_cube_x1",
+  "height_m": 1.5,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 9.0,
+  "n_stations": 3,
+  "true_bbox_size": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "n_points": 4415,
+  "found_bbox_size": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 0.5,
+  "top_z_true": 0.5
+ },
+ {
+  "object": "small_cube_x1",
+  "height_m": 4.0,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 7.7,
+  "n_stations": 3,
+  "true_bbox_size": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "n_points": 4544,
+  "found_bbox_size": [
+   0.5,
+   0.5,
+   0.5
+  ],
+  "bbox_overlap_frac": 0.999,
+  "top_z_found": 0.5,
+  "top_z_true": 0.5
+ },
+ {
+  "object": "small_cube_x1",
+  "height_m": 8.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "small_cube_x1",
+  "height_m": 12.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "flat_plate_x1",
+  "height_m": 1.5,
+  "inverted_blind_cone": false,
+  "found": false,
+  "wall_s": 3.0,
+  "n_stations": 3,
+  "true_bbox_size": [
+   1.0,
+   1.0,
+   0.02
+  ]
+ },
+ {
+  "object": "flat_plate_x1",
+  "height_m": 1.5,
+  "inverted_blind_cone": true,
+  "found": false,
+  "wall_s": 3.2,
+  "n_stations": 3,
+  "true_bbox_size": [
+   1.0,
+   1.0,
+   0.02
+  ]
+ },
+ {
+  "object": "flat_plate_x1",
+  "height_m": 4.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "wall_s": 2.4,
+  "n_stations": 3,
+  "true_bbox_size": [
+   1.0,
+   1.0,
+   0.02
+  ]
+ },
+ {
+  "object": "flat_plate_x1",
+  "height_m": 8.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "flat_plate_x1",
+  "height_m": 12.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "table_overhang_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": false,
+  "found": true,
+  "wall_s": 7.7,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.4,
+   1.6,
+   1.68
+  ],
+  "n_points": 9726,
+  "found_bbox_size": [
+   2.4,
+   1.6,
+   1.68
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 1.68,
+  "top_z_true": 1.68
+ },
+ {
+  "object": "table_overhang_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 7.8,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.4,
+   1.6,
+   1.68
+  ],
+  "n_points": 9728,
+  "found_bbox_size": [
+   2.4,
+   1.6,
+   1.68
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 1.68,
+  "top_z_true": 1.68
+ },
+ {
+  "object": "table_overhang_x2",
+  "height_m": 4.0,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 4.8,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.4,
+   1.6,
+   1.68
+  ],
+  "n_points": 10151,
+  "found_bbox_size": [
+   2.4,
+   1.6,
+   1.68
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 1.68,
+  "top_z_true": 1.68
+ },
+ {
+  "object": "table_overhang_x2",
+  "height_m": 8.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "table_overhang_x2",
+  "height_m": 12.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "L_shape_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": false,
+  "found": true,
+  "wall_s": 7.4,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "n_points": 20178,
+  "found_bbox_size": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 2.0,
+  "top_z_true": 2.0
+ },
+ {
+  "object": "L_shape_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 6.9,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "n_points": 20178,
+  "found_bbox_size": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 2.0,
+  "top_z_true": 2.0
+ },
+ {
+  "object": "L_shape_x2",
+  "height_m": 4.0,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 7.1,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "n_points": 20461,
+  "found_bbox_size": [
+   2.0,
+   2.0,
+   2.0
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 2.0,
+  "top_z_true": 2.0
+ },
+ {
+  "object": "L_shape_x2",
+  "height_m": 8.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "L_shape_x2",
+  "height_m": 12.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "tall_pole_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": false,
+  "found": true,
+  "wall_s": 4.5,
+  "n_stations": 3,
+  "true_bbox_size": [
+   0.4,
+   0.4,
+   6.0
+  ],
+  "n_points": 10684,
+  "found_bbox_size": [
+   0.4,
+   0.4,
+   6.0
+  ],
+  "bbox_overlap_frac": 0.999,
+  "top_z_found": 6.0,
+  "top_z_true": 6.0
+ },
+ {
+  "object": "tall_pole_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 4.4,
+  "n_stations": 3,
+  "true_bbox_size": [
+   0.4,
+   0.4,
+   6.0
+  ],
+  "n_points": 10683,
+  "found_bbox_size": [
+   0.4,
+   0.4,
+   6.0
+  ],
+  "bbox_overlap_frac": 0.999,
+  "top_z_found": 6.0,
+  "top_z_true": 6.0
+ },
+ {
+  "object": "tall_pole_x2",
+  "height_m": 4.0,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 8.4,
+  "n_stations": 3,
+  "true_bbox_size": [
+   0.4,
+   0.4,
+   6.0
+  ],
+  "n_points": 10433,
+  "found_bbox_size": [
+   0.4,
+   0.4,
+   6.0
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 6.0,
+  "top_z_true": 6.0
+ },
+ {
+  "object": "tall_pole_x2",
+  "height_m": 8.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "tall_pole_x2",
+  "height_m": 12.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "hollow_side_cave_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": false,
+  "found": true,
+  "wall_s": 4.6,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.4,
+   1.68,
+   2.08
+  ],
+  "n_points": 29032,
+  "found_bbox_size": [
+   2.4,
+   1.68,
+   2.08
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 2.08,
+  "top_z_true": 2.08
+ },
+ {
+  "object": "hollow_side_cave_x2",
+  "height_m": 1.5,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 4.3,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.4,
+   1.68,
+   2.08
+  ],
+  "n_points": 29031,
+  "found_bbox_size": [
+   2.4,
+   1.68,
+   2.08
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 2.08,
+  "top_z_true": 2.08
+ },
+ {
+  "object": "hollow_side_cave_x2",
+  "height_m": 4.0,
+  "inverted_blind_cone": true,
+  "found": true,
+  "wall_s": 5.1,
+  "n_stations": 3,
+  "true_bbox_size": [
+   2.4,
+   1.68,
+   2.08
+  ],
+  "n_points": 29424,
+  "found_bbox_size": [
+   2.4,
+   1.68,
+   2.08
+  ],
+  "bbox_overlap_frac": 1.0,
+  "top_z_found": 2.08,
+  "top_z_true": 2.08
+ },
+ {
+  "object": "hollow_side_cave_x2",
+  "height_m": 8.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ },
+ {
+  "object": "hollow_side_cave_x2",
+  "height_m": 12.0,
+  "inverted_blind_cone": true,
+  "found": false,
+  "error": "no TLS station with 1 m clearance"
+ }
+]

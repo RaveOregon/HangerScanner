@@ -1,0 +1,22 @@
+[
+ {
+  "shape": "aircraft_scene",
+  "variant": "base",
+  "exit": 4,
+  "wall_s": 400,
+  "free_gb_after": 7.89,
+  "found": true,
+  "error": "StopIteration()",
+  "stderr_tail": "ERROR: MemoryError: Unable to allocate 2.25 GiB for an array with shape (25165824, 12) and data type int64\n"
+ },
+ {
+  "shape": "aircraft_scene",
+  "variant": "two",
+  "exit": 4,
+  "wall_s": 394,
+  "free_gb_after": 7.71,
+  "found": true,
+  "error": "StopIteration()",
+  "stderr_tail": "ERROR: MemoryError: Unable to allocate 2.25 GiB for an array with shape (25165824, 12) and data type int64\n"
+ }
+]

@@ -1,0 +1,381 @@
+diff --git a/prototype/config/medium_h.json b/prototype/config/medium_h.json
+index f2e6f33..3d94ed0 100644
+--- a/prototype/config/medium_h.json
++++ b/prototype/config/medium_h.json
+@@ -145,6 +145,15 @@
+   "ray_budget": 2000000,
+   "up_angle_max_deg": 60.0
+  },
++ "crane_tls": {
++  "enabled": false, "dedicated_unit": false,
++  "sensor_id": "leica_rtc360", "setting_mm_at_10m": 6, "tol_mm": 3.0, "k_sigma": 1.0, "incidence_max_deg": 70,
++  "dome_s": 60, "overhead_s": 8, "settle_s": null, "search_dome_s": 30, "roi_dome_s": 60, "search_height_m": 4.0,
++  "pose_scenario": "P1_tls_targets", "anchor_dist_m": 20,
++  "grid_m": 3.0, "heights_above_local_top_m": [1.5, 3.0, 5.0], "min_gain_per_s": 0.5, "min_gain_cells": 8, "max_stops": 40,
++  "max_rays_per_stop": 400000, "strict_slant": false,
++  "note": "Layout H: the RTC360 rides the crane hook (inverted) for the whole mission. enabled=false is today's behaviour. dedicated_unit=false (ONE unit): the search also runs from the crane at search_height_m and its time is charged to the crane; true (TWO units): a second RTC360 stays on the ground for the search as today. settle_s null = crane.settle_s.hung.base. dome_s 60 s is a judgement inside the datasheet capture_time_s 30-120 s (see crane_tls.params_from_config)."
++ },
+  "continuous": {
+   "pad_m": 0.25,
+   "note": "each unit's route gets one extrapolated capture point before the first and after the last view so end views have a two-sided velocity; the report counts views missed"
+diff --git a/prototype/coverage_planner.py b/prototype/coverage_planner.py
+index ec31274..1f9c554 100644
+--- a/prototype/coverage_planner.py
++++ b/prototype/coverage_planner.py
+@@ -439,7 +439,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
+                         frontier=None, ring_azimuths=RING_AZIMUTHS, standoffs=None, ground_head=None,
+                         overhang_probe_m=2.5, overhang_band_m=0.3, occlusion_aware_normals=False,
+                         point_station=None, station_pos=None, ground_body=None, crane_cable=None,
+-                        alt_angles_deg=(), targets=None, space_ok=None, crane_head=None, gain_time=None) -> CoveragePlan:
++                        alt_angles_deg=(), targets=None, space_ok=None, crane_head=None, gain_time=None, skip_cells=None) -> CoveragePlan:
+     """Crane eye rule (`crane_rule`; sensed cells only, never object geometry):
+       "head_clearance": the sensor head is a vertical cylinder of radius `head_radius_m` spanning
+         [eye_z - head_down_m, eye_z + head_up_m] around the eye. A crane eye with a sensed cell inside is raised
+@@ -508,6 +508,10 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
+         if n_tg:
+             cr_cells, cr_normals = np.vstack([cells, tp]), np.vstack([normals, tn])
+             cr_tree = cKDTree(cr_cells)
++    skip = np.zeros(len(cr_cells), bool)   # cells already covered by another sensor class (crane TLS stops): not planned here
++    if skip_cells is not None and len(skip_cells):
++        d_, j_ = tree.query(np.asarray(skip_cells, float).reshape(-1, 3))
++        skip[j_[d_ < 1e-6]] = True
+     g_lo, g_hi = ground_z
+ 
+     # ---- candidate eyes (a) along the normal, (b) low ground ring. Each (cell, direction) is one GROUP with one eye per
+@@ -683,6 +687,8 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
+                              is_crane[sel], crane_head)
+     n_feas = len(sel)
+     eyes, poses, sof, grp_sel, prf_sel = eyes[sel], poses_all[sel], sof[sel], grp[sel], prf[sel]
++    if skip.any():   # cells the crane TLS stops cover are not planned again
++        sets = [s[~skip[s]] for s in sets]
+     gt = None
+     if gain_time:
+         cs, rs = gain_time["cost_s"], gain_time.get("rate_stop") or {}
+@@ -699,7 +705,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
+         gt = _gain_time_stats(ginfo, isc, cost, stop)
+     else:
+         chosen, covered_all, _ = _lazy_greedy(sets, len(cr_cells), min_gain, max_views)
+-    covered = covered_all[:nc]
++    covered = covered_all[:nc] | skip[:nc]
+     n_tg_cov = int(covered_all[nc:].sum())
+     views_on_targets = int(sum(bool((np.asarray(sets[i]) >= nc).any()) for i in chosen))
+     diag = {}
+@@ -759,7 +765,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
+              "n_views_saved_by_tilt": int(sum(prf_sel[i] > 0 for i in saved)),
+              "n_views_saved_by_standoff": int(sum(prf_sel[i] == 0 for i in saved)),
+              "gain_time": gt,
+-             "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets,
++             "n_cells_skipped_crane_tls": int(skip.sum()), "n_targets": n_tg, "n_targets_covered": n_tg_cov, "n_views_seeing_targets": views_on_targets,
+              "n_target_eyes_rejected_not_free": n_tg_eyes_rejected, "n_eyes_rejected_unseen_space": n_space,
+              "n_targets_by_face": dict(targets.get("n_by_face", {})) if isinstance(targets, dict) and n_tg else {},
+              "n_targets_covered_down": int(covered_all[nc:][cr_normals[nc:, 2] < -0.5].sum()) if n_tg else 0}
+@@ -767,6 +773,7 @@ def plan_coverage_views(points, hangar, *, fov_deg, range_m, overlap=0.3, stando
+         stats["diagnosis"] = {k: v for k, v in diag.items() if k not in ("reason", "cells", "normals", "reason_names")}
+     out = CoveragePlan(routed, stats, cells[~covered], diag)
+     out.credit_args = (tree, cells, normals, fov_tan, range_m, cos_inc, crane_head)
++    out.skip = skip[:nc]
+     out.target_args = (cr_tree, cr_cells, cr_normals, nc) if n_tg else None
+     return out
+ 
+@@ -789,7 +796,7 @@ def targets_covered_of(plan: CoveragePlan, views) -> int:
+     return int(cov[nc:].sum())
+ 
+ 
+-def covered_frac_of(plan: CoveragePlan, views) -> float:
++def covered_frac_of(plan: CoveragePlan, views, extra=None) -> float:
+     """Share of the plan's sensed cells that `views` still cover, judged by the same rule as the greedy. Use it after any
+     later step drops views (routing, gates) so the reported planner coverage matches what is actually flown."""
+     args = getattr(plan, "credit_args", None)
+@@ -799,12 +806,14 @@ def covered_frac_of(plan: CoveragePlan, views) -> float:
+     head = args[6] if len(args) > 6 else None
+     if not len(cells):
+         return 0.0
+-    if not views:
+-        return 0.0
+-    eyes = np.array([v.pose[:3, 3] for v in views])
+-    poses = np.array([v.pose for v in views])
+     cov = np.zeros(len(cells), bool)
+-    multi = np.array([v.unit == "crane" for v in views])
+-    for s in _credit_heads(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc, multi, head):
+-        cov[s] = True
++    if views:
++        eyes = np.array([v.pose[:3, 3] for v in views])
++        poses = np.array([v.pose for v in views])
++        multi = np.array([v.unit == "crane" for v in views])
++        for s in _credit_heads(tree, cells, normals, eyes, poses, fov_tan, rng_m, cos_inc, multi, head):
++            cov[s] = True
++    done = extra if extra is not None else getattr(plan, "skip", None)   # cells another sensor class (crane TLS) covers
++    if done is not None and len(done) == len(cov):
++        cov |= done
+     return float(cov.mean())
+diff --git a/prototype/integration.py b/prototype/integration.py
+index 77a92d1..54de24e 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -15,6 +15,7 @@ import json
+ import math
+ import sys
+ import time
++import types
+ from pathlib import Path
+ 
+ import numpy as np
+@@ -23,7 +24,7 @@ from scipy.spatial import cKDTree
+ 
+ import heapq
+ 
+-from prototype import battery, chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
++from prototype import battery, chunk_score, coverage_planner, crane_tls, estimation, safety_eval, score_run, search_pipeline, sensors
+ from prototype import unit_schedule
+ from prototype.estimation import registration
+ from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
+@@ -370,16 +371,30 @@ def _foreground(sim, stations, dirs_for, rng, sigma, planner, change=None):
+     return fg, len(live), found
+ 
+ 
++def crane_search(cfg: dict) -> bool:
++    """True when the search scans run from the crane-mounted RTC360 (crane_tls.enabled and no dedicated ground unit)."""
++    ct = cfg.get("crane_tls", {})
++    return bool(ct.get("enabled", False)) and not ct.get("dedicated_unit", False)
++
++
++def _search_dirs(cfg: dict, d):
++    """Search rays of the inverted crane RTC360: nothing inside its blind cone (about +z). Ground search: unchanged."""
++    if not crane_search(cfg):
++        return d
++    return d[d[:, 2] <= math.cos(math.radians(crane_tls.params_from_config(cfg).blind_half_deg))]
++
++
+ def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
+     """TLS search: coarse dome, subtract the known empty-hangar scan, then a dense scan of
+     the region of interest around the first detection (a small object is a few dome points)."""
+     tls = cfg["sensor_modes"]["tls"]
+-    stations = tls_stations(sim.known_hangar, sim._empty.clearance, tls["stations"]["count_max"])  # hangar map only, never the object
++    stations = tls_stations(sim.known_hangar, sim._empty.clearance, tls["stations"]["count_max"],
++                            height=float(cfg["crane_tls"].get("search_height_m", 4.0)) if crane_search(cfg) else 1.5)  # hangar map only, never the object
+     if not stations:
+         raise RuntimeError("no TLS station with 1 m clearance")
+     sigma = tls["sigma_range_mm"] / 1000
+     planner = SmallPlanner(sim.known_hangar, min_cluster_points=3, voxel=SEARCH_VOXEL_M)
+-    dome = _dirs(n_rays)
++    dome = _search_dirs(cfg, _dirs(n_rays))
+     fg, n_live, found = _foreground(sim, stations, lambda s: dome, rng, sigma, planner, cfg.get("tls_change"))
+     log.append({"event": "search_coarse", "stations": [s.tolist() for s in stations], "live_points": n_live,
+                 "foreground_points": len(fg), "found": bool(found.found)})
+@@ -390,7 +405,7 @@ def search(sim: Simulator, cfg: dict, rng, n_rays: int, log: list):
+ 
+         def roi(s):
+             v = c - s
+-            return _dirs(n_rays, v, min(math.pi / 2, math.asin(min(1.0, r / np.linalg.norm(v))) + 0.02))
++            return _search_dirs(cfg, _dirs(n_rays, v, min(math.pi / 2, math.asin(min(1.0, r / np.linalg.norm(v))) + 0.02)))
+ 
+         fg, n_live, new = _foreground(sim, stations, roi, rng, sigma,
+                                       SmallPlanner(sim.known_hangar, voxel=SEARCH_VOXEL_M), cfg.get("tls_change"))
+@@ -907,10 +922,40 @@ def separation_verdict(rep, fleet_ids, path) -> dict:
+             "worst": chk.get("worst")}
+ 
+ 
++@dataclasses.dataclass
++class _TlsPlanner(SmallPlanner):
++    """SmallPlanner whose crane TLS stops (ViewPose.kind == "tls") dwell settle + dome + overhead, in every mode."""
++    tls_dwell_s: float = 0.0
++
++    def dwell_for(self, v):
++        return self.tls_dwell_s if v.kind == "tls" else super().dwell_for(v)
++
++
++def tls_pose_sigmas(cfg: dict) -> tuple[float, float]:
++    """Pose error of a crane TLS stop: resection on the TLS-surveyed targets (P1_tls_targets), at the anchor distance
++    crane_tls.anchor_dist_m (a crane stop is farther from the wall targets than a ground stop)."""
++    ct, sc = cfg["crane_tls"], cfg["crane_tls"].get("pose_scenario", "P1_tls_targets")
++    s = {**cfg["pose_scenarios"][sc], "dist_to_nearest_anchor_m": {"base": float(ct.get("anchor_dist_m", 20.0))}}
++    return pose_sigmas({**cfg, "pose_scenarios": {**cfg["pose_scenarios"], sc: s}}, sc)
++
++
++def plan_crane_tls(found, hangar, cfg, stations, frontier, rule, map_cable_ok, wall_margin):
++    """Crane TLS stops from sensed data only (crane_tls.plan_stops) with the crane head rules of the M+ planner."""
++    cpc, hk, cc = cfg.get("coverage_planner", {}), planner_head(cfg, rule), planner_crane_cable(cfg)
++    grid = (frontier or {}).get("grid")
++    space = grid_space_ok(grid, cfg, float(frontier.get("floor_z", 0.0))) if grid is not None and cpc.get("unseen_space_rule", True) else None
++    return crane_tls.plan_stops(
++        found.points, hangar, crane_tls.params_from_config(cfg), cfg["crane_tls"], head=hk,
++        cable_r=(cc or {"radius_m": hk["head_radius_m"]})["radius_m"], min_clearance=cfg["crane"]["min_clearance_m"],
++        wall_margin=wall_margin, speed_mps=float(cfg["crane"]["speed_mps"]["base"]), viewpoints=stations,
++        point_station=getattr(found, "station_ids", None), station_pos=getattr(found, "station_pos", None),
++        occlusion_aware=bool(cpc.get("occlusion_aware_normals", False)), eye_ok=space, map_cable_ok=map_cable_ok)
++
++
+ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
+          planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
+          routing: bool | None = None, map_cable_ok=None):
+-    p = SmallPlanner(sim_hangar)
++    p = _TlsPlanner(sim_hangar)
+     overlap = cfg["crane"]["overlap"]["base"]
+     p.fov_half_deg = math.degrees(math.atan(math.tan(math.radians(spec.fov_deg[0] / 2)) * (1 - overlap)))
+     p.travel_speed = cfg["crane"]["speed_mps"]["base"]
+@@ -920,7 +965,13 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+         (tracker_stop_overhead_s(cfg, scen) if mode == "stop_and_go" else 0.0)      # crane views only
+     p.ground_dwell_s = cfg["ground"]["settle_s"]["base"] + spec.settle_s            # ground views only
+     p.ground_sensor_z = cfg["layout"]["ground_min_pose_height_m"]
+-    cov = None
++    cov, tls_plan, tls_views = None, None, []
++    if planner == "coverage" and cfg.get("crane_tls", {}).get("enabled", False) and fl["n_crane"]:
++        if mode == "continuous" and not (cfg.get("routing", {}).get("enabled", False) if routing is None else routing):
++            raise ValueError("crane_tls in continuous mode needs routing: only the routed path dwells at a TLS stop")
++        tls_plan = plan_crane_tls(found, sim_hangar, cfg, stations, frontier, rule, map_cable_ok, p.wall_margin)
++        p.tls_dwell_s = crane_tls.params_from_config(cfg).stop_s
++        tls_views = [ViewPose("crane", 0.0, crane_tls.stop_pose(s["eye"]), "crane0", "tls") for s in tls_plan.stops]
+     if planner == "coverage":  # sensed search points + TLS stations only; no object geometry
+         cpc = cfg.get("coverage_planner", {})
+         cov = coverage_planner.plan_coverage_views(
+@@ -937,6 +988,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+             ground_body=planner_ground_body(cfg, floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]),
+             crane_cable=planner_crane_cable(cfg), alt_angles_deg=tuple(cpc.get("alt_angles_deg", ())),
+             targets=frontier_targets(frontier, cfg), crane_head=planner_crane_head(cfg),
++            skip_cells=tls_plan.covered_cells if tls_plan is not None else None,   # covered at 3 mm by crane TLS stops
+             gain_time=planner_gain_time(cfg, p.dwell_s, p.ground_dwell_s, mode),
+             space_ok=(grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)))
+                       if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None),
+@@ -952,6 +1004,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+     if planner == "coverage" and balance and views:  # balance by estimated unit time, not view count
+         before = _unit_times(p.plan_path(views, mode=mode))
+         views = _balance(p, views, mode, cfg)
++    views = tls_views + views         # crane0 flies its TLS stops first (route order = list order)
+     rt = cfg.get("routing", {})
+     use_routing = rt.get("enabled", False) if routing is None else routing
+     polylines, route_stats = None, None
+@@ -959,12 +1012,14 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+         views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule))
+     else:
+         path = p.plan_path(views, mode=mode)
+-    if mode == "stop_and_go":
++    tls_ids = {id(v.pose): k for k, v in enumerate(tls_views)}
++    if mode == "stop_and_go" or tls_ids:   # continuous: only the TLS stops are stops
+         # H3: the planner emits arrival + departure per stop. Both are kept, so every motion model (scheduler, audit,
+         # playback) has the unit travel BEFORE the dwell and sit at the view during it; the capture is at departure,
+         # the arrival point is transit only (capturing=False).
+         last = {(q.sensor_id, id(q.pose)): i for i, q in enumerate(path)}  # path is time-sorted across sensors
+-        path = [q if last[(q.sensor_id, id(q.pose))] == i else dataclasses.replace(q, capturing=False)
++        path = [q if (mode != "stop_and_go" and id(q.pose) not in tls_ids) or last[(q.sensor_id, id(q.pose))] == i
++                else dataclasses.replace(q, capturing=False)
+                 for i, q in enumerate(path)]
+     if mode == "continuous":
+         path = _pad_routes(path, cfg.get("continuous", {}).get("pad_m", 0.25), p.travel_speed)
+@@ -987,10 +1042,16 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+     path.separation = {"parked": (sep_rep or {}).get("parked"), "schedule": (sep_rep or {}).get("schedule"),
+                        "dwell_s": dwell}    # for the run-end (score-side) separation_report: same inputs as the plan check
+     path.view_idx = [i for i, q in enumerate(path) if id(q.pose) in vids and q.capturing]  # planned views (capture points)
++    path.tls_plan, path.tls_poses = tls_plan, tls_ids   # the run loop captures these with the crane RTC360
+     total = max((q.t for q in path), default=0.0)  # all units start at t=0; includes the first dwell
+     after = None
+     if cov is not None:  # planner coverage of what is actually flown: views dropped by routing/gates no longer count
+-        after = {"covered_frac": coverage_planner.covered_frac_of(cov, views), "n_views": len(views),
++        kept_tls = [tls_ids[id(v.pose)] for v in views if id(v.pose) in tls_ids]
++        tmask = np.zeros(len(tls_plan.cells), bool) if tls_plan is not None else None
++        for k in kept_tls:   # cells of a TLS stop that routing/gates dropped are NOT covered any more
++            tmask[tls_plan.stops[k]["cells"]] = True
++        after = {"covered_frac": coverage_planner.covered_frac_of(cov, [v for v in views if v.kind != "tls"], extra=tmask),
++                 "n_tls_stops": len(kept_tls), "n_tls_stops_dropped": len(tls_views) - len(kept_tls), "n_views": len(views),
+                  "n_views_dropped": len(cov.views) - len(views),
+                  "n_targets_covered": coverage_planner.targets_covered_of(cov, views),   # H4: frontier stats after gates
+                  "n_targets": cov.stats.get("n_targets", 0)}
+@@ -1003,6 +1064,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+                 "unit_time_s_before": before, "unit_time_s": _unit_times(path),
+                 "frontier_in": 0 if frontier is None else int(len(frontier["eyes"])), "routing": route_stats,
+                 "unit_separation": sep_rep, "plan_digest": plan_digest(path),
++                "crane_tls": None if tls_plan is None else {**tls_plan.stats, "stops": [{k: v for k, v in s.items() if k != "cells"} for s in tls_plan.stops],
++                                                             "n_cells_left_for_m_plus": int((~tls_plan.covered).sum())},
+                 "units": unit_route_stats(path, polylines, cfg)})
+     return path, total
+ 
+@@ -1259,7 +1322,7 @@ def _routed_path(p, views, mode, routers):
+                 poly.extend(wp[1:])
+             else:
+                 poly.append(pos)
+-            if mode == "stop_and_go":
++            if mode == "stop_and_go" or v.kind == "tls":
+                 out.append(PathPoint(t, v.pose, sid, True, v.standoff))
+                 t += p.dwell_for(v)
+                 out.append(PathPoint(t, v.pose, sid, True, v.standoff))
+@@ -2142,6 +2205,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+         keep_pts = np.ones(n_full, bool)
+         if mission_time_cap_s:  # simulated mission-time cap: path points later than the cap are not captured
+             keep_pts = np.array([q.t <= mission_time_cap_s for q in path])
++        path_full = path
+         path = [q for q, k in zip(path, keep_pts) if k]
+         is_view = is_view[keep_pts]
+         view_ne = np.zeros(len(path), bool)  # a planned view whose capture returned points
+@@ -2151,6 +2215,9 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+         sig = {k: pose_sigmas(cfg, scen[k]) for k in ("crane", "ground")}
+         sensors_of = {c["id"]: c["sensors"] for c in fl["carriers"]}
+         rng_pose = derive_rng(cfg, seed, cell, "pose")
++        tls_pl, tls_k = getattr(path_full, "tls_plan", None), getattr(path_full, "tls_poses", {})
++        tls_sig = tls_pose_sigmas(cfg) if tls_pl is not None else (0.0, 0.0)
++        rng_tls, tls_info = derive_rng(cfg, seed, cell, "crane_tls"), []
+         rng_cap = derive_rng(cfg, seed, cell, "capture")
+         sens = {}
+         skipped = n_cap = n_cap_crane = n_cap_ground = 0
+@@ -2179,6 +2246,29 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+             q, v = path[i], vel[i]
+             kind = "crane" if q.sensor_id.startswith("crane") else "ground"
+             # one pose error per carrier stop, shared by every sensor on the carrier (rigid head / two-head bot)
++            if id(q.pose) in tls_k:      # crane TLS stop: inverted RTC360 dome via sim.tls_scan, pose from target resection
++                eye = q.pose[:3, 3]
++                if sim._too_close(q.sensor_id, eye):
++                    skipped += 1
++                    t_stop = min(t_stop, q.t)
++                    if "simulator_collision_stop" not in failures:
++                        failures.append("simulator_collision_stop")
++                    continue
++                st_ = tls_pl.stops[tls_k[id(q.pose)]]
++                wpts, info = crane_tls.capture_stop(sim, eye, tls_pl.cells[st_["cells"]], crane_tls.params_from_config(cfg), rng_tls,
++                                                    int(cfg["crane_tls"].get("max_rays_per_stop", 400_000)))
++                Dt = estimation.inject_pose_noise(q.pose, *tls_sig, rng_tls) @ np.linalg.inv(q.pose)
++                tls_info.append({**info, "t_s": float(q.t), "eye": eye.tolist(), "gain_cells": st_["gain_cells"]})
++                view_cap[i] = view_cap[i] or is_view[i]
++                if len(wpts):
++                    view_ne[i] = view_ne[i] or is_view[i]
++                    n_cap += 1
++                    n_cap_crane += 1
++                    sink.flush()          # TLS blocks are stitched alone: their pose error is the resection error, not the M+ one
++                    sink.add(types.SimpleNamespace(sensor_id="crane0_tls", points_sensor=(wpts - eye) @ q.pose[:3, :3],
++                                                   pose=Dt @ q.pose), (0.0, 0.0))
++                    sink.flush()
++                continue
+             D = estimation.inject_pose_noise(q.pose, *sig[kind], rng_pose) @ np.linalg.inv(q.pose)
+             for so in sensors_of.get(q.sensor_id, [{"id": q.sensor_id, "T": np.eye(4)}]):
+                 s = sens.setdefault(so["id"], sensors.Sensor(
+@@ -2222,7 +2312,7 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+         n_views = int(is_view.sum())
+         # views the planner chose (before routing drops, grounding, caps): all_views_captured is judged against these
+         _pe = next((e for e in reversed(log) if e["event"] == "plan"), {})
+-        n_views_planner = int(((_pe.get("coverage") or {}).get("n_views")) or n_views)
++        n_views_planner = int(((_pe.get("coverage") or {}).get("n_views")) or 0) + len(tls_k) or n_views
+         view_idx_all = np.flatnonzero(is_view)
+         attempted_set = set(attempted_idx)
+         views_not_attempted = int(sum(i not in attempted_set for i in view_idx_all))
+@@ -2234,7 +2324,10 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+         safety = _safety_truth(sim.object_mesh, pv, cfg, heads, cfg["crane"]["min_clearance_m"], seed=seed) \
+             if planner == "coverage" else None
+         times_cfg = cfg["tests"]["T3_timing"]["serial_overhead_s"]
+-        serial = times_cfg["search"] + times_cfg["plan"] + times_cfg["register_base"]
++        search_s = crane_tls.search_time_s(next(e["stations"] for e in log if e["event"] == "search_coarse"),
++                                           crane_tls.params_from_config(cfg), float(cfg["crane"]["speed_mps"]["base"]),
++                                           cfg["crane_tls"]) if crane_search(cfg) else times_cfg["search"]
++        serial = search_s + times_cfg["plan"] + times_cfg["register_base"]
+         bat = battery.mission_battery(cfg, _unit_times(path))  # Rule 3: charge/swap stops lengthen the makespan
+         result.update(n_captures=n_cap, n_skipped_collision=skipped, n_cloud_points=int(n_cloud),
+                       path_time_s=path_time, serial_overhead_s=serial,
+@@ -2280,6 +2373,12 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
+                           **{k: v for k, v in (getattr(path, "separation", None) or {}).items() if v is not None}),
+                       tracker_stop_overhead_s=tracker_stop_overhead_s(cfg, scen), placeholders=placeholders(cfg),
+                       sensor_ids=sink.ids)
++        result["crane_tls"] = {"enabled": tls_pl is not None, "search_from_crane": crane_search(cfg),
++                               "dedicated_unit": bool(cfg.get("crane_tls", {}).get("dedicated_unit", False)),
++                               "search_time_s": search_s, "n_stops_planned": len(tls_k), "n_stops_captured": len(tls_info),
++                               "pose_sigma_mm_rad": [tls_sig[0] * 1000, tls_sig[1]], "plan": None if tls_pl is None else tls_pl.stats,
++                               "captures": tls_info}
++        log.append({"event": "crane_tls_capture", **result["crane_tls"]})
+         if cfg.get("unit_separation", {}).get("enabled", False) and not result["unit_separation"]["ok"]:
+             failures.append("separation_report_not_ok_at_run_end")   # C2: the flown path itself must pass too
+             result["mission_failed"], result["failure_reasons"] = True, list(failures)
