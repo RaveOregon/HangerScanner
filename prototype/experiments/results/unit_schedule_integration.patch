@@ -1,0 +1,51 @@
+diff --git a/prototype/integration.py b/prototype/integration.py
+index ce3cf8e..c42594d 100644
+--- a/prototype/integration.py
++++ b/prototype/integration.py
+@@ -717,7 +717,7 @@ def unit_envelope(cfg, hangar, floor_z):
+     return env
+ 
+ 
+-def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=None):
++def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=None, dwell_s=None):
+     """Unit separation (unit_separation config): staging points outside the work zone, then waits so every pair of units
+     keeps the envelope gap over time. Planner side (sensed cells, path, config). Returns (path, report)."""
+     us = cfg.get("unit_separation", {})
+@@ -754,9 +754,9 @@ def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=
+         idle = []
+         if us.get("park_idle_units", True) or grounded:   # every fleet unit exists in the mission: one with no view is parked
+             pth, rep["parked"] = unit_schedule.add_idle_units(pth, ids, centre[:2], radius, eye_ok, hangar, env, park_z,
+-                                                              coverage_planner.look_at)
++                                                              coverage_planner.look_at, polylines=polys)
+             idle = [u for u, v in rep["parked"].items() if v is not None]
+-        pth, rep["schedule"] = unit_schedule.schedule_units(pth, polys, speed, env, dt=dt)
++        pth, rep["schedule"] = unit_schedule.schedule_units(pth, polys, speed, env, dt=dt, dwell_s=dwell_s)
+         unres = [unit_schedule.unit_of(u) for u in rep["schedule"]["unresolved"]]
+         if not unres or _round == int(us.get("max_ground_rounds", 3)):
+             break
+@@ -765,7 +765,8 @@ def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=
+         pth = unit_schedule.stretch_idle(pth, set(idle), max(q.t for q in pth))
+     rep["grounded_units"] = grounded
+     rep["n_views_grounded"] = int(sum(q.capturing and unit_schedule.unit_of(q.sensor_id) in grounded for q in staged))
+-    rep["check"] = unit_schedule.separation_report(pth, polys, speed, env, dt=dt)
++    rep["check"] = unit_schedule.separation_report(pth, polys, speed, env, dt=dt, expected_units=ids, parked=rep.get("parked"),
++                                                    schedule=rep["schedule"], dwell_s=dwell_s)
+     rep["polylines"] = polys
+     return pth, rep
+ 
+@@ -826,8 +827,14 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
+         path = _pad_routes(path, cfg.get("continuous", {}).get("pad_m", 0.25), p.travel_speed)
+     sep_rep = None
+     if cfg.get("unit_separation", {}).get("enabled", False) and path:
+-        path, sep_rep = separate_units(path, polylines, found, sim_hangar, cfg, rule, map_cable_ok)
++        # stop_and_go keeps one point per stop, stamped at departure: the dwell is spent AT the stop (not at the previous point)
++        dwell = {"crane": p.dwell_s, "ground": p.ground_dwell_s} if mode == "stop_and_go" else None
++        path, sep_rep = separate_units(path, polylines, found, sim_hangar, cfg, rule, map_cable_ok, dwell_s=dwell)
+         polylines = sep_rep.pop("polylines")
++        chk = sep_rep["check"]
++        if not chk["ok"] and cfg["unit_separation"].get("reject_unsafe", True):   # never return a known unsafe mission
++            raise RuntimeError("unit separation failed, mission rejected: " + "; ".join(chk["reasons"]) + f" (untracked={chk['untracked_units']}, "
++                               f"unresolved={chk['unresolved_units']}, conflicts={chk['unresolved_conflicts'][:3]})")
+         if sep_rep["grounded_units"]:   # views of grounded units are not flown
+             kept = {id(q.pose) for q in path if q.capturing}
+             views = [v for v in views if id(v.pose) in kept]

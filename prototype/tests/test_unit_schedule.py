@@ -156,3 +156,138 @@ def test_unresolved_unit_is_grounded_not_flown(monkeypatch):
     assert rep["grounded_units"] and rep["n_views_grounded"] >= 2 and rep["check"]["ok"]
     g = rep["grounded_units"][0]
     assert not any(q.capturing for q in path if q.sensor_id == g) and any(q.sensor_id == g for q in path)
+
+
+# ------------------------------------------------------------------ hardening (Codex C2, H3)
+def _pp(sid, t, p, capturing=True):
+    return PathPoint(float(t), _pose(p), sid, capturing, 1.0)
+
+
+def _ok_eye(kind, e, aim):
+    return np.ones(len(np.atleast_2d(e)), bool)
+
+
+def _seg_gap(spot, a, b, n=400):
+    """Smallest ground-ground cylinder gap between a parked ground unit at spot and a ground unit moving a -> b."""
+    s = np.linspace(0, 1, n)[:, None]
+    line = np.asarray(a, float) + (np.asarray(b, float) - np.asarray(a, float)) * s
+    return U.pair_gap("ground", np.repeat(np.asarray(spot, float)[None], n, 0), "ground", line, ENV)[0].min()
+
+
+def test_parking_checks_the_whole_leg_not_only_path_points():
+    from prototype.planner import look_at
+    a = [_pp("ground0", 0.0, [-6, 0, 0.4]), _pp("ground0", 24.0, [6, 0, 0.4])]    # one long leg across the work zone
+    # radius 4 / bearing 0 is (4, 0): 2 m from the end point (old check passes) but ON the leg
+    path, rep = U.add_idle_units(a, ["ground0", "ground1"], (0, 0), 4.0, _ok_eye, HANGAR, ENV, {"crane": 3.0, "ground": 0.4},
+                                 look_at, n_bearings=4)
+    spot = rep["ground1"]
+    assert spot is not None
+    assert _seg_gap(spot, [-6, 0, 0.4], [6, 0, 0.4]) >= ENV["gap_m"] and abs(spot[1]) >= 1.2 + 0.5 - 1e-9
+    # the polyline is honoured: a routed detour through (0, 5) forbids parking near it, the chord no longer matters
+    poly = {"ground0": np.array([[-6, 0, 0.4], [0, 5, 0.4], [6, 0, 0.4]])}
+    _, rep2 = U.add_idle_units(a, ["ground0", "ground1"], (0, 0), 4.0, _ok_eye, HANGAR, ENV, {"crane": 3.0, "ground": 0.4},
+                               look_at, n_bearings=4, polylines=poly)
+    s2 = rep2["ground1"]
+    assert s2 is not None
+    for p, q in zip(poly["ground0"], poly["ground0"][1:]):
+        assert _seg_gap(s2, p, q) >= ENV["gap_m"]
+
+
+def test_parking_impossible_is_reported_and_the_check_fails():
+    from prototype.planner import look_at
+    a = _route("ground0", [[1, 0, 0.4], [0, 1, 0.4]])
+    ids = ["crane0", "crane1", "ground0", "ground1", "ground2", "ground3"]
+    nowhere = lambda kind, e, aim: np.zeros(len(np.atleast_2d(e)), bool)
+    path, parked = U.add_idle_units(a, ids, (0, 0), 4.0, nowhere, HANGAR, ENV, {"crane": 3.0, "ground": 0.4}, look_at)
+    assert all(v is None for v in parked.values()) and len(parked) == 5
+    rep = U.separation_report(path, None, 0.5, ENV, expected_units=ids, parked=parked)
+    assert not rep["ok"] and rep["untracked_units"] == sorted(set(ids) - {"ground0"})
+    assert rep["parking_failed"] == sorted(parked)
+    # the old behaviour: one tracked unit, nothing to compare, ok=True
+    legacy = U.separation_report(path, None, 0.5, ENV)
+    assert legacy["ok"] and legacy["n_units"] == 1
+
+
+def test_missing_expected_unit_means_not_ok():
+    a = _route("ground0", [[-4, 0, 0.4], [4, 0, 0.4]])
+    rep = U.separation_report(a, None, 0.5, ENV, expected_units=["ground0", "ground1"])
+    assert not rep["ok"] and rep["untracked_units"] == ["ground1"]
+
+
+def test_unresolved_schedule_means_not_ok_even_when_the_final_path_looks_clean():
+    a = _route("ground0", [[-3, 0, 0.4], [3, 0, 0.4]])
+    b = _route("ground1", [[3, 0, 0.4], [-3, 0, 0.4]])
+    out, srep = U.schedule_units(a + b, None, 0.5, ENV)
+    assert srep["n_unresolved"] >= 1
+    rep = U.separation_report(out, None, 0.5, ENV, expected_units=["ground0", "ground1"], schedule=srep)
+    assert not rep["ok"] and rep["unresolved_units"] and rep["unresolved_conflicts"]
+    assert "scheduler left a unit unresolved" in rep["reasons"]
+
+
+def _blind_pair(y=1.195):
+    a = [_pp("ground0", 0.0, [-5, 0, 0.4]), _pp("ground0", 20.0, [5, 0, 0.4])]
+    b = [_pp("ground1", 0.25, [5, y, 0.4]), _pp("ground1", 20.25, [-5, y, 0.4])]
+    return a + b
+
+
+def _sampled_violations(path, dt):
+    tr = U._build_tracks(path, None, 0.5)
+    ts = np.arange(0.0, 21.0, dt)
+    g, c = U.pair_gap("ground", tr["ground0"].pos(ts), "ground", tr["ground1"].pos(ts), ENV)
+    return int(((g < ENV["gap_m"]) | (c < ENV["min_center_m"])).sum()), float(g.min())
+
+
+def test_closest_approach_sees_what_the_grid_misses():
+    path = _blind_pair()
+    n25, g25 = _sampled_violations(path, 0.25)
+    assert n25 == 0 and g25 > ENV["gap_m"]                       # the 0.25 s grid is blind to this pair
+    rep = U.separation_report(path, None, 0.5, ENV, dt=0.25)
+    assert not rep["ok"] and len(rep["unresolved_conflicts"]) == 1
+    assert abs(rep["pairs"]["ground-ground"]["min_gap_m"] - (1.195 - 1.0)) < 1e-6
+    assert _sampled_violations(path, 0.001)[0] > 0               # a fine grid agrees with the exact answer
+    assert U.separation_report(_blind_pair(1.25), None, 0.5, ENV)["ok"]
+
+
+def test_exact_minimum_matches_dense_sampling_on_random_pairs():
+    rng = np.random.default_rng(3)
+    for kind_b, zb in (("ground1", 0.4), ("crane1", 1.0)):
+        for _ in range(4):
+            a = [_pp("ground0", 0.0, [*rng.uniform(-3, 3, 2), 0.4]), _pp("ground0", 9.0, [*rng.uniform(-3, 3, 2), 0.4]),
+                 _pp("ground0", 17.0, [*rng.uniform(-3, 3, 2), 0.4])]
+            b = [_pp(kind_b, 1.0, [*rng.uniform(-3, 3, 2), zb]), _pp(kind_b, 12.0, [*rng.uniform(-3, 3, 2), zb + 0.5]),
+                 _pp(kind_b, 18.0, [*rng.uniform(-3, 3, 2), zb])]
+            path = a + b
+            tr = U._build_tracks(path, None, 0.5)
+            ts = np.arange(0.0, 19.0, 0.002)
+            g, c = U.pair_gap(tr["ground0"].kind, tr["ground0"].pos(ts), tr[kind_b].kind, tr[kind_b].pos(ts), ENV)
+            rep = U.separation_report(path, None, 0.5, ENV)
+            name = "-".join(sorted(("ground", tr[kind_b].kind)))
+            got = rep["pairs"][name]
+            assert got["min_gap_m"] <= g.min() + 1e-9 and abs(got["min_gap_m"] - g.min()) < 5e-3
+            assert got["min_center_m"] <= c.min() + 1e-9 and abs(got["min_center_m"] - c.min()) < 5e-3
+
+
+def test_chord_fallback_is_reported():
+    a = _route("ground0", [[0, 0, 0.4], [3, 0, 0.4]])
+    b = _route("ground1", [[0, 5, 0.4], [3, 5, 0.4]])
+    good = {"ground0": np.array([[0, 0, 0.4], [3, 0, 0.4]]), "ground1": np.array([[0, 5, 0.4], [3, 5, 0.4]])}
+    assert U.separation_report(a + b, good, 0.5, ENV)["n_chord_fallback_legs"] == 0
+    bad = {"ground0": np.array([[0, 0.1, 0.4], [3, 0.1, 0.4]]), "ground1": good["ground1"]}   # does not hold ground0's points
+    rep = U.separation_report(a + b, bad, 0.5, ENV)
+    assert rep["chord_fallbacks"]["ground0"]["legs"] == [0] and rep["n_chord_fallback_legs"] == 1
+    only0 = U.separation_report(a + b, {"ground0": good["ground0"]}, 0.5, ENV)
+    assert only0["unrouted_units"] == ["ground1"]
+    assert U.separation_report(a + b, None, 0.5, ENV)["n_chord_fallback_legs"] == 0   # no routing at all: by design
+
+
+def test_dwell_is_spent_at_the_stop_not_at_the_previous_point():
+    a = [_pp("ground0", 0.0, [0, 0, 0.4]), _pp("ground0", 14.0, [4, 0, 0.4])]   # stamped at departure; dwell 6 s at (4,0)
+    legacy = U._build_tracks(a, None, 0.5)["ground0"]
+    dwell = U._build_tracks(a, None, 0.5, dwell_s=6.0)["ground0"]
+    assert np.allclose(dwell.pos([9.0])[0], [4, 0, 0.4])        # already there, dwelling (move 0..8 s, dwell 8..14 s)
+    assert not np.allclose(legacy.pos([9.0])[0], [4, 0, 0.4])   # the legacy model is still moving
+    # a bot passing (4, 0) in the dwell window now conflicts; the legacy model thought (4, 0) was free then
+    b = [_pp("ground1", 0.0, [4, 3, 0.4]), _pp("ground1", 12.0, [4, 0.5, 0.4]), _pp("ground1", 24.0, [4, 3, 0.4])]
+    assert not U.separation_report(a + b, None, 0.5, ENV, dwell_s=6.0)["ok"]
+    out, rep = U.schedule_units(a + b, None, 0.5, ENV, dwell_s=6.0)
+    assert rep["n_unresolved"] == 0 and U.separation_report(out, None, 0.5, ENV, dwell_s=6.0)["ok"]

@@ -47,19 +47,47 @@ def _sub_polyline(poly, cursor, a, b):
     return [poly[i] for i in range(ia, ib + 1)], ib
 
 
-class UnitTrack:
-    """One unit: its points (time order), the leg geometry between them and the minimum interval durations."""
+def _dwell_for(dwell_s, kind):
+    if dwell_s is None:
+        return 0.0
+    if isinstance(dwell_s, dict):
+        return float(dwell_s.get(kind, 0.0))
+    return float(dwell_s)
 
-    def __init__(self, uid, points, poly, speed):
+
+def _is_poly_leg(poly, a, b):
+    """True when a then b both lie on the polyline in order (the leg really was routed)."""
+    ia = next((i for i in range(len(poly)) if np.linalg.norm(poly[i] - a) < 1e-6), None)
+    if ia is None:
+        return False
+    return next((i for i in range(ia + 1, len(poly)) if np.linalg.norm(poly[i] - b) < 1e-6), None) is not None
+
+
+class UnitTrack:
+    """One unit: its points (time order), the leg geometry between them and the minimum interval durations.
+
+    dwell_s (None, float or {kind: s}): stop_and_go keeps one point per stop, stamped at DEPARTURE, so the unit really
+    arrives dwell_s earlier and sits at the point during the dwell. With dwell_s the move ends at t - dwell (capturing
+    points only) and the dwell is spent at the point, not at the previous one. None keeps the legacy model (the
+    collision_log one: the move ends at t).
+    chord_legs: leg indices where a polyline was supplied but did not contain the leg, so a straight chord is used.
+    unrouted: no polyline for this unit although others have one (every leg is a chord)."""
+
+    def __init__(self, uid, points, poly, speed, dwell_s=None, polylines_given=False):
         self.uid, self.kind = uid, kind_of(uid)
         self.points = sorted(points, key=lambda q: q.t)
         self.P = np.array([np.asarray(q.pose[:3, 3], float) for q in self.points])
         self.T0 = np.array([q.t for q in self.points], float)
-        self.legs, self.cum, self.move = [], [], []
+        dw = _dwell_for(dwell_s, self.kind)
+        self.dw = np.array([dw if q.capturing else 0.0 for q in self.points], float)
+        self.legs, self.cum, self.move, self.chord_legs = [], [], [], []
+        self.unrouted = bool(polylines_given and poly is None)
         cursor = 0
-        for a, b in zip(self.P, self.P[1:]):
+        for k, (a, b) in enumerate(zip(self.P, self.P[1:])):
             wp, cursor = _sub_polyline(poly, cursor, a, b)
             wp = np.asarray(wp, float)
+            if poly is not None and np.linalg.norm(a - b) > 1e-9 and not _is_poly_leg(poly, a, b):
+                self.chord_legs.append(k)
             seg = np.linalg.norm(np.diff(wp, axis=0), axis=1)
             self.legs.append(wp)
             self.cum.append(np.r_[0.0, np.cumsum(seg)])
@@ -76,6 +104,13 @@ class UnitTrack:
         d = np.clip(np.atleast_1d(s), 0, 1) * L
         return np.stack([np.interp(d, cum, wp[:, j]) for j in range(3)], 1)
 
+    def leg_timing(self, k, T=None):
+        """(move start, move end, move duration) of leg k under schedule T: the move ends dwell before T[k+1]."""
+        T = self.T if T is None else T
+        arr = max(T[k + 1] - self.dw[k + 1], T[k])
+        mv = min(self.move[k], arr - T[k])
+        return arr - mv, arr, mv
+
     def pos(self, t, T=None):
         """Positions at times t (array) under schedule T (default the current one)."""
         T = self.T if T is None else T
@@ -91,17 +126,45 @@ class UnitTrack:
             return out
         idx = np.flatnonzero(mid)
         kk = k[idx]
-        a, b = T[kk], T[kk + 1]
-        mv = np.minimum(np.asarray(self.move)[kk], np.maximum(b - a, 0.0))
         out[idx] = self.P[kk]
-        moving = (t[idx] >= b - mv) & (mv > 1e-12)
-        if moving.any():
-            for j in np.unique(kk[moving]):
-                sel = idx[moving & (kk == j)]
-                bj = T[j + 1]
-                mj = min(self.move[j], max(bj - T[j], 0.0))
-                out[sel] = self.leg_pos(j, (t[sel] - (bj - mj)) / mj)
+        for j in np.unique(kk):
+            m0, _, mj = self.leg_timing(j, T)
+            sel = idx[kk == j]
+            mv = t[sel] >= m0
+            if mj > 1e-12 and mv.any():
+                out[sel[mv]] = self.leg_pos(j, (t[sel[mv]] - m0) / mj)
         return out
+
+    def knots(self):
+        """Exact trajectory as knots (times, positions): constant speed along each polyline segment, rest in between."""
+        ts, ps = [0.0, self.T[0]], [self.P[0], self.P[0]]
+        for k in range(len(self.P) - 1):
+            m0, _, mj = self.leg_timing(k)
+            b = self.T[k + 1]
+            if mj > 1e-12:
+                wp, cum = self.legs[k], self.cum[k]
+                ts.append(m0), ps.append(self.P[k])
+                for i in range(1, len(wp)):
+                    ts.append(m0 + mj * cum[i] / cum[-1]), ps.append(wp[i])
+                ts.append(b), ps.append(self.P[k + 1])
+            else:                                    # no time to move: it jumps at b
+                ts.append(b), ps.append(self.P[k])
+                ts.append(b), ps.append(self.P[k + 1])
+        return np.maximum.accumulate(np.asarray(ts, float)), np.asarray(ps, float)
+
+
+def _build_tracks(path, polylines, speed, dwell_s=None):
+    by = {}
+    for q in path:
+        by.setdefault(unit_of(q.sensor_id), []).append(q)
+    polys = {k: np.asarray(v, float) for k, v in (polylines or {}).items()}
+    tracks = {}
+    for uid, qs in by.items():
+        poly = polys.get(qs[0].sensor_id)
+        if poly is None:
+            poly = next((v for k, v in polys.items() if unit_of(k) == uid), None)
+        tracks[uid] = UnitTrack(uid, qs, poly, speed, dwell_s, polylines_given=bool(polys))
+    return tracks
 
 
 # ------------------------------------------------------------------ envelope gap
@@ -237,17 +300,25 @@ def _retime_staging(tracks, speed):
 
 
 def add_idle_units(path, unit_ids, centre_xy, radius_m, eye_ok, hangar, env, park_z, look_at, push_m=1.5, max_push=6,
-                   n_bearings=24, wall_margin=0.15, place_margin_m=0.3):
+                   n_bearings=24, wall_margin=0.15, place_margin_m=0.3, polylines=None, route_step_m=0.1):
     """Units of the fleet that got no view still exist: give each one a parked, non-capturing pose outside the work zone
-    (gap to every other unit's route and parking), so the mission, the audit and the playback all carry it.
-    park_z: {"crane": z, "ground": z}. Returns (new path, report {uid: xyz or None})."""
+    (gap to every other unit's COMPLETE route and parking), so the mission, the audit and the playback all carry it.
+    The route is every leg of every unit (routed polyline when `polylines` matches, else the chord) sampled every
+    `route_step_m`, with half a step added to the margin, so no parking spot lies on or within the separation distance of
+    any point of a leg, not just of its path points. park_z: {"crane": z, "ground": z}.
+    Returns (new path, report {uid: xyz or None}); None = no spot found (the caller must treat the unit as untracked)."""
     lo, hi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
     have = {unit_of(q.sensor_id) for q in path}
     c = np.asarray(centre_xy, float)[:2]
+    place_margin_m = place_margin_m + route_step_m / 2
     route = {}
-    for q in path:
-        route.setdefault(unit_of(q.sensor_id), []).append(np.asarray(q.pose[:3, 3], float))
-    route = {u: np.array(v) for u, v in route.items()}
+    for uid, tr in _build_tracks(path, polylines, 0.0).items():   # speed 0: geometry only
+        pts = [tr.P[:1]]
+        for wp in tr.legs:
+            for a, b in zip(wp, wp[1:]):
+                n = max(int(math.ceil(np.linalg.norm(b - a) / route_step_m)), 1)
+                pts.append(a + (b - a) * np.linspace(0, 1, n + 1)[1:, None])
+        route[uid] = np.vstack(pts)
     new, rep, placed = list(path), {}, []
     for k_i, uid in enumerate(sorted(u for u in unit_ids if u not in have)):
         k = kind_of(uid)
@@ -297,14 +368,15 @@ def stretch_idle(path, idle_ids, t_end):
 
 
 # ------------------------------------------------------------------ scheduler
-def schedule_units(path, polylines, speed, env, dt=0.25, max_delay_s=None, max_backtracks=60, step_s=1.0, retries=3):
+def schedule_units(path, polylines, speed, env, dt=0.25, max_delay_s=None, max_backtracks=60, step_s=1.0, retries=3,
+                   dwell_s=None):
     """Add waits so every pair of units keeps the envelope gap over time. Units are placed longest first; when some stay
     unresolved the placement is retried with those units first (`retries`), and the attempt with the fewest unresolved
     units (then the shortest makespan) is kept. Returns (new path, report)."""
     best = None
     order = None
     for attempt in range(max(retries, 0) + 1):
-        out, rep = _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks, step_s, order)
+        out, rep = _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks, step_s, order, dwell_s)
         rep["attempt"] = attempt
         key = (rep["n_unresolved"], rep["makespan_after_s"])
         if best is None or key < best[0]:
@@ -318,17 +390,8 @@ def schedule_units(path, polylines, speed, env, dt=0.25, max_delay_s=None, max_b
     return best[1], best[2]
 
 
-def _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks, step_s, order=None):
-    by = {}
-    for q in path:
-        by.setdefault(unit_of(q.sensor_id), []).append(q)
-    polys = {k: np.asarray(v, float) for k, v in (polylines or {}).items()}
-    tracks = {}
-    for uid, qs in by.items():
-        poly = polys.get(qs[0].sensor_id)
-        if poly is None:
-            poly = next((v for k, v in polys.items() if unit_of(k) == uid), None)
-        tracks[uid] = UnitTrack(uid, qs, poly, speed)
+def _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks, step_s, order=None, dwell_s=None):
+    tracks = _build_tracks(path, polylines, speed, dwell_s)
     _retime_staging(tracks, speed)
     slack = speed * dt                               # a unit can move this far between grid samples
     if order is None:
@@ -356,7 +419,7 @@ def _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks,
         k, n_bt, ok = 0, 0, True
         while placed and k < n - 1:
             t_lo = max(T[k] + tr.min_dur[k], lb[k + 1])
-            t0 = 0.0 if k == 0 else T[k]             # a unit sits at its first point from t = 0
+            t0 = 0.0 if k == 0 else max(T[k] - tr.dw[k], 0.0)   # at its first point from t = 0; else from arrival
             W = 60.0
             Pk = tr.P[k]
 
@@ -368,8 +431,8 @@ def _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks,
             c_k, tw, hit = first_hit(t_lo + W)
             found, cand = None, t_lo
             while cand <= t_lo + max_delay_s:
-                m = min(tr.move[k], cand - T[k])     # collision_log: move during the last min(dur, L/speed)
-                dep = cand - m
+                arr = max(cand - tr.dw[k + 1], T[k])  # the move ends dwell before the stamped time (0 dwell: collision_log)
+                dep = arr - min(tr.move[k], arr - T[k])
                 if not np.isfinite(c_k) and dep > t_lo + W - dt:
                     W *= 2
                     c_k, tw, hit = first_hit(t_lo + W)
@@ -408,6 +471,17 @@ def _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks,
             report["unresolved"].append(uid)
         placed.append((tr.kind, tr.pos(np.arange(0.0, T[-1] + 2 * dt, dt))))
         horizon = max(horizon, T[-1])
+    # The dt grid above is conservative (slack = speed*dt covers the half-step error of both units), but it is not the
+    # judge: the exact closest-approach check is. A unit that still violates it is unresolved, never silently accepted.
+    _, _, viol = pair_stats(tracks, env)
+    pos_in_order = {u: i for i, u in enumerate(report["order"])}
+    report["exact_violations"] = [{"units": v["units"], "t": v["t"], "gap_m": v["gap_m"], "center_m": v["center_m"]} for v in viol]
+    for v in viol:
+        late = max(v["units"], key=lambda u: pos_in_order.get(u, -1))
+        if late not in report["unresolved"]:
+            report["unresolved"].append(late)
+            report["why"][late] = "exact closest-approach check still violates the separation rule"
+    report["chord_fallbacks"] = chord_fallbacks(tracks)
     out = []
     for tr in tracks.values():
         for q, t in zip(tr.points, tr.T):
@@ -419,41 +493,134 @@ def _schedule_once(path, polylines, speed, env, dt, max_delay_s, max_backtracks,
     return out, report
 
 
-# ------------------------------------------------------------------ check (same model as the scheduler and the audit)
-def separation_report(path, polylines, speed, env, dt=0.25):
-    """Minimum gap and centre distance per pair type over the whole mission, and the grid samples that break the rule."""
-    by = {}
-    for q in path:
-        by.setdefault(unit_of(q.sensor_id), []).append(q)
-    polys = {k: np.asarray(v, float) for k, v in (polylines or {}).items()}
-    tracks = {}
-    for uid, qs in by.items():
-        poly = polys.get(qs[0].sensor_id)
-        if poly is None:
-            poly = next((v for k, v in polys.items() if unit_of(k) == uid), None)
-        tracks[uid] = UnitTrack(uid, qs, poly, speed)
+# ------------------------------------------------------------------ exact check (closest approach, not sampling)
+def chord_fallbacks(tracks):
+    """Units whose legs are straight chords although a route was expected: {uid: {"legs": [...], "unrouted": bool}}.
+    The model (like collision_log) flies a chord when a polyline is missing or does not contain the leg; this lists it."""
+    return {u: {"legs": list(tr.chord_legs), "unrouted": tr.unrouted} for u, tr in sorted(tracks.items())
+            if tr.chord_legs or tr.unrouted}
+
+
+def _minimise_convex(f, idx, iters):
+    """Min of a convex f(u, idx) over u in [0, 1] for the intervals idx (ternary search, plus both ends)."""
+    lo, hi = np.zeros(len(idx)), np.ones(len(idx))
+    for _ in range(iters):
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        left = f(m1, idx) < f(m2, idx)
+        hi = np.where(left, m2, hi)
+        lo = np.where(left, lo, m1)
+    u = (lo + hi) / 2
+    best, ub = f(u, idx), u
+    for e in (np.zeros(len(idx)), np.ones(len(idx))):
+        v = f(e, idx)
+        better = v < best
+        best, ub = np.where(better, v, best), np.where(better, e, ub)
+    return best, ub
+
+
+def _interp3(kt, kp, t):
+    return np.stack([np.interp(t, kt, kp[:, j]) for j in range(3)], 1)
+
+
+def pair_stats(tracks, env, iters=48):
+    """Exact closest approach of every unit pair. Each unit is a piecewise-linear, constant-speed-per-segment trajectory
+    (UnitTrack.knots); on every time window where both are linear the relative offset is linear in t, the signed gap and
+    the centre distance are convex in it (signed distance to a convex set, a norm), so each window is minimised exactly
+    (ternary search, 48 steps = 1e-8 of the window). Windows that provably cannot hold the global minimum or a violation
+    (1-Lipschitz bound from the midpoint) are skipped. Returns (pairs, worst, violations)."""
     ids = sorted(tracks)
-    H = max((tr.T[-1] for tr in tracks.values()), default=0.0)
-    ts = np.arange(0.0, H + dt, dt)
-    pos = {u: tracks[u].pos(ts) for u in ids}
-    pairs = {}
-    worst = None
+    kn = {u: tracks[u].knots() for u in ids}
+    pairs, worst, viol = {}, None, []
     for i in range(len(ids)):
         for j in range(i + 1, len(ids)):
             a, b = ids[i], ids[j]
             ka, kb = tracks[a].kind, tracks[b].kind
-            g, c = pair_gap(ka, pos[a], kb, pos[b], env)
+            (ta, pa), (tb, pb) = kn[a], kn[b]
+            U = np.unique(np.r_[ta, tb])
+            h = np.diff(U)
+            keep = h > 1e-9
+            t0, h = U[:-1][keep], h[keep]
+            if not len(t0):
+                t0, h = np.array([0.0]), np.array([1e-3])
+            A1, A3 = _interp3(ta, pa, t0 + h / 4), _interp3(ta, pa, t0 + 3 * h / 4)
+            B1, B3 = _interp3(tb, pb, t0 + h / 4), _interp3(tb, pb, t0 + 3 * h / 4)
+            Da, Db = (A3 - A1) * 2, (B3 - B1) * 2                  # displacement over the window
+            As, Bs = A1 - Da / 4, B1 - Db / 4
+            half = np.linalg.norm(Da - Db, axis=1) / 2             # |offset change| / 2: Lipschitz slack from the midpoint
+
+            def at(u, idx):
+                return As[idx] + Da[idx] * u[:, None], Bs[idx] + Db[idx] * u[:, None]
+
+            def fg(u, idx):
+                return pair_gap(ka, *at(u, idx)[:1], kb, at(u, idx)[1], env)[0]
+
+            def fc(u, idx):
+                return pair_gap(ka, *at(u, idx)[:1], kb, at(u, idx)[1], env)[1]
+
+            allx = np.arange(len(t0))
+            half_u = np.full(len(t0), 0.5)
+            gm, cm = fg(half_u, allx), fc(half_u, allx)
+            out = {}
+            for name, f, mid, thr in (("g", fg, gm, env["gap_m"]), ("c", fc, cm, env["min_center_m"])):
+                lb = mid - half
+                sel = np.flatnonzero(lb <= max(float(mid.min()), thr))
+                best, ub = np.full(len(t0), np.inf), np.full(len(t0), 0.5)
+                v, u = _minimise_convex(f, sel, iters)
+                best[sel], ub[sel] = v, u
+                out[name] = (best, ub)
+            (gmin, ug), (cmin, uc) = out["g"], out["c"]
+            bad = (gmin < env["gap_m"]) | (cmin < env["min_center_m"])
+            k = int(np.argmin(gmin))
             name = "-".join(sorted((ka, kb)))
-            bad = (g < env["gap_m"]) | (c < env["min_center_m"])
-            p = pairs.setdefault(name, {"n_pairs": 0, "min_gap_m": None, "min_center_m": None, "n_violation_samples": 0})
+            p = pairs.setdefault(name, {"n_pairs": 0, "min_gap_m": None, "min_center_m": None, "n_violation_samples": 0,
+                                        "n_violation_intervals": 0})
             p["n_pairs"] += 1
-            k = int(np.argmin(g))
-            p["min_gap_m"] = float(g[k]) if p["min_gap_m"] is None else min(p["min_gap_m"], float(g[k]))
-            p["min_center_m"] = float(c.min()) if p["min_center_m"] is None else min(p["min_center_m"], float(c.min()))
+            p["min_gap_m"] = float(gmin[k]) if p["min_gap_m"] is None else min(p["min_gap_m"], float(gmin[k]))
+            p["min_center_m"] = float(cmin.min()) if p["min_center_m"] is None else min(p["min_center_m"], float(cmin.min()))
             p["n_violation_samples"] += int(bad.sum())
-            if worst is None or g[k] < worst["gap_m"]:
-                worst = {"units": [a, b], "t": float(ts[k]), "gap_m": float(g[k]), "center_m": float(c[k])}
-    n_bad = sum(p["n_violation_samples"] for p in pairs.values())
-    return {"n_units": len(ids), "pairs": pairs, "n_violation_samples": n_bad, "ok": n_bad == 0, "worst": worst,
+            p["n_violation_intervals"] += int(bad.sum())
+            tk = float(t0[k] + ug[k] * h[k])
+            ck = float(fc(np.array([ug[k]]), np.array([k]))[0])
+            if worst is None or gmin[k] < worst["gap_m"]:
+                worst = {"units": [a, b], "t": tk, "gap_m": float(gmin[k]), "center_m": ck}
+            if bad.any():
+                score = np.where(bad, np.minimum(gmin - env["gap_m"], cmin - env["min_center_m"]), np.inf)
+                w = int(np.argmin(score))
+                uw = ug[w] if gmin[w] - env["gap_m"] <= cmin[w] - env["min_center_m"] else uc[w]
+                viol.append({"units": [a, b], "t": float(t0[w] + uw * h[w]), "gap_m": float(gmin[w]),
+                             "center_m": float(cmin[w]), "n_intervals": int(bad.sum())})
+    return pairs, worst, viol
+
+
+def separation_report(path, polylines, speed, env, dt=0.25, expected_units=None, parked=None, schedule=None,
+                      dwell_s=None):
+    """Exact minimum gap and centre distance per pair type over the whole mission (closest approach per time window, not
+    grid samples; dt is only echoed) and whether the mission is safe to fly.
+
+    ok is False when ANY of: a pair violates the rule (unresolved_conflicts); an expected unit has no valid track
+    (untracked_units: not in the path, no finite positions, or parked[uid] is None); a unit could not be parked
+    (parking_failed); the scheduler left a unit unresolved (unresolved_units, from `schedule`).
+    expected_units: every configured unit id (integration: fleet ids). parked: add_idle_units report. schedule:
+    schedule_units report. dwell_s: the dwell model used by schedule_units. Without them the check covers the path only.
+    n_violation_samples is kept for compatibility and now counts violating time windows (same as n_violation_intervals).
+    chord_fallbacks lists legs flown as straight chords because no polyline contained them."""
+    tracks = _build_tracks(path, polylines, speed, dwell_s)
+    pairs, worst, viol = pair_stats(tracks, env)
+    untracked = {u for u in (expected_units or []) if u not in tracks}
+    untracked |= {u for u, tr in tracks.items() if not np.isfinite(tr.P).all() or not np.isfinite(tr.T).all()}
+    parking_failed = sorted(u for u, v in (parked or {}).items() if v is None)
+    untracked |= set(parking_failed)
+    unresolved_units = sorted({unit_of(u) for u in (schedule or {}).get("unresolved", [])})
+    n_bad = sum(p["n_violation_intervals"] for p in pairs.values())
+    cf = chord_fallbacks(tracks)
+    reasons = (["pair violates the separation rule"] * bool(viol) + ["unit has no valid track"] * bool(untracked)
+               + ["parking impossible"] * bool(parking_failed) + ["scheduler left a unit unresolved"] * bool(unresolved_units))
+    return {"n_units": len(tracks), "pairs": pairs, "n_violation_samples": n_bad, "n_violation_intervals": n_bad,
+            "ok": not reasons, "reasons": reasons, "worst": worst,
+            "untracked_units": sorted(untracked), "parking_failed": parking_failed,
+            "unresolved_conflicts": viol, "unresolved_units": unresolved_units,
+            "chord_fallbacks": cf, "n_chord_fallback_legs": sum(len(v["legs"]) for v in cf.values()),
+            "unrouted_units": sorted(u for u, v in cf.items() if v["unrouted"]),
+            "method": "exact closest approach per linear time window",
             "rule": {"gap_m": env["gap_m"], "min_center_m": env["min_center_m"], "r_crane": env["r_crane"],
                      "r_ground": env["r_ground"]}, "dt_s": dt}
