@@ -106,6 +106,7 @@ renderer.setPixelRatio(devicePixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
+window.__view = { camera, controls, get r16() { return r16; } }; // test hook: headless checks aim the camera at one model (prototype/experiments/edge_proxies.py)
 controls.enableDamping = true;
 scene.add(new THREE.AxesHelper(0.5));
 scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.1));
@@ -537,11 +538,16 @@ async function r16Build(pb) {
   const LH = manifest.layout_h || {}, hasP = n => n && manifest.products.some(q => q.product === n);
   // Leica RTC360 stations: datasheet-sized proxy at each search_coarse station (origin = underside of the unit)
   const tlsPl = hasP(LH.tls) ? (pb.fiducials || []).filter(f => f.kind === 'tls_station').map(f => ({ product: LH.tls, label: f.id + ' Leica RTC360 (' + PB.PROXY_LABEL + ')', world_from_root: translate(...f.xyz), pose: {} })) : [];
+  // Leica AT960 station: PLACEHOLDER. medium_h.json tracker block says station/LOS are unmodelled and the unit 'sits fixed on the hangar floor';
+  // no coordinates exist anywhere, so it is put 8 m +x, 6 m -y of the crane-pose centroid (10 m away, inside the 30 m T-Mac range), z = 0, facing the crane.
+  const cranePts = Object.values(pb.tracks || {}).filter(t => t.kind !== 'ground').flatMap(t => t.poses.map(q => q.p));
+  const trkPl = (hasP(LH.tracker) && cranePts.length) ? (() => { const cx = cranePts.reduce((a, q) => a + q[0], 0) / cranePts.length, cy = cranePts.reduce((a, q) => a + q[1], 0) / cranePts.length, x = cx + 8, y = cy - 6;
+    return [{ product: LH.tracker, label: 'Leica AT960 (' + PB.PROXY_LABEL + '; STATION POSITION IS A PLACEHOLDER)', world_from_root: mul(translate(x, y, 0), axisAngle([0, 0, 1], Math.atan2(cy - y, cx - x))), pose: {} }]; })() : [];
   const fidPl = (manifest.layout_h && manifest.layout_h.fiducial && manifest.products.some(q => q.product === manifest.layout_h.fiducial))
     ? (pb.fiducials || []).filter(f => f.kind !== 'tls_station').map(f => ({ product: manifest.layout_h.fiducial, label: f.id + ' ' + f.kind, world_from_root: translate(...f.xyz), pose: {} })) : [];
-  if (withModel.length || fidPl.length || tlsPl.length) {
+  if (withModel.length || fidPl.length || tlsPl.length || trkPl.length) {
     const meshBase = (qp.get('meshbase') || '../../assets/models/').replace(/\/?$/, '/');
-    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: [...withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })), ...fidPl, ...tlsPl] } },
+    r16.mh = await buildModels(THREE, { ...manifest, scene: { placements: [...withModel.map(p => ({ product: p.product, label: p.label, world_from_root: translate(0, 0, 0), pose: {} })), ...fidPl, ...tlsPl, ...trkPl] } },
       async p => { const r = await fetch(meshBase + p); if (!r.ok) throw new Error(p + ': HTTP ' + r.status); return r.arrayBuffer(); }, labelHost);
     scene.add(r16.mh.group);
     r16.mh.setVisible('collision', false); r16.mh.setVisible('fov', false); // the sim sensor frustum below is the FOV shown
@@ -570,7 +576,7 @@ async function r16Build(pb) {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.5), new THREE.MeshBasicMaterial({ color: 0x66ff66 }));
     m.position.set(...f.xyz); m.userData.fid = true; r16.group.add(m); r16Label(m, f.id + ' ' + f.kind + (f.kind === 'tls_station' ? ' (NO MODEL: Leica RTC360 proxy not in manifest)' : ' (no model)'), 'rgba(20,110,20,.9)');
   });
-  r16.gaps = [...plan.gaps, ...(pb.gaps || []), ...(loadErr ? [loadErr] : [])];
+  r16.gaps = [...plan.gaps, ...(trkPl.length ? ['Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor'] : []), ...(pb.gaps || []), ...(loadErr ? [loadErr] : [])];
   r16.lines0 = lines;
   const pr = Math.max(2, ...r16.tracks.flatMap(x => x.tr.poses.map(q => Math.hypot(...q.p))));
   (pb.fiducials || []).forEach(f => { const d = Math.hypot(...f.xyz); if (d > 5 * pr) lines.push(f.id + ' is ' + d.toFixed(0) + ' m from the origin, outside the default view (poses stay within ' + pr.toFixed(1) + ' m): press Frame all'); });

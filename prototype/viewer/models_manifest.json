@@ -6560,7 +6560,7 @@
   },
   {
    "product": "MOTIONCAM_3D_S_PROXY",
-   "label": "Photoneo MotionCam-3D S (DIMENSION PROXY, not vendor CAD)",
+   "label": "Photoneo MotionCam-3D S / S+ (DIMENSION PROXY, not vendor CAD)",
    "proxy": true,
    "proxy_tag": "DIMENSION PROXY, not vendor CAD",
    "frame_convention": "metres, +z boresight (out of the front face), +x toward projector, origin = camera lens centre",
@@ -6685,7 +6685,8 @@
      "baseline": 230
     },
     "sources": [
-     "https://docs.photoneo.com/docs/3d_sensors/1.17/hardware/devices/Datasheets/datasheets.html"
+     "https://docs.photoneo.com/docs/3d_sensors/1.17/hardware/devices/Datasheets/datasheets.html",
+     "https://www.photoneo.com/products/motioncam-3d-s-plus/"
     ]
    },
    "estimates": [

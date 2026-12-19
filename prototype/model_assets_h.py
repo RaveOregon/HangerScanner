@@ -193,6 +193,7 @@ def fiducial_plate(tag=0.16, plate=0.20, n=8, seed=36) -> dict:
 # ---------------------------------------------------------------- dimension proxies (NOT vendor CAD)
 PROXY_TAG = "DIMENSION PROXY, not vendor CAD"
 SRC_PHOTONEO = "https://docs.photoneo.com/docs/3d_sensors/1.17/hardware/devices/Datasheets/datasheets.html"
+SRC_PHOTONEO_SP = "https://www.photoneo.com/products/motioncam-3d-s-plus/"
 SRC_PHOTONEO_MP = "https://www.photoneo.com/products/motioncam-3d-m-plus/"
 SRC_RTC360 = "https://pdf.directindustry.com/pdf/leica-geosystems/leica-rtc360-3d-reality-capture-solution-data-sheet/14324-761555.html"
 SRC_AT960 = "https://www.messe-intec.de/files/intec/products/92381a6b-a775-4533-9500-1a01563e381b.pdf"
@@ -271,7 +272,7 @@ def tmac_proxy() -> dict:
 
 def proxies() -> list[dict]:
     return [motioncam_proxy("MOTIONCAM_3D_M_PLUS_PROXY", "Photoneo MotionCam-3D M+ / M", 428, 350, [SRC_PHOTONEO, SRC_PHOTONEO_MP]),
-            motioncam_proxy("MOTIONCAM_3D_S_PROXY", "Photoneo MotionCam-3D S", 308, 230, [SRC_PHOTONEO]),
+            motioncam_proxy("MOTIONCAM_3D_S_PROXY", "Photoneo MotionCam-3D S / S+", 308, 230, [SRC_PHOTONEO, SRC_PHOTONEO_SP]),
             rtc360_proxy(), at960_proxy(), tmac_proxy()]
 
 def build(config=Path(__file__).resolve().parent / "config" / "medium_h.json") -> list[dict]:
