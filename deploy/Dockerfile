@@ -1,7 +1,7 @@
 # Build from the repo root:  docker build -f deploy/Dockerfile -t hangar-small .
 # Run:  docker run --rm -p 8787:8787 hangar-small
 # Not built or run yet (host memory was tight when this was written).
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 # libspatialindex: needed by rtree. libgomp1: OpenMP runtime for the numeric wheels.
 RUN apt-get update \
