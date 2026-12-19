@@ -1,0 +1,25 @@
+﻿name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Tests (prototype/tests)
+        run: pytest prototype/tests -q
+      - name: Tests (prototype/web/tests)
+        run: pytest prototype/web/tests -q
+      - name: Viewer playback test
+        run: node prototype/viewer/_playback_test.mjs

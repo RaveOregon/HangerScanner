@@ -58,3 +58,14 @@ Ranger Mini facts from the RobotLAB page (loaded): 720 x 500 x 345 mm, ground cl
 ## Checks not done
 
 Hesai host did not resolve from this machine, and Hexagon and Graftek returned 403 to a script. These may load in a browser. Product specs were not re-read from vendor PDFs. Values are taken from the repo files and the RobotLAB page.
+
+## Generated check (config_report.py, 2026-12-19)
+
+Script `prototype/experiments/config_report.py`, test `prototype/experiments/test_config_report.py` (2 passed), output `prototype/experiments/results/config_report.json`.
+
+- Sensor count: `medium_h.json` 13, `sensor_config_draft.json` medium 13 (14 with the T-Mac target), BOM layout H 14 rows-qty (13 + T-Mac). All under the limit of 20.
+- Small: `small.json` parts sum to 7 and the draft says 7, but `small.json` `layout.total_sensors` is 8 (it also counts `crane_tracker_candidate`). Small uses 9 with the target.
+- BOM vs config (medium): all 6 BOM sensor rows match a config entry and quantities agree. No config entry lacks a BOM row.
+- Ground carriers: BOM 5 Ranger Mini, `medium_h.json` `ground.bots` 5. Agree.
+- BOM rows with no config entry: 40 printed fiducial tags and 12 to 24 surveyed targets/spheres (both in the Structures/Tracker table). The config has no fiducial entry.
+- Camera mismatch (reported, not changed): the sim uses a MotionCam-3D "M+ class" model in `small.json` and `medium_h.json`; the BOM names S+ (crane, 4) and M (ground, 6). The owner has not picked. Both sides left as they are.

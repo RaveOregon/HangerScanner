@@ -132,3 +132,7 @@ Do these in order. Stop at any failure.
 1. Stop the Machine or Space (`fly apps destroy <app>`, or pause the Space). This undoes the spend.
 2. Delete uploads. Rotate or remove any token.
 3. Note the final cost in the runbook.
+
+## Build status
+
+not built: no docker (checked 2026-12-19: docker is not installed on this host, so docker build -f deploy/Dockerfile . was not run). CI file: .github/workflows/ci.yml (not pushed; no git remote).

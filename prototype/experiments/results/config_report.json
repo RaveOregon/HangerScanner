@@ -1,0 +1,191 @@
+{
+  "limit": 20,
+  "counts": {
+    "small": {
+      "config_layout": {
+        "layout": "small (json layout)",
+        "total": 7,
+        "limit": 20,
+        "over_limit": false,
+        "by_id": {
+          "tls_search": 1,
+          "crane_fine": 2,
+          "ground_fine": 4
+        }
+      },
+      "layout_total_sensors_field": 8,
+      "draft_models": [
+        {
+          "id": "small_tls",
+          "model": "Leica RTC360",
+          "qty": 1,
+          "counts_toward_20": 1
+        },
+        {
+          "id": "small_crane_fine",
+          "model": "Photoneo MotionCam-3D Color S+",
+          "qty": 2,
+          "counts_toward_20": 2
+        },
+        {
+          "id": "small_ground_fine",
+          "model": "Photoneo MotionCam-3D Color M",
+          "qty": 4,
+          "counts_toward_20": 4
+        }
+      ],
+      "draft_count": 7,
+      "draft_count_with_active_target": 7,
+      "json_vs_draft_agree": false
+    },
+    "medium_h": {
+      "config_layout": {
+        "layout": "medium_h (json layout)",
+        "total": 13,
+        "limit": 20,
+        "over_limit": false,
+        "by_id": {
+          "tls_search": 1,
+          "safety_lidar": 1,
+          "tracker": 1,
+          "crane_fine": 4,
+          "ground_fine": 6
+        }
+      },
+      "layout_total_sensors_field": 13,
+      "draft_models": [
+        {
+          "id": "medium_tls",
+          "model": "Leica RTC360",
+          "qty": 1,
+          "counts_toward_20": 1
+        },
+        {
+          "id": "medium_safety_lidar",
+          "model": "Hesai XT32",
+          "qty": 1,
+          "counts_toward_20": 1
+        },
+        {
+          "id": "medium_crane_fine",
+          "model": "Photoneo MotionCam-3D Color S+",
+          "qty": 4,
+          "counts_toward_20": 4
+        },
+        {
+          "id": "medium_ground_fine",
+          "model": "Photoneo MotionCam-3D Color M",
+          "qty": 6,
+          "counts_toward_20": 6
+        },
+        {
+          "id": "medium_tracker",
+          "model": "Leica AT960-XR laser tracker (option A, see tracker_options)",
+          "qty": 1,
+          "counts_toward_20": 1
+        },
+        {
+          "id": "medium_active_target",
+          "model": "Leica T-Mac 6DoF target",
+          "qty": 1,
+          "counts_toward_20": "0 or 1, unresolved organizer question"
+        }
+      ],
+      "draft_count": 13,
+      "draft_count_with_active_target": 14,
+      "json_vs_draft_agree": true
+    }
+  },
+  "bom_layout_h": {
+    "sensor_rows": [
+      {
+        "group": "Search / anchor",
+        "qty": 1,
+        "name": "Leica RTC360 TLS"
+      },
+      {
+        "group": "Crane safety",
+        "qty": 1,
+        "name": "Hesai XT32 lidar"
+      },
+      {
+        "group": "World pose",
+        "qty": 1,
+        "name": "Leica AT960 laser tracker (XR model needed for 60 m 6DoF)"
+      },
+      {
+        "group": "World pose",
+        "qty": 1,
+        "name": "Leica T-Mac 6DoF target"
+      },
+      {
+        "group": "Crane fine",
+        "qty": 4,
+        "name": "Photoneo MotionCam-3D Color S+"
+      },
+      {
+        "group": "Ground fine",
+        "qty": 6,
+        "name": "Photoneo MotionCam-3D Color M (5 AMRs, one carries 2)"
+      }
+    ],
+    "sensor_qty_total": 14,
+    "under_limit": true,
+    "compare_to_sensor_config_draft_medium": {
+      "matched": [
+        {
+          "bom": "Leica RTC360 TLS",
+          "config": "Leica RTC360"
+        },
+        {
+          "bom": "Hesai XT32 lidar",
+          "config": "Hesai XT32"
+        },
+        {
+          "bom": "Leica AT960 laser tracker (XR model needed for 60 m 6DoF)",
+          "config": "Leica AT960-XR laser tracker (option A, see tracker_options)"
+        },
+        {
+          "bom": "Leica T-Mac 6DoF target",
+          "config": "Leica T-Mac 6DoF target"
+        },
+        {
+          "bom": "Photoneo MotionCam-3D Color S+",
+          "config": "Photoneo MotionCam-3D Color S+"
+        },
+        {
+          "bom": "Photoneo MotionCam-3D Color M (5 AMRs, one carries 2)",
+          "config": "Photoneo MotionCam-3D Color M"
+        }
+      ],
+      "bom_rows_without_config": [],
+      "config_entries_without_bom": [],
+      "qty_mismatch": []
+    }
+  },
+  "marker_rows_not_in_sensor_table": [
+    {
+      "group": "Tracker",
+      "qty": 12,
+      "name": "Surveyed targets: 1.5 in magnetic nests and spheres",
+      "config_mentions_it": null
+    },
+    {
+      "group": "Tracker",
+      "qty": 40,
+      "name": "Printed fiducial tags and mounts",
+      "config_mentions_it": false
+    }
+  ],
+  "ground_carriers": {
+    "bom_qty": 5,
+    "medium_h_ground_bots": 5
+  },
+  "camera_model_mismatch": {
+    "sim_base_model": "Photoneo MotionCam-3D M+ class (docs/external_reports/continuous_scanning.md)",
+    "bom_crane": "MotionCam-3D Color S+",
+    "bom_ground": "MotionCam-3D Color M",
+    "note": "Sim uses M+ class; BOM names S+ (crane) and M (ground). Owner has not chosen. Reported only, nothing changed."
+  },
+  "flags": []
+}

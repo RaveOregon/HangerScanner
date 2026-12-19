@@ -114,3 +114,11 @@ Tags: (a) waits on the external planner fix (`prototype/integration.py`, `protot
 ## 4. Not checked
 
 I did not read `integration.py` beyond v2 greps and this session's greps for `battery|registration`. I did not open the PDF or the viewer myself; browser results are from `viewer_browser_check.md`. I did not run `test_boundaries.py` (large) or any run_small mission. F6 is unassessed.
+
+## 5. FAQ F6 check (v4 row)
+
+Rule text (`docs/homework/requirements.md` line 58): "Allowed (and low pose sample rate) but must be followable. Time to full scan must still come from real speeds (R2)." Test row (line 136): Man: followable at configured rate; Auto: sim clock independent of render rate. Pass: time-to-scan from real speeds. Fail: time scaled by render rate.
+
+| Rule | v3 | v4 | Evidence | Gap |
+|---|---|---|---|---|
+| F6 Low frame rate | NOT TESTED | PARTIAL | Pose rate is a setting: `prototype/playback_export.py` samples poses at `hz` (default 2 Hz) along the timed trajectory, whose speed is `cfg["crane"]["speed_mps"]["base"]` (lines 101-115), so the clock comes from real speeds, not render rate. Viewer (`prototype/viewer/index.html:645-647`) advances sim time `t += dt * speed` with `dt` from `performance.now()`, so it does not depend on frames drawn. Speed selector 1x/5x/20x/60x (line 81); `t` and `t_end` are shown. `poseAt` clamps ends (`_playback_test.mjs:16`). | No test asserts the sim clock is independent of render rate (the Auto check). No manual follow check at 2 Hz on a real run. Real speeds are the R2 values: crane and Ranger acceleration are `[E]`. Not run in a browser by me. |
