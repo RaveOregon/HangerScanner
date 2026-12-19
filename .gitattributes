@@ -1,0 +1,10 @@
+*.pdf binary
+*.png binary
+*.jpg binary
+*.ply binary
+*.stl binary
+*.STL binary
+*.glb binary
+*.npz binary
+*.npy binary
+*.pkl binary
