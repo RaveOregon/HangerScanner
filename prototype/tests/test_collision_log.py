@@ -171,3 +171,14 @@ def test_nonwatertight_object_uses_nearest_surface_threshold():
     # a farther gap (20 cm) is clear with the default threshold
     far = CL.audit_trajectory([_pt(0.0, (1.7, 0, 1), "crane"), _pt(2.0, (1.7, 0, 1), "crane")], open_box, HANGAR)
     assert not [e for e in far["events"] if e["other"] == "object"]
+
+
+def test_hangar_mesh_cable_anchor_is_not_a_collision_but_a_beam_is():
+    roof = _box((40, 40, 1), (0, 0, 10))  # roof slab z 9.5..10.5, hangar box top is 10
+    beam = _box((4, 0.4, 0.4), (0, 0, 6))  # a girder across the cable's path
+    path = [_pt(0.0, (0, 0, 3), "crane"), _pt(1.0, (0, 0, 3), "crane")]
+    r = CL.audit_trajectory(path, FAR_OBJECT, HANGAR, hangar_mesh=roof)
+    assert not [e for e in r["events"] if e["other"] == "hangar:mesh"]  # cable top sits in the roof by design
+    r = CL.audit_trajectory(path, FAR_OBJECT, HANGAR, hangar_mesh=trimesh.util.concatenate([roof, beam]))
+    ev = _only_unplanned(r, unit="crane", other="hangar:mesh", part="crane_cable")
+    assert all(e["contact_point_xyz"][2] < 9.0 for e in ev)

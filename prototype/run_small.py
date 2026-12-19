@@ -112,7 +112,8 @@ def _write_collision_log(res, seen, kw):
     cfg = integration.load_config(kw.get("config_path", DEFAULT_CONFIG))
     r = collision_log.audit_trajectory(
         list(path), sim.object_mesh, sim.known_hangar, polylines=getattr(path, "polylines", None),
-        speed_mps=cfg["crane"]["speed_mps"]["base"], mission_time_cap_s=kw.get("mission_time_cap_s"))
+        speed_mps=cfg["crane"]["speed_mps"]["base"], mission_time_cap_s=kw.get("mission_time_cap_s"),
+        hangar_mesh=sim.hangar_mesh)  # real hangar STL (truth side), not only its bounding box
     f = collision_log.write_collision_log(out, r, {"object": res.get("object"), "mode": res.get("mode"), "seed": res.get("seed")})
     try:  # rule 16 playback (2 Hz poses, captures, planned path, fiducials); never fails a finished run
         playback_export.write_playback(out, list(path), getattr(path, "polylines", None), cfg=cfg,
