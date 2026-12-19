@@ -1,4 +1,5 @@
 {
+ "cloud_crop": {"floor": true, "floor_margin_m": 0.01},
  "schema": "hangerscanner.prototype.config/1",
  "name": "medium_h",
  "status": "CANDIDATE layout H = medium.json (A) + audit-gap settings. Not selected. Only keys integration.py reads today are changed; see _todo for H settings the code cannot express yet.",

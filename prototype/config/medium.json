@@ -1,4 +1,5 @@
 {
+ "cloud_crop": {"floor": true, "floor_margin_m": 0.01},
  "schema": "hangerscanner.prototype.config/1",
  "name": "medium",
  "status": "CANDIDATE, NOT SELECTED. Canonical 13-unit Medium (docs/design/canonical_layouts.md). No hardware selected; every sensor number is a class placeholder. Only keys also present in small.json are read by integration.py today; layout.safety_lidar, layout.tracker, ground.sensors_per_bot_list and bot_count 5 are NOT read by any code yet.",
