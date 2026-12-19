@@ -1,4 +1,4 @@
-﻿{
+{
   "schema_version": 1,
   "title": "DRAFT sensor configuration pack, Small and Medium candidates",
   "date": "2026-12-18",
@@ -89,7 +89,7 @@
       }
     ],
     "carriers": [
-      {"make_model": "AgileX Ranger Mini 3.0", "quantity": 4, "counts_toward_20": false, "price_usd": {"each_low": 10800, "each_high": 17500, "status": "verified_this_pass at RobotLAB; high is another reseller"}, "datasheet_url": "https://www.robotlab.com/store/ranger-mini-for-research/", "source_status": "ranger_ros2 license is All rights reserved; do not copy its URDF"},
+      {"make_model": "AgileX Ranger Mini 3.0", "quantity": 4, "counts_toward_20": false, "payload_kg": {"max": 120, "status": "see medium"}, "max_speed_mps": {"max": 2.0, "status": "see medium"}, "acceleration_mps2": {"value": 0.3, "status": "estimate, see medium"}, "reach_m": "n/a, no arm", "price_usd": {"each_low": 10800, "each_high": 17500, "status": "verified_this_pass at RobotLAB; high is another reseller"}, "datasheet_url": "https://www.robotlab.com/store/ranger-mini-for-research/", "source_status": "ranger_ros2 license is All rights reserved; do not copy its URDF"},
       {"make_model": "crane head allowance", "quantity": 1, "counts_toward_20": false, "price_usd": {"each": 38000, "status": "estimated, sample BOM figure, unverified"}}
     ],
     "candidate_bom_usd": {"low": 215633, "high": 292716, "excludes": "compute, cabling, mounts, power, labour", "status": "arithmetic only, not a quote"}
@@ -170,13 +170,14 @@
         "role": "world-pose tracker for crane head, kept separate from TLS",
         "quantity": 1,
         "count_toward_20": 1,
-        "fov_deg": {"h": 360, "v": null, "status": "6DoF acceptance +/-55 deg, WFT, inherited_unchecked"},
-        "range_m": {"max_6dof_diameter": 60, "t_mac_tracked_radius": 30, "status": "verified_this_pass: XR 60 m diameter, T-Mac 30 m radius"},
+        "fov_deg": {"h": 360, "v": 290, "v_note": "+/-145 deg from the Hexagon 2026 AT960 data sheet drawing (360 deg x +/-145 deg); 6DoF acceptance angle +/-55 deg is inherited_unchecked", "status": "read from vendor data sheet PDF, see sensor_config_fixes.md", "source_url": "https://www.messe-intec.de/files/intec/products/92381a6b-a775-4533-9500-1a01563e381b.pdf"},
+        "range_m": {"max_6dof_diameter": 60, "t_mac_tracked_radius": 30, "min_6dof": 1.2, "max_3d": 80, "status": "verified: data sheet lists 3D 0 to 80 m, 6D 1.2 to 30 m, 60 m diameter 6DoF volume"},
         "resolution": "position MPE 15 um + 6 um/m; T-Mac rotation 0.01 deg vendor typical",
         "noise": {"rotation_deg": 0.01, "alt_rotation_deg_unverified": 0.03, "position_mm_at_30m_from_rotation": 5.2, "status": "vendor figure; 0.03 deg is unverified"},
         "capture_rate": {"max_hz": 1000, "status": "datasheet, needs Real-Time Feature Pack"},
         "pose_source": "is itself the pose source for the crane head via the T-Mac",
         "datasheet_url": "https://hexagon.com/-/media/project/one-web/master-site/mi/products-mi/leica-absolute-tracker-at960/hexagon-mi-at960-datasheet-a4_en.pdf",
+        "datasheet_url_readable_copy": "https://www.messe-intec.de/files/intec/products/92381a6b-a775-4533-9500-1a01563e381b.pdf",
         "price_usd": {"low": 16900, "high": 74900, "alt_new_140000": true, "status": "model of the $74.9k list is not stated; XR price unknown"},
         "source_status": "one station covers 30 m radius, hangar diagonal is 108 m; a second station may be needed (+1 count)"
       },
@@ -186,19 +187,20 @@
         "role": "active 6DoF target on crane head",
         "quantity": 1,
         "count_toward_20": "0 or 1, unresolved organizer question",
-        "fov_deg": null,
+        "fov_deg": {"pitch_deg": 90, "yaw_deg": 90, "roll_deg": 360, "status": "acceptance angle +/-45 deg pitch, +/-45 deg yaw, 360 deg roll; Hexagon/Leica T-Mac launch release 2007 and Fraunhofer IGP sheet (360 h, +/-45 v); not in a current Hexagon PDF", "source_url": "https://www.globenewswire.com/news-release/2007/03/16/356715/7195/en/Leica-Geosystems-Introduces-the-Leica-T-Mac-Next-Generation-6DoF-Tracking-Device.html"},
         "range_m": {"max": 30, "status": "verified_this_pass"},
-        "resolution": null,
-        "noise": null,
-        "capture_rate": null,
+        "resolution": {"position": "+/-15 um + 6 um/m (Fraunhofer IGP T-Mac sheet; same as AT960 angle MPE)", "rotation_deg": null, "status": "position sourced; rotation resolution not published in any sheet read: estimate, not found"},
+        "noise": {"rotation_deg": 0.01, "position_um_plus_6um_per_m": 15, "status": "rotation 0.01 deg is the repo vendor figure and is estimate here: no T-Mac datasheet page that states it could be read (Hexagon site 403). Position from Fraunhofer IGP sheet"},
+        "capture_rate": {"max_hz": 1000, "status": "Fraunhofer IGP T-Mac sheet, 1000 points/s"},
         "pose_source": "n/a, tracked by AT960",
-        "datasheet_url": "unverified",
+        "datasheet_url": "https://www.igp.fraunhofer.de/content/dam/agp/en/documents/equipment/Measuring_large_dimensions/T-Probe_T-Mac.pdf",
+        "datasheet_url_vendor_page": "https://hexagon.com/products/leica-t-mac (403 to scripts; not read)",
         "price_usd": {"low": 20000, "high": 40000, "status": "quote_only, estimated, unsourced"},
         "source_status": "placeholder entry: estimate only"
       }
     ],
     "carriers": [
-      {"make_model": "AgileX Ranger Mini 3.0", "quantity": 5, "counts_toward_20": false, "price_usd": {"each_low": 10800, "each_high": 17500, "status": "see small"}},
+      {"make_model": "AgileX Ranger Mini 3.0", "quantity": 5, "counts_toward_20": false, "payload_kg": {"max": 120, "status": "AgileX Ranger Mini 3.0 user manual v1.0.1 (Weston Robot copy): maximum load 120 kg; RobotLAB page says 100 kg, use 100 until the buyer confirms"}, "max_speed_mps": {"max": 2.0, "status": "manual: 7.2 km/h"}, "acceleration_mps2": {"value": 0.3, "status": "estimate: not published in the manual or the RobotLAB page; 0.3 is the sim assumption, ask AgileX"}, "reach_m": "n/a, no arm", "datasheet_url": "https://download.westonrobot.net/robot/ranger-mini-v3/ranger-mini-v3-user-manual-en-v1.0.1.pdf", "price_usd": {"each_low": 10800, "each_high": 17500, "status": "see small"}},
       {"make_model": "crane head allowance", "quantity": 1, "counts_toward_20": false, "price_usd": {"each": 38000, "status": "estimated"}}
     ],
     "candidate_bom_usd": {"low": 330453, "high": 502274, "excludes": "compute, cabling, mounts, power, labour; includes T-Mac estimate", "status": "arithmetic only, not a quote"}

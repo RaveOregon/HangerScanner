@@ -583,7 +583,7 @@
     0.01,
     0.03
    ],
-   "base": 0.005,
+   "base": 0.01,
    "lever_arm_note": "0.01 deg at 2 m stand-off is 0.35 mm"
   },
   "tolerances_mm": {
