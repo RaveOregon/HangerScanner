@@ -1,6 +1,6 @@
 # 3-minute demo script
 
-Status: draft. The live example is a capped cube run. **Layout H on the 787 is NO-GO.** The reviewed stop-and-go simulation used the object mesh to filter views and routes. Beat 7 may cite server run 6b as the qualifying baseline (low coverage; crane routing is the open limit).
+Status: draft. The live example is a capped cube run. **Layout H on the 787 is NO-GO.** The reviewed stop-and-go simulation used the object mesh to filter views and routes. Beat 7 may cite server run 8 as the qualifying submit run (672 crane views; crane routing through unseen space is the open limit, 250 of 3,105 views unroutable).
 
 **Number tags.** [M] records a run or test observation. [S] marks sampled evidence. [B] marks an upper or lower bound. [E] marks an estimate. Say “not qualifying” whenever citing the mesh-assisted H run, even for recorded numbers.
 
@@ -35,18 +35,18 @@ Fill from one uncapped run after confirming that the planner used observations w
 
 ```
 787 QUALIFYING RUN
-Run folder and mode        prototype\outputs\server_b787_final_faee6f0e / continuous, sensor motioncam, pose P1_tls_targets+P5_tracker_continuous, seed 11
-Views captured / planned   2281 viewpoints (11843 sensor frames) / 2281 viewpoints (0 not attempted, 0 skipped for collision)
-Coverage within 3 mm       2.70%
-Coverage within 100 mm     4.13%
-Modeled mission duration   0.75 h (45 min) including 300 s serial overhead (path 1768 s)
-Hosted wall time           96.2 min
-Unplanned contacts         0 unplanned (5 planned) over the full planned path; parts audited: sensor head, cable, chassis, wheels, mast; unmodeled: crane_arm, crane_tracker, ground_arm, cable sway, MotionCam CAD, ground sensor offset/heading
-Minimum clearance          0.503 m crane head to object mesh (required 0.3 m; 0 eyes below; sampled-surface estimate, object mesh only)
+Run folder and mode        prototype\outputs\server_b787_run8 / continuous, sensor motioncam, pose P1_tls_targets+P5_tracker_continuous, seed 11
+Views captured / planned   2853 viewpoints (18675 sensor frames) / 2853 viewpoints (0 not attempted, 0 skipped for collision)
+Coverage within 3 mm       16.55%
+Coverage within 100 mm     20.56%
+Modeled mission duration   1.39 h (83 min) including 300 s serial overhead (path 2258 s)
+Hosted wall time           129.7 min
+Unplanned contacts         0 unplanned (10 planned) over the full planned path; parts audited: sensor head, cable, chassis, wheels, mast; unmodeled: crane_arm, crane_tracker, ground_arm, cable sway, MotionCam CAD, ground sensor offset/heading
+Minimum clearance          0.478 m crane head to object mesh (required 0.3 m; 0 eyes below; sampled-surface estimate, object mesh only)
 Minimum unit separation    0.48 m envelope gap (ground1-ground3 at t=1342 s; required 0.2 m; sampled audit, checks between samples not covered)
 Cable travel audit         crane_cable audited over the full planned path at step 0.08 m, 1.0 m anchor zone skipped; 0 unplanned cable contacts. No worst-margin field is recorded
-Registration setting       on: 11843 blocks, 3643 sequential refined, 4215 final refined, 2 failed
-Screenshot                 none captured for run 6b
+Registration setting       on: 18675 blocks, 9480 sequential refined, 10417 final refined, 4 failed
+Screenshot                 none captured for run 8
 ```
 
 Until then, say “The 787 planner used the aircraft mesh to reject views and routes. That disqualifies the run. Its stop-and-go path modeled about 26 hours. Registration was off. We still need to verify unit separation, cable travel and which surfaces count toward coverage.”
@@ -74,7 +74,7 @@ Until then, say “The 787 planner used the aircraft mesh to reject views and ro
 - The cube run is capped at 4 views. It is a plumbing check.
 - The cube log recorded nine unplanned unit-to-unit events. H sampled unit separation. Continuous separation, cable travel and full equipment clearance remain unverified.
 - The sensor models in the viewer are proxies (`docs/design/proxy_models_h.md`). The AT960 is not drawn. The TLS station sits about 50 m off screen. Press "Frame all" to find it.
-- The local cube timing does not establish hosted performance. The [deployment check](../design/gcp_deploy_check.md) covers a cube. Qualifying 787 server timing remains pending.
+- The local cube timing does not establish hosted performance. The [deployment check](../design/gcp_deploy_check.md) covers a cube. Qualifying 787 server timing is from run 8: wall 129.7 min.
 - Registration was off in the reviewed H run. The separate synthetic ICP and pose-graph tests cannot establish 787 alignment accuracy.
 
 ## Screenshots
