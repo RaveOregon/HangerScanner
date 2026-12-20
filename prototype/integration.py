@@ -1877,13 +1877,92 @@ def _unit_times(path) -> dict:
     return {k: t1[k] for k in sorted(t1)}
 
 
+def _strip_route(views, strip_m):
+    """Boustrophedon order: strips `strip_m` wide across the zone's long xy axis, alternating direction along it.
+    Returns the shorter (in straight-line length) of that order and a nearest-neighbour order."""
+    from prototype.planner import _nn_route
+    if len(views) < 3:
+        return list(views)
+    xy = np.array([v.pose[:2, 3] for v in views])
+    ext = xy.max(0) - xy.min(0)
+    ax = int(np.argmax(ext))
+    cr = 1 - ax
+    k = np.floor((xy[:, cr] - xy[:, cr].min()) / max(strip_m, 1e-6)).astype(int)
+    order = sorted(range(len(views)), key=lambda i: (k[i], xy[i, ax] if k[i] % 2 == 0 else -xy[i, ax]))
+    strip = [views[i] for i in order]
+    nn = _nn_route(list(views))
+    ln = lambda r: sum(float(np.linalg.norm(b.pose[:3, 3] - a.pose[:3, 3])) for a, b in zip(r, r[1:]))
+    return strip if ln(strip) <= ln(nn) else nn
+
+
+def zone_balance(views, n_units, prefix, settle_s, speed, strip_m=1.0):
+    """Contiguous xy zones, one per unit, balanced on the slowest unit's estimated time (not on the sum): the view set
+    is cut recursively along its longer xy axis, at the cut where the two sides' times per unit are closest (each
+    side's time = its strip route: settle per view + straight travel / speed). Each zone is flown as strips
+    (_strip_route). Returns (views with sensor_id set, per-unit estimated times).
+    shortcut: straight-line travel estimate, the router's detours are not known here; upgrade = route-aware cost."""
+    from prototype.planner import unit_time
+
+    def t_of(vs):
+        return unit_time(_strip_route(vs, strip_m), settle_s, speed)
+
+    def split(vs, n):
+        if n <= 1 or len(vs) <= 1:
+            return [vs]
+        xy = np.array([v.pose[:2, 3] for v in vs])
+        ax = int(np.argmax(xy.max(0) - xy.min(0)))
+        srt = [vs[i] for i in np.argsort(xy[:, ax], kind="stable")]
+        n1 = n // 2
+        n2 = n - n1
+        lo_i, hi_i = 1, len(srt) - 1
+        best = None
+        while lo_i <= hi_i:                     # time per unit on the left grows with the cut index
+            m = (lo_i + hi_i) // 2
+            a, b = t_of(srt[:m]) / n1, t_of(srt[m:]) / n2
+            if best is None or max(a, b) < best[0]:
+                best = (max(a, b), m)
+            if a < b:
+                lo_i = m + 1
+            else:
+                hi_i = m - 1
+        m = best[1]
+        return split(srt[:m], n1) + split(srt[m:], n2)
+
+    if not views:
+        return [], []
+    zones = split(list(views), max(1, min(n_units, len(views))))
+    out, times = [], []
+    for u, z in enumerate(zones):
+        r = _strip_route(z, strip_m)
+        for v in r:
+            v.sensor_id = f"{prefix}{u}"
+        out += r
+        times.append(unit_time(r, settle_s, speed))
+    return out, times
+
+
 def _balance(p, views, mode, cfg):
-    """Re-split crane and ground views across their units by estimated unit time."""
+    """Re-split crane and ground views across their units by estimated unit time. ground.route_zones.enabled: ground
+    units get contiguous xy zones balanced on the slowest unit, flown as strips (zone_balance)."""
     out = []
     fl = fleet(cfg)
+    rz = cfg.get("ground", {}).get("route_zones", {})
     for unit, n in (("crane", fl["n_crane"]), ("ground", fl["n_ground"])):
         settle = p.dwell_for(ViewPose(unit, 0.0, np.eye(4))) if mode == "stop_and_go" else 0.0
-        out += balance_units([v for v in views if v.unit == unit], n, unit, settle, p.travel_speed)[0]
+        vs = [v for v in views if v.unit == unit]
+        if unit == "ground" and rz.get("enabled", False):
+            # both splits on the same straight-line time model; the one with the smaller slowest unit is kept
+            zr, zt = zone_balance(vs, n, unit, settle, p.travel_speed, float(rz.get("strip_m", 1.0)))
+            zsid = [v.sensor_id for v in zr]
+            br, bt = balance_units(vs, n, unit, settle, p.travel_speed)
+            if max(zt, default=0.0) <= max(bt, default=0.0):
+                for v, sid in zip(zr, zsid):
+                    v.sensor_id = sid
+                out += zr
+            else:
+                out += br
+        else:
+            out += balance_units(vs, n, unit, settle, p.travel_speed)[0]
     return out
 
 

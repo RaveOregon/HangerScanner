@@ -1224,3 +1224,22 @@ def test_crane_reach_keeps_the_crane_on_the_object_side_of_a_hangar_beam():
     assert ok(np.array([[0, 0, 5], [-16, 0, 5]]), 0.5).tolist() == [True, False]
     assert I.search_move_check(I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json"), np.array([[0.0, 0.0, 1.0]]),
                                np.array([[0.0, 5.0, 8.0], [-16.0, 5.0, 8.0]]), hangar, reach=R)["ok"] is False
+
+
+def test_zone_balance_beats_x_slabs_on_a_cross_shaped_layout():
+    """Fuselage along x plus wings along y: x slabs give one unit the whole wing span; xy zones split it."""
+    from prototype.planner import ViewPose, balance_units
+
+    def mk(pts):
+        out = []
+        for x, y in pts:
+            T = np.eye(4)
+            T[:3, 3] = (x, y, 0.4)
+            out.append(ViewPose("ground", 1.0, T))
+        return out
+    xs, ys = np.arange(-15, 15.1, 1.0), np.arange(-14, 14.1, 1.0)
+    pts = [(x, s_ * 1.5) for x in xs for s_ in (-1, 1)] + [(x, y) for x in (-1.0, 1.0) for y in ys if abs(y) > 2]
+    zr, zt = I.zone_balance(mk(pts), 5, "ground", 0.6, 0.5, 1.0)
+    assert len(zr) == len(pts) and sorted({v.sensor_id for v in zr}) == [f"ground{i}" for i in range(5)]
+    _, bt = balance_units(mk(pts), 5, "ground", 0.6, 0.5)
+    assert max(zt) < 0.9 * max(bt)
