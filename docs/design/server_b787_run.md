@@ -94,3 +94,25 @@ Config: medium_h P5 continuous, register on, routing.unseen_space_legs on, gain_
 | Audit | about 12 min (00:51-01:03 UTC); cb85da7 speedup confirmed on the server |
 
 Files: `prototype/outputs/server_b787_qual/` (score, run_log, collision_log, acceptance, regions, battery_report, log.txt).
+
+## Run 5: job b288e5e5 (image 83c2b96: 02219f1 sweep pre-filter, e71ae48 ground hangar-map check, 086c72f step_m 0.1). MISSION FAILED
+
+Config: run 4 config + `second_search.step_m` 0.1; route_zones off, crane_tls off. Cube on this image: rc 0, 94 s, c3 43.6 %.
+
+| Item | Value |
+|---|---|
+| Uploaded | 20:39:03 EST; score written ~21:40 (about 61 min) |
+| Exit | mission failed (exit 3 expected); job was still in the collision audit when the VM was reset for run 6, so no exit code, collision_log or acceptance.json |
+| failure_reasons | truth_violation only: ground1 eye 0.335 m (below min clearance) at t 796.9 s; 0 colliding legs of 13,467. Mission stopped at 796.9 s. |
+| search_move_check | ok: 2,571 poses, 0 bad (73 dropped by the pre-filter) |
+| Sweep | 4 lines (1 cast), 2,571 poses, rays cast 1,028,400 of 2,112,000 planned (budget 2 M), path 310 m, sweep time 620 s, clipped to crane reach; occupancy replan wall 27.2 s |
+| Routing | views in 3,186; unroutable 920; routed 2,266 |
+| crane0 | 57 crane views (564 outside crane reach), 116 path points, routed length 31.1 m, 62 s |
+| Ground | 2,209 views; ground0-4 routed 660-830 m each, slowest ground3 1,792 s |
+| Captured | 1,153 of 2,266 views (1,113 not attempted after the stop); 6,082 captures, 4.95 M points |
+| c3 / c100 | 1.83 % / 2.92 % (floor-excluded same) |
+| Planned time | path 1,792 s + sweep 620 s + 300 s serial = 2,712 s (45 min) |
+| Separation | ok (crane-ground 1.92 m, ground-ground 0.34 m) |
+| Peak RAM | score peak_working_set_mb 5,787 (new high; step_m 0.1 sweep); container sampled max 1.63 GiB (3 min sampling missed the peak) |
+
+Decision: run 5 does not qualify and crane0 flew under 300 views, so run 6 started at once on master 551122d (b1a6e8b, 359a096, c52aa5a), same config. Files: `prototype/outputs/server_b787_run5/`.
