@@ -57,7 +57,9 @@ Sensor count: today 13 (TLS, safety lidar, tracker, 10 fine), or 14 if the T-Mac
 | medium_h_crane2 | 499db79 | 381 (crane0 + crane1) | 543 | 286 + 571 | 1,768 (ground3) | 295 | clean | probe 1,781 s |
 | medium_h_reach (v1) | 499db79 | 203 | 714 | 516 | 516 | 0 | 2 legs, 3 eyes FAIL | INVALID: sweep at 21.0 m above hook limit 20.8, all 3,705 sweep poses dropped, so no map of the object |
 | medium_h_reach2 (v1) | 499db79 | 199 | 718 | 423 + 106 | 423 | 0 | clean | INVALID, same cause |
-| medium_h_reach (v2) | d3d1966 | running | | | | | | |
+| medium_h_reach (v2, lower runway only) | d3d1966 | 408 | 1,353 (1,325 unseen-space UNKNOWN) | 1,153 | 2,533 (ground0) | 1,020 (sweep at 19.7 m, 6 lines, 3,810 poses cast) | clean | reach box now the whole hangar [-37.5, 37.5]; ground views 3,835 (base 2,181); probe 307 s; planning wall 2,477 s |
+
+Reading (measured, plan only, no coverage numbers): the lower runway opens the aft bay (reach box x -37.5..37.5, 3 views outside), but the crane flies FEWER views (408 vs 672) because 1,325 views stay unroutable through unseen space, and the lower sweep costs 400 s more. The plan gets longer (2,533 s vs 2,258 s), with the ground units now the longest. The second crane alone cuts the longest unit from 2,258 s to 1,768 s (-22%, not -50%): ground3 becomes the limit, and the crane flies 381 views. Coverage needs the full run.
 
 "Longest unit s" is the modelled path time only; the mission adds serial search time and the sweep.
 
