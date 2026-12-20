@@ -7,4 +7,4 @@
 [   121s] hollow_side_cave@x4: n=8637 crane+fixed=53.46 +g_all=100.0 +g0.4=54.64 crane+ground_all=100.0 poses fx20 cr13377 gd23910 (16.5s)
 [   134s] L_shape@x4: n=7507 crane+fixed=86.88 +g_all=99.37 +g0.4=90.25 crane+ground_all=96.96 poses fx20 cr12198 gd25999 (12.4s)
 [   157s] table_overhang@x4: n=9936 crane+fixed=58.55 +g_all=98.84 +g0.4=98.84 crane+ground_all=98.84 poses fx20 cr9411 gd19620 (22.9s)
-wrote C:\Users\steve\Documents\hangerscanner\docs\design\visibility_small\visibility_small.json 156.8 s complete
+wrote docs\design\visibility_small\visibility_small.json 156.8 s complete

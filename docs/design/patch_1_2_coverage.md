@@ -1,6 +1,6 @@
 # Patches 1 and 2: does HEAD already cover them?
 
-Base: master `b10060e`. Scratch worktree: `C:\Users\steve\Documents\HangerScanner_patchcheck` (branch `patch-stack-check`). Compared by behavior, function by function.
+Base: master `b10060e`. Scratch worktree: `../HangerScanner_patchcheck` (a sibling folder outside the repo) (branch `patch-stack-check`). Compared by behavior, function by function.
 
 ## Verdict
 

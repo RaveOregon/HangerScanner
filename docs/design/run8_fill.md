@@ -41,7 +41,6 @@ Job `1a8493a12d304b4f98e5906ed45f7649` (image e9595ee). Qualifying: exit 0, 0 un
 ## Wording changes (file:line)
 
 - README.md:131 baseline 6b -> submit run 8, 672 crane views, 250 of 3,105 unroutable. :132 values only.
-- docs/interview-brief.md:45 baseline 6b -> run 8 with the same limit; "registration on in run 6b" -> run 8. :71 overlap line says run 8.
 - docs/submission/demo_script.md:3 beat 7 cites run 8. :77 "server timing remains pending" -> run 8 wall 129.7 min. :38-49 values.
 - docs/submission/submission_packet.md:11 baseline sentence -> run 8. :34 PLY sentence. :129-130, :132 run name. :120-140 glossary values.
 - docs/submission/writeup_draft.md:4 and :98 baseline 6b -> submit run 8; overlap line.

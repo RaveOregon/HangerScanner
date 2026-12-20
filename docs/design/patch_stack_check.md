@@ -1,6 +1,6 @@
 # Patch stack check (integration.py)
 
-Base: master `b10060e`. Scratch worktree: `C:\Users\steve\Documents\HangerScanner_patchcheck`, branch `patch-stack-check` (left in place). In it, `data/` is a junction to the main repo's `data/`, and `_cube_run/` holds the cube output. Owned files on master are untouched.
+Base: master `b10060e`. Scratch worktree: `../HangerScanner_patchcheck` (a sibling folder outside the repo), branch `patch-stack-check` (left in place). In it, `data/` is a junction to the main repo's `data/`, and `_cube_run/` holds the cube output. Owned files on master are untouched.
 
 ## Apply results (in order, against HEAD / stacked)
 

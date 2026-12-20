@@ -1,6 +1,6 @@
 # Fact-check of writeup_draft.md against the code
 
-Scope: read-only. Nothing was run. Paths are relative to `C:\Users\steve\Documents\HangerScanner`.
+Scope: read-only. Nothing was run. Paths are relative to the repo root.
 Verdicts: **backed**, **partly**, **not in code**, **planned only**.
 
 Main finding: the code has **no ICP and no pose graph**. Pose "estimation" in the code is the true pose plus

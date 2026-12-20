@@ -40,7 +40,7 @@ Small, Medium and Large are sizes of the crane + ground hybrid. The other four r
 
 **Unknown-object robustness.** Judged by failure modes below. Hybrid with a coverage map and a second pass is more robust than single-carrier options because gaps are visible and re-assigned. Fixed-only cannot adapt.
 
-**Interview and demo value.** Medium is easiest to explain: each sensor has a stated job, a sensor ablation can show it, and failures are traceable. Large risks looking like "buy more sensors." Small is attractive if it works, since it shows restraint. Fixed-only is dull and hard to defend. Drone adds spectacle but weak safety story.
+**Demo and write-up value.** Medium is easiest to explain: each sensor has a stated job, a sensor ablation can show it, and failures are traceable. Large risks looking like "buy more sensors." Small is attractive if it works, since it shows restraint. Fixed-only is dull and hard to defend. Drone adds spectacle but weak safety story.
 
 ## Object failure modes
 
@@ -66,7 +66,7 @@ Evidence is measured with the experiments in the last section. Thresholds are pr
 
 ### Large (18-20)
 - **Select if** Medium models above 48 min on the large-object case or misses ceiling by more than 5 points, and Large recovers both, with no collision-planning deadlock in the envelope check.
-- **Kill if** it gains less than 5 points on the ceiling or less than 15% time over Medium, or the total modelled cost passes $450k, or the envelope check shows carriers cannot be separated safely. Large is the first thing to drop under any cost, integration, or interview-simplicity pressure.
+- **Kill if** it gains less than 5 points on the ceiling or less than 15% time over Medium, or the total modelled cost passes $450k, or the envelope check shows carriers cannot be separated safely. Large is the first thing to drop under any cost, integration, or explain-simplicity pressure.
 
 ### Ground layer
 - **Select if** it adds at least 5 points of 3 mm observable-surface coverage over crane plus fixed sensing on the test set (rule already in `design_decision.md`), and the underside-entry protocol can keep unknown space safe with zero modelled collisions.

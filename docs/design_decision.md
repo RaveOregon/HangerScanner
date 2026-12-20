@@ -6,7 +6,7 @@ implementation not started.
 ## Goal
 
 Complete a valid submission first, then improve its score. The submission
-should support the interview goal through clear engineering, honest evidence,
+should support the contest entry through clear engineering, honest evidence,
 and reliable operation.
 
 ## Selected method direction

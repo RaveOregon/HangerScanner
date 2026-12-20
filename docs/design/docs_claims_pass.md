@@ -1,6 +1,6 @@
 # Layout H on the 787 — documentation review
 
-**84 claim revisions** across the five requested documents, plus 2 cross-reference updates. Each revised claim passage counts once per location, including repeated statements in demo narration and tables. Related qualifications in the same passage count together. The first column gives the edited file and final line numbers. The old and new columns summarize the passages.
+**84 claim revisions** across the five requested documents, plus 2 cross-reference updates. The 24 rows for one of those documents, a presentation brief since removed from the repo, are dropped from the table below. Each revised claim passage counts once per location, including repeated statements in demo narration and tables. Related qualifications in the same passage count together. The first column gives the edited file and final line numbers. The old and new columns summarize the passages.
 
 **Decision.** NO-GO. The planner used the aircraft mesh to make decisions. A completed run, a planner bound and zero sampled hits cannot establish a qualifying result. The unresolved checks are unit separation, cable travel and the floor-contact denominator. Registration was off.
 
@@ -67,30 +67,6 @@
 | [`docs/submission/submission_packet.md:63–86`](../../docs/submission/submission_packet.md#L63-L86) | Claim | Placeholder inventory implies an ordinary final run suffices. | The checklist gives the sampled H scores, planner bound, modeled path time and unresolved safety and registration evidence. It identifies where to update each document. |
 | [`docs/submission/submission_packet.md:96`](../../docs/submission/submission_packet.md#L96) | Reference | Write-up checklist cites drifting line numbers. | Use section anchors for retained hardware content. |
 | [`docs/submission/submission_packet.md:112–140`](../../docs/submission/submission_packet.md#L112-L140) | Claim | PLY figures said to be estimates without a saved artifact. | The saved export is documented as diagnostic. The packet ends with one register of 21 pending fields. |
-| [`docs/interview-brief.md:4`](../../docs/interview-brief.md#L4) | Claim | Small had zero detected collisions on accepted routes. | The 787 run is NO-GO. Small retained 587 of 3,600 views after truth filtering. |
-| [`docs/interview-brief.md:8`](../../docs/interview-brief.md#L8) | Claim | Medium is waiting for its first run. | H already has a nonqualifying diagnostic run. |
-| [`docs/interview-brief.md:24`](../../docs/interview-brief.md#L24) | Claim | Label truth-modified plans as filtered. | Mark any plan changed through mesh feedback as nonqualifying. |
-| [`docs/interview-brief.md:26`](../../docs/interview-brief.md#L26) | Claim | Whether the planner consulted the mesh is unknown. | The H log records oracle use in head clearance and route acceptance. Replay without mesh feedback remains necessary. |
-| [`docs/interview-brief.md:32`](../../docs/interview-brief.md#L32) | Claim | Incomplete Small scores marked recorded only. | Label sampled and nonqualifying. |
-| [`docs/interview-brief.md:33`](../../docs/interview-brief.md#L33) | Claim | Small reports zero collisions. | The Small sample detected zero hits on 694 retained segments. The 16.3% figure counts views. |
-| [`docs/interview-brief.md:34`](../../docs/interview-brief.md#L34) | Claim | 6.65% is a footprint ceiling. | Specify the bound’s sample and occlusion assumptions. |
-| [`docs/interview-brief.md:36`](../../docs/interview-brief.md#L36) | Claim | General physical clearance fixes pending. | The 0.999 m and 2.546 m gaps are minima at sampled times. Separation between samples remains open. |
-| [`docs/interview-brief.md:37`](../../docs/interview-brief.md#L37) | Claim | 37 minutes could be read as the H forecast. | 37 min is the dark scenario within an early 37–47 min continuous estimate. |
-| [`docs/interview-brief.md:38`](../../docs/interview-brief.md#L38) | Claim | 42 minutes at 750 lux without scope. | 42 min is the 750 lux scenario in the early model. |
-| [`docs/interview-brief.md:39–40`](../../docs/interview-brief.md#L39-L40) | Claim | 170 minutes for Medium stop-and-go. | About 170 min stopped is an early estimate. The separate 170–174 min estimate assumes moving along H’s existing views. |
-| [`docs/interview-brief.md:41–45`](../../docs/interview-brief.md#L41-L45) | Claim | No Medium mission has run. | H generated nonqualifying 60.6% and 75.2% samples and a modeled 26.1 h path. The 83.9% figure is a bound. Sampled hits do not settle safety. Registration was off. |
-| [`docs/interview-brief.md:51`](../../docs/interview-brief.md#L51) | Claim | The close presents only Medium estimates. | Close with the decision and the status of each timing claim. |
-| [`docs/interview-brief.md:56`](../../docs/interview-brief.md#L56) | Claim | Mesh feedback presented as a hypothetical. | Acknowledge that the H planner used the aircraft mesh. |
-| [`docs/interview-brief.md:57`](../../docs/interview-brief.md#L57) | Claim | Older Small score lacks sampling qualification in narration. | Describe the incomplete sample in the spoken demo. |
-| [`docs/interview-brief.md:58`](../../docs/interview-brief.md#L58) | Claim | Accepted Small routes had zero detected collisions. | Give the denominator and mesh-filtering caveat in the spoken demo. |
-| [`docs/interview-brief.md:59`](../../docs/interview-brief.md#L59) | Claim | Clearance fixes partially integrated. | Explain which physical checks remain open. |
-| [`docs/interview-brief.md:60`](../../docs/interview-brief.md#L60) | Claim | No real Medium mission, forecast only. | The spoken close gives a NO-GO and distinguishes the 26 h modeled path from both early estimates. |
-| [`docs/interview-brief.md:65`](../../docs/interview-brief.md#L65) | Claim | Evidence covers only Small. | H also ran but cannot demonstrate autonomy. |
-| [`docs/interview-brief.md:71`](../../docs/interview-brief.md#L71) | Claim | One tracker would give common alignment. | The pose-only H merge gives no registration result. The qualifying overlap field is pending. |
-| [`docs/interview-brief.md:74`](../../docs/interview-brief.md#L74) | Claim | Whether the planner used the STL needs checking. | Answer yes for H and require an independent replay. |
-| [`docs/interview-brief.md:85`](../../docs/interview-brief.md#L85) | Claim | Question assumes zero collisions. | Ask about zero detected hits on a sample. |
-| [`docs/interview-brief.md:86`](../../docs/interview-brief.md#L86) | Claim | Small zero and physical gaps. | Scope both zeros and explain the missing collision evidence. |
-| [`docs/interview-brief.md:92`](../../docs/interview-brief.md#L92) | Claim | Next step is the first Medium test. | Accepting H requires a new uncapped independent run with scoring, timing and clearance evidence. |
 | [`README.md:129–131`](../../README.md#L129-L131) | Claim | Only the old 787 score exists and the cube numbers need replacement. | H used the mesh. Its 60.6% and 75.2% samples do not qualify. The floor denominator remains open. Small and cube scores retain their original scope. |
 | [`README.md:132`](../../README.md#L132) | Claim | Full-run time and memory are unmeasured. | H modeled 26.1 h on the path and 26.3 h total. The early 37–47 and ~170 min figures were estimates. Qualifying local performance is pending. |
 | [`README.md:133–134`](../../README.md#L133-L134) | Claim | Injected pose noise alone describes the reported merge. | H used noisy poses with registration off. Zero sampled object hits after filtering cannot establish separation or cable clearance. |

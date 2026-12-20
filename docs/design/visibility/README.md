@@ -2,9 +2,9 @@
 
 Status: **complete, 29 of 29 cases.** The first run stopped after 19 cases; the remaining 10 were run in a continuation (about 3.5 minutes). This is a visibility ceiling, not a full-scan claim.
 
-Files (all under `C:\Users\steve\Documents\hangerscanner\docs\design\visibility\`):
-- `C:\Users\steve\Documents\hangerscanner\docs\design\visibility\visibility_analysis.py`: the analysis script. Ground truth meshes are read only here, never in autonomy.
-- `C:\Users\steve\Documents\hangerscanner\docs\design\visibility\visibility.json`: results parsed from the stopped run's stdout (totals only).
+Files (all under `docs/design/visibility/`):
+- `visibility_analysis.py`: the analysis script. Ground truth meshes are read only here, never in autonomy.
+- `visibility.json`: results parsed from the stopped run's stdout (totals only).
 
 ## Method
 Samples on the surface of the official `b787_10.stl` (50k) and synthetic box-union objects (small cube, flat plate, tall pole, hollow open-top box, hollow cave open on one side, L shape, table with 0.3 m x scale gap) at scales x0.5, x1, x2, x4. Floor-contact faces are excluded. Occluders: the object plus `Hangar_model.stl` (Embree). A sample counts as seen if it is inside range, inside a conical FOV, has incidence <= 60 deg, and the ray is not blocked. Poses are rejected within 0.3 m of geometry; crane poses also need a clear column above them.

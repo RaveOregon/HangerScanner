@@ -95,7 +95,7 @@ views_captured             2  122 viewpoints (405 sensor frames)
 views_planned              3  3483 viewpoints (3361 not attempted, 0 skipped for collision)
 wall_time                  3  100.0 min
 
-files with placeholders: README.md, docs/interview-brief.md, docs/submission/demo_script.md, docs/submission/submission_packet.md, docs/submission/writeup_draft.md
+files with placeholders: README.md, docs/submission/demo_script.md, docs/submission/submission_packet.md, docs/submission/writeup_draft.md
 mapped but not used in any doc: battery, cloud_points, contacts_by_type, region_table
 
 GAPS (1): overlap_error -> missing field result.overlap_error_mm (no run field records crane-to-ground overlap error)

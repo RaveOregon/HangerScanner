@@ -83,9 +83,8 @@ Count: 3 pass, 14 partly, 0 fail. No rule failed on evidence. "Partly" means the
 | `docs/submission/submission_packet.md` (decision, D2, D5, D6, collision row, step 4, section 4) | NO-GO, "ready for a cube", "missing for reviewed H", "Evidence required before replacing" | run 8 is the entry. Collision log present. Section 4 is "Older saved H run (not the entry)". Modeled-time row says 82.7 min |
 | `submission_packet.md` (screenshot row) | "none captured for run 8" | `demo_shots/run8_viewer.png` |
 | `docs/submission/demo_script.md` (status, beat 7, mission time, closing line, limits, totals, screenshot) | NO-GO, "37-47 minutes ... 170 minutes", "1.39 h", $350k-$583k, "Registration was off" | run 8 wording, 82.7 min, $366k-$596k, registration on, screenshot path |
-| `docs/interview-brief.md` (opening, intro, "Reviewed H run", time table, closing) | NO-GO, four 37-47 / 170 / 170-174 min rows, "1.39 h" | run 8 opening and close, one measured 82.7 min row, older run labelled |
 
-Left as is on purpose, because they are labelled older, estimate or not qualifying: the 60.6% / 75.2% and 26.1 h rows in `demo_script.md`, `submission_packet.md` section 4 and `interview-brief.md`. Also the historical files `compliance_reaudit*.md`, `writeup_changes.md`, `writeup_factcheck.md` and `fill_numbers.md`.
+Left as is on purpose, because they are labelled older, estimate or not qualifying: the 60.6% / 75.2% and 26.1 h rows in `demo_script.md` and `submission_packet.md` section 4. Also the historical files `compliance_reaudit*.md`, `writeup_changes.md`, `writeup_factcheck.md` and `fill_numbers.md`.
 No `[[787_QUALIFYING: ...]]` placeholder is left. No doc claims crane TLS or corner cameras as part of the entry. They appear only as future work.
 
 ## Limits paragraph
