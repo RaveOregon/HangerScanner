@@ -80,7 +80,7 @@ Results (measured, full run, local copy `prototype/outputs/server_b787_run9b/`, 
 
 Ground TLS in the run: 9 stations, 3 carriers, 899 s of work, 368 s added (the longest carrier). Search-station returns kept: 0.38 to 0.42 M each. Ground returns 2.9 to 8.5 M each. Point-to-mesh RMS stayed under 1 mm in the scored sample. Truth side: `safety_truth.safe` true, `unit_separation.ok` true. Predicted from section 3 (c3 40.6, c100 80.6) versus measured (43.4, 81.5): within 3 points.
 
-Run 9b wall time 2 h 0 min on hangar-9b (e2-standard-4, 16 GB), peak RAM about 1.7 GB used during capture (free -m); VM kept running.
+Run 9b wall time 106.2 min on hangar-9b (e2-standard-4, 16 GB; container start 14:22:04 UTC, exit 16:08:14 UTC), process peak working set 5,810 MB (`score.json`, 5.67 GiB); VM kept running. (An earlier version of this line said 2 h 0 min and 1.7 GB; those were wrong.)
 
 Limits not covered: the 9 ground stops are not run through `unit_schedule` (no unit-separation or collision audit of those drives), and the TLS scan time per dome (50 s) is the owner's figure. Whether the scored cloud may contain TLS points is an open organizer question (`sensor_modes.tls.use`, GMR Q3); run 8 stays the fallback if that is answered no.
 
