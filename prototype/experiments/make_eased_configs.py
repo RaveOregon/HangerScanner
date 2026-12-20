@@ -63,3 +63,19 @@ write("eased_tests/B_margins.json", [margins])
 write("eased_tests/U_unseen.json", [unseen])
 write("eased_tests/E_step1.json", [margins, unseen, sep, step1])
 write("eased_tests/E_nosweep.json", [margins, unseen, sep, nosweep])
+
+def tls(c):
+    """Apply the medium_h -> medium_h_tls.json difference (tls_in_cloud, ground stations) on top of c."""
+    t = json.loads((C / "medium_h_tls.json").read_text(encoding="utf-8"))
+
+    def merge(dst, a, b):
+        for k in b:
+            if a.get(k) != b[k]:
+                if isinstance(b[k], dict) and isinstance(dst.get(k), dict) and isinstance(a.get(k), dict):
+                    merge(dst[k], a[k], b[k])
+                else:
+                    dst[k] = copy.deepcopy(b[k])
+    merge(c, base, t)
+
+
+write("medium_h_eased_tls.json", [margins, unseen, sep, step1, tls])
