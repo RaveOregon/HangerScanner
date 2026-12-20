@@ -1281,3 +1281,23 @@ def test_ground_staging_leg_through_a_hangar_map_only_block_is_refused():
     good = ok("ground", leg, aims)
     assert not good.all() and good[0] and not good[leg[:, 0].tolist().index(10.0)]
     assert not good[(leg[:, 0] > 9.0) & (leg[:, 0] < 11.8)].any() and good[leg[:, 0] > 14.5].all()
+
+
+def test_flown_sweep_voxels_become_free_in_the_space_rule():
+    """The head cylinder (no margin) along the flown sweep turns UNKNOWN voxels FREE and leaves OCCUPIED ones and voxels
+    beside the swath alone. The margin of the space rule is unchanged (grid_space_ok inflates the cylinder as before)."""
+    from prototype.search_stage import FREE, OCCUPIED, UNKNOWN, OccupancyGrid
+    hangar = {"bounds_min": np.array([-10.0, -10.0, 0.0]), "bounds_max": np.array([10.0, 10.0, 12.0])}
+    cfg = I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json")
+    grid = OccupancyGrid.from_bbox(np.array([-8.0, -8.0, 0.0]), np.array([8.0, 8.0, 0.0]), hangar, pad_xy=1.0)
+    S = grid.state().copy()
+    j = grid.index(np.array([[3.2, 0.0, 8.0]]))[0][0]
+    S[tuple(j)] = OCCUPIED
+    flown = np.array([[x, 0.0, 8.0] for x in np.arange(-6.0, 6.01, 1.0)])
+    I.mark_flown_free(grid, S, flown, I.head_kwargs(cfg))
+    st = lambda p: S[tuple(grid.index(np.array([p]))[0][0])]
+    assert st([-3.0, 0.0, 8.0]) == FREE and st([0.3, 0.0, 8.0]) == FREE        # on the swath (also between poses)
+    assert st([3.2, 0.0, 8.0]) == OCCUPIED                                      # sensed stays
+    assert st([0.0, 6.0, 8.0]) == UNKNOWN and st([8.5, 0.0, 8.0]) == UNKNOWN   # beside / past the line
+    n_before = len(I.grid_space_ok(grid, cfg, 0.0)(flown[:1]))
+    assert I.grid_space_ok(grid, cfg, 0.0, None, flown)(flown).shape == (len(flown),) and n_before == 1

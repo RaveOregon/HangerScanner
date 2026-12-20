@@ -706,16 +706,22 @@ def separation_check(path, min_sep_m: float, dt: float = 0.5, polylines=None, sp
 _FACES = {"top": (2, 1), "under": (2, -1), "+x": (0, 1), "-x": (0, -1), "+y": (1, 1), "-y": (1, -1)}
 
 
-def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None):
+def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None, flown_eyes=None):
     """space_ok(eyes) on the SENSED search grid: the head cylinder (the larger of crane and ground head) inflated by the
     required clearance + the audit's sampling error touches no UNKNOWN or OCCUPIED voxel above the floor. Unseen space
     may hold surface anywhere in it (e.g. the inner wall of a cave only its outside of was seen). Eyes outside the grid
     are far from the object and pass. Floor-layer hits are not obstacles (sensed_state).
     hit_pts: sensed object points (background removed). Every voxel holding one is OCCUPIED here, whatever its log-odds:
     on grazing surfaces (fuselage flanks, crown) misses outnumber hits and the voxel turns FREE although it holds sensed
-    surface, which let 787 crane eyes and legs pass within 0.3 m of the aircraft."""
-    from prototype.search_stage import OCCUPIED, UNKNOWN
+    surface, which let 787 crane eyes and legs pass within 0.3 m of the aircraft.
+    flown_eyes: the KEPT sweep poses in flight order (they passed the sensed-only sweep check). The crane head physically
+    went through the voxels its cylinder (no margin) swept along them, so those UNKNOWN voxels are FREE: the sweep path is
+    a known-safe route. OCCUPIED voxels (and the hit_pts override below) stay as sensed."""
+    from prototype.search_stage import FREE, OCCUPIED, UNKNOWN
     S = sensed_state(grid, floor_z)
+    if flown_eyes is not None and len(flown_eyes):
+        S = S.copy()
+        mark_flown_free(grid, S, flown_eyes, head_kwargs(cfg))
     if hit_pts is not None and len(hit_pts):
         hp = np.asarray(hit_pts, float).reshape(-1, 3)
         hp = hp[hp[:, 2] > floor_z + float(grid.v)]          # floor contact stays as sensed_state decided
@@ -743,6 +749,25 @@ def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None):
             ok[s0:s0 + step] = ~bad.reshape(len(E), -1).any(1)
         return ok
     return space_ok
+
+
+def mark_flown_free(grid, S, eyes, head):
+    """In place: UNKNOWN voxels inside the head cylinder (radius/up/down, no margin) at points every voxel/2 along the
+    straight moves between consecutive flown eyes become FREE."""
+    from prototype.search_stage import FREE, UNKNOWN
+    eyes = np.asarray(eyes, float).reshape(-1, 3)
+    step = float(grid.v) / 2
+    pts = [eyes[:1]]
+    for a, b in zip(eyes, eyes[1:]):
+        n = max(int(math.ceil(np.linalg.norm(b - a) / step)), 1)
+        pts.append(a + (b - a) * np.linspace(0, 1, n + 1)[1:, None])
+    pts = np.unique(np.round(np.vstack(pts) / step).astype(np.int64), axis=0) * step
+    off = _head_offsets(head["head_radius_m"], head["head_up_m"], head["head_down_m"], step)
+    for s0 in range(0, len(pts), max(1, 400000 // len(off))):
+        P = (pts[s0:s0 + max(1, 400000 // len(off))][:, None, :] + off[None]).reshape(-1, 3)
+        jk, ins = grid.index(P)
+        idx = tuple(jk[ins].T)
+        S[idx] = np.where(S[idx] == UNKNOWN, FREE, S[idx])
 
 
 def grid_frontier_targets(grid, cfg: dict, cell: float = 0.25, floor_z: float = 0.0):
@@ -1147,7 +1172,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     cov = None
     cpc = cfg.get("coverage_planner", {})
     space_ok = (grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)),
-                              found.points if cpc.get("hit_voxels_occupied", True) else None)
+                              found.points if cpc.get("hit_voxels_occupied", True) else None,
+                              frontier.get("flown_eyes") if cpc.get("flown_voxels_free", True) else None)
                 if (frontier or {}).get("grid") is not None and cpc.get("unseen_space_rule", True) else None)
     if planner == "coverage":  # sensed search points + TLS stations only; no object geometry
         cov = coverage_planner.plan_coverage_views(
@@ -2502,7 +2528,8 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                                     cfg["second_search"].get("step_m", 1.0), sim.map_cable_clear, reach)
             result["search_move_check"] = smc
             log.append({"event": "search_move_check", **smc})
-            stations, frontier = ss["viewpoints"], {**ss["frontier"], "grid": ss.get("grid")}
+            stations, frontier = ss["viewpoints"], {**ss["frontier"], "grid": ss.get("grid"),
+                                                    "flown_eyes": np.asarray(ss["viewpoints"], float)[n_tls:]}
             ss_time = float(ss["stats"]["sweep"].get("time_s") or 0.0)  # sweep travel incl. planned hoist
             ss_replan = float(ss["stats"]["replan_wall_s"])
             result.update(second_search_partial=ss["partial"], second_search_partial_reasons=ss["partial_reasons"],
