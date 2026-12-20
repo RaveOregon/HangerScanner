@@ -241,8 +241,11 @@ def test_runner_smoke_matrix(tmp_path, monkeypatch, second, cap):
     cs = next(e for e in log if e["event"] == "capture_summary")
     assert cs["n_planned_path_points"] >= cs["n_path_points"] >= cs["n_attempted"] > 0
     if cap is None:
-        assert r["partial"] is False and cs["n_attempted"] == cs["n_planned_path_points"]
-        assert score["partial"] is False and score["n_captures"] == r["n_captures"]
+        # b7fdc99 (half-diagonal skin margin): in this ~7 m smoke hangar one ground unit can lose its end staging point and
+        # is grounded (its views are dropped, the rest fly). That is the only partial reason allowed here.
+        assert (r["partial"] is False or r["partial_reasons"] == ["units_grounded"]) \
+            and cs["n_attempted"] == cs["n_planned_path_points"]
+        assert score["partial"] is r["partial"] and score["n_captures"] == r["n_captures"]
     else:
         assert r["partial"] and "max_views" in r["partial_reasons"] and score["partial"]
         assert cs["n_attempted"] < cs["n_planned_path_points"] and score["n_captures"] <= 2
@@ -1323,3 +1326,24 @@ def test_ground_route_leg_detours_around_a_hangar_map_only_block():
     assert leg is not None and len(leg) > 4                                       # detour, not the straight line
     P = np.vstack([np.linspace(a, b, 200) for a, b in zip(leg, leg[1:])])
     assert not ((P[:, 0] > 9.6) & (P[:, 0] < 11.2) & (P[:, 1] > 0.5) & (P[:, 1] < 9.5)).any()
+
+
+def test_legs_follow_sweep_exempts_only_unseen_space_and_logs_rejects():
+    # unseen-space rule fails everywhere (a fake grid that is all UNKNOWN); a kept sweep track lies along y=0, z=10
+    def space_ok(P):
+        return np.zeros(len(np.atleast_2d(P)), bool)
+    space_ok.why = lambda e: {"n_unknown": 7, "n_occupied": 0}
+    r = _router_setup(_slab(-1, 1, 0, 3), space_ok=space_ok)
+    A, B = np.array([-8.0, 0, 10]), np.array([8.0, 0, 10])
+    assert not r.seg_clear(A, B)                                   # default: unseen space refuses the leg
+    ff = r.first_fail(A, B)
+    assert ff["rule"] == "unseen_space" and ff["voxel_state"] == "UNKNOWN" and ff["n_unknown"] == 7
+    r.set_flown_track(np.array([A, B]), 0.1)
+    assert r.seg_clear(A, B)                                       # every sample on the kept track: exempt
+    assert not r.seg_clear(A + [0, 0.5, 0], B + [0, 0.5, 0])       # 0.5 m off the track: still refused
+    assert r.seg_clear(A + [0, 0.04, 0], B + [0, 0.04, 0])         # within 0.1 m of the track
+    C = np.array([0.0, 0.0, 2.0])                                  # on the track but inside the sensed slab: not exempt
+    r.set_flown_track(np.array([A, C]), 0.1)
+    assert not r.seg_clear(A, C) and r.first_fail(A, C)["rule"].startswith("sensed_cell")
+    d = r.diagnose_crane_leg(A + [0, 3, 0], B + [0, 3, 0], np.array([0, 0, -1.0]), np.array([0, 0, -1.0]))
+    assert d["straight"]["rule"] == "unseen_space" and d["detour"] in ("exit_A_blocked", "exit_B_blocked", "transit_blocked")

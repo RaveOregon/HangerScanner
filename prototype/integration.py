@@ -748,6 +748,15 @@ def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None, flown_eye
             bad[ins] = np.isin(S[tuple(jk[ins].T)], (UNKNOWN, OCCUPIED))
             ok[s0:s0 + step] = ~bad.reshape(len(E), -1).any(1)
         return ok
+
+    def why(eye):
+        """Voxel state behind a space_ok failure at one eye: counts of UNKNOWN and OCCUPIED voxels in its head volume."""
+        P = np.asarray(eye, float).reshape(1, 3) + off
+        jk, ins = grid.index(P)
+        ins &= P[:, 2] > floor_z + 1e-6
+        s = S[tuple(jk[ins].T)]
+        return {"n_unknown": int((s == UNKNOWN).sum()), "n_occupied": int((s == OCCUPIED).sum())}
+    space_ok.why = why
     return space_ok
 
 
@@ -1220,7 +1229,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     if use_routing and planner == "coverage" and views:
         views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
                                                                  space_ok=space_ok if rt.get("unseen_space_legs", False) else None,
-                                                                 reach=reach, map_ground_ok=map_ground_ok)
+                                                                 reach=reach, map_ground_ok=map_ground_ok,
+                                                                 flown_eyes=(frontier or {}).get("flown_eyes"))
     else:
         path = p.plan_path(views, mode=mode)
     if mode == "stop_and_go":
@@ -1327,6 +1337,7 @@ class Router:
         self.grid, self.retreat = grid_m, tuple(retreat)
         self._gblock = None
         self.gmap = None   # ground legs: f(xy (N,2)) -> True where the hangar MAP blocks the body (ground_map_mask)
+        self.flown_tree, self.flown_tol_eff = None, 0.0   # routing.legs_follow_sweep (set_flown_track); default off
 
     def blocked(self, P, down=None, up=None, R=None, cable=False):
         P = np.atleast_2d(P)
@@ -1358,10 +1369,90 @@ class Router:
         if self.reach is not None and R is None and down is None and not self.reach.ok(P).all():
             return False
         if self.space_ok is not None and R is None and down is None:   # crane leg: no head cylinder in unseen space
-            idx = np.unique(np.r_[0:len(P):max(1, int(round(0.25 / step))), len(P) - 1])
-            if not self.space_ok(P[idx]).all():
+            if len(self._space_bad(P, step)):
                 return False
         return not self.blocked(P, down, up, R, cable).any()
+
+    def _space_bad(self, P, step=0.15):
+        """Indices (into P) of the 0.25 m leg samples whose head volume holds unseen/occupied voxels. With
+        routing.legs_follow_sweep a sample within `flown_tol_m` of a KEPT sweep pose or of the straight move between two
+        consecutive kept poses is exempt from this unseen-space rule only: the sweep pre-filter (sweep_prefilter) already
+        checked those poses and moves with this Router's own head, margin, cable column, reach and wall margin on the
+        same sensed cells. Every other check (bounds, reach, sensed cells, cable) still applies to the whole leg."""
+        idx = np.unique(np.r_[0:len(P):max(1, int(round(0.25 / step))), len(P) - 1])
+        bad = idx[~np.asarray(self.space_ok(P[idx]), bool)]
+        if len(bad) and self.flown_tree is not None:
+            bad = bad[self.flown_tree.query(P[bad])[0] > self.flown_tol_eff]
+        return bad
+
+    def set_flown_track(self, eyes, tol_m=0.1, dens_m=0.05):
+        """Exempt unseen-space samples near the checked sweep track. The track is sampled every `dens_m`, so a sample
+        within tol_m - dens_m/2 of a track point is within tol_m of the real segment (conservative)."""
+        eyes = np.asarray(eyes, float).reshape(-1, 3)
+        if not len(eyes):
+            return
+        pts = [eyes[:1]]
+        for a, b in zip(eyes, eyes[1:]):
+            n = max(int(math.ceil(float(np.linalg.norm(b - a)) / dens_m)), 1)
+            pts.append(a + (b - a) * np.linspace(0, 1, n + 1)[1:, None])
+        self.flown_tree = cKDTree(np.vstack(pts))
+        self.flown_tol_eff = float(tol_m) - dens_m / 2
+
+    def first_fail(self, a, b, step=0.15):
+        """Diagnostic (no effect on routing): the first sample of the straight crane move a->b that seg_clear refuses, with
+        the rule and, for the unseen-space rule, the voxel state of its head volume. None when the move is clear."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        n = max(int(math.ceil(float(np.linalg.norm(b - a)) / step)), 1)
+        P = a + np.linspace(0.0, 1.0, n + 1)[:, None] * (b - a)
+        cand = []
+        oob = np.flatnonzero(((P < self.lo - 1e-9) | (P > self.hi + 1e-9)).any(1))
+        if len(oob):
+            cand.append((int(oob[0]), "out_of_bounds"))
+        if self.reach is not None:
+            r = np.flatnonzero(~np.asarray(self.reach.ok(P), bool))
+            if len(r):
+                cand.append((int(r[0]), "out_of_reach"))
+        if self.space_ok is not None:
+            s = self._space_bad(P, step)
+            if len(s):
+                cand.append((int(s[0]), "unseen_space"))
+        o = np.flatnonzero(self.blocked(P, cable=False))
+        if len(o):
+            cand.append((int(o[0]), "sensed_cell_in_head"))
+        c = np.flatnonzero(self.blocked(P, cable=True))
+        if len(c):
+            cand.append((int(c[0]), "sensed_cell_in_cable_or_head"))
+        if not cand:
+            return None
+        i, why = min(cand, key=lambda c_: (c_[0], 0 if c_[1] != "sensed_cell_in_cable_or_head" else 1))   # a head hit wins a tie
+        out = {"rule": why, "sample": [round(float(x), 3) for x in P[i]], "frac_along": round(i / max(n, 1), 3)}
+        if why == "unseen_space" and getattr(self.space_ok, "why", None):
+            w = self.space_ok.why(P[i])
+            out.update(w, voxel_state="OCCUPIED" if w["n_occupied"] else "UNKNOWN")
+        elif why.startswith("sensed_cell"):
+            out["voxel_state"] = "OCCUPIED"
+        return out
+
+    def diagnose_crane_leg(self, A, B, za, zb):
+        """Why crane_leg(A, B) returned None: the straight move's first failing sample, then each detour part (exit of A,
+        exit of B, transit plane) with its own first failing sample. Diagnostic only."""
+        A, B = np.asarray(A, float), np.asarray(B, float)
+        d = {"straight": self.first_fail(A, B)}
+        hs = max(self.hs, A[2], B[2])
+        d["lift_z"] = round(float(hs), 3)
+        if hs > self.hi[2]:
+            d["detour"] = "lift_above_ceiling"
+            return d
+        ex = {}
+        for k, (P, ax) in (("exit_A", (A, za)), ("exit_B", (B, zb))):
+            ex[k] = self._exit(P, ax, hs)
+            if ex[k] is None:
+                d[k] = self.first_fail(P, np.array([P[0], P[1], hs]))
+                d["detour"] = k + "_blocked"
+        if "detour" not in d:
+            d["detour"] = "transit_blocked"
+            d["transit"] = self.first_fail(ex["exit_A"][1], ex["exit_B"][1])
+        return d
 
     # ---- crane
     def _exit(self, P, axis, hs):
@@ -1501,6 +1592,7 @@ def _routed_path(p, views, mode, routers):
     routers = list(routers) if isinstance(routers, (list, tuple)) else [routers]
     out, polylines, rejected = [], {}, []
     reasons, n_escalated = {"unroutable": 0}, 0
+    crane_log = []
     n_direct = n_detour = 0
     straight = routed = 0.0
     n_retried = 0
@@ -1529,6 +1621,13 @@ def _routed_path(p, views, mode, routers):
                         continue
                     rejected.append(v)
                     reasons[why] += 1
+                    if v.unit == "crane" and hasattr(routers[-1], "diagnose_crane_leg"):
+                        # per-view reason (diagnostic only, never feeds the plan): capped, summarised by rule below
+                        dg = routers[-1].diagnose_crane_leg(cur.pose[:3, 3], pos, cur.pose[:3, 2], v.pose[:3, 2])
+                        part = dg.get("transit") or dg.get("exit_A") or dg.get("exit_B") or dg["straight"] or {}
+                        crane_log.append({"sensor": sid, "eye": [round(float(x), 3) for x in pos], "detour": dg.get("detour"),
+                                          "lift_z": dg.get("lift_z"), "straight": dg["straight"],
+                                          "first_fail": part})
                     continue
                 L = _poly_len(wp)
                 straight += float(np.linalg.norm(pos - cur.pose[:3, 3]))
@@ -1562,7 +1661,19 @@ def _routed_path(p, views, mode, routers):
     out.sort(key=lambda q: (q.t, q.sensor_id))
     return out, polylines, rejected, {"n_legs_direct": n_direct, "n_legs_detour": n_detour, "n_views_rejected": len(rejected),
                                       "rejected_reasons": reasons, "n_legs_escalated_margin": n_escalated, "n_retried_later": n_retried,
-                                      "straight_len_m": straight, "routed_len_m": routed}
+                                      "straight_len_m": straight, "routed_len_m": routed,
+                                      "crane_rejects": _crane_reject_summary(crane_log)}
+
+
+def _crane_reject_summary(log, cap=300):
+    """Per rejected crane view: its eye, how the detour failed and the first failing leg sample with its rule and voxel
+    state (UNKNOWN / OCCUPIED). Counts are over all rejects; `views` keeps the first `cap`."""
+    by = {}
+    for e in log:
+        f = e["first_fail"] or {}
+        k = f"{e['detour']}|{f.get('rule')}|{f.get('voxel_state')}"
+        by[k] = by.get(k, 0) + 1
+    return {"n": len(log), "by_detour_rule_voxel": dict(sorted(by.items(), key=lambda kv: -kv[1])), "views": log[:cap]}
 
 
 def plan_digest(path) -> str:
@@ -1771,7 +1882,7 @@ def ground_map_mask(map_ground_ok, hangar, radius_m, cell=0.5, chunk=2000):
 
 
 def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, space_ok=None, reach=None,
-                   map_ground_ok=None):
+                   map_ground_ok=None, flown_eyes=None):
     """Route every unit with the sensed-data router (sensed cells + hangar bounds only; larger unknown-top margins are
     tried only when a leg cannot be routed). No truth input: the result is the frozen plan that truth_evaluate later
     checks without changing it. Returns (views kept, path, polylines, stats)."""
@@ -1794,12 +1905,20 @@ def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, sp
         gmap = ground_map_mask(map_ground_ok, hangar, routers[0].gR)   # same body radius for every router
         for r_ in routers:
             r_.gmap = gmap
+    if flown_eyes is not None and len(flown_eyes) and rt.get("legs_follow_sweep", False):   # default off
+        for r_ in routers:
+            if hasattr(r_, "set_flown_track"):
+                r_.set_flown_track(flown_eyes, float(rt.get("flown_tol_m", 0.1)))
     path, polylines, rejected, st = _routed_path(p, views, mode, routers)
     rej_ids = {id(v.pose) for v in rejected}
     kept = [v for v in views if id(v.pose) not in rej_ids]
+    crane_rejects = st.pop("crane_rejects", None)
     a = {"unknown_top_margins_m": rt.get("unknown_top_margins_m", [1.0]), **st}
     return kept, path, polylines, {"views_in": n0, "views_rejected_unroutable": st["rejected_reasons"]["unroutable"],
-                                   "views_routed": len(kept), "attempts": [a], "truth_input": False, "final": a}
+                                   "views_routed": len(kept), "attempts": [a], "truth_input": False, "final": a,
+                                   "legs_follow_sweep": bool(rt.get("legs_follow_sweep", False)
+                                                             and flown_eyes is not None and len(flown_eyes)),
+                                   "crane_rejects": crane_rejects}
 
 
 def _head_offsets(R, up, dn, step):
