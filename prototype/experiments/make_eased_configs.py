@@ -5,6 +5,7 @@
 medium_h_eased.json      main candidate: all easings together (docs/design/own_margins_test.md)
 eased_tests/B_margins    clearance + route margin only
 eased_tests/U_unseen     unseen-space rules + unknown-top margin only
+eased_tests/E_step1|E_nosweep   main candidate + second_search step_m 1.0 / sweep off
 Every key is read by integration.py today; truth_gate.contact_only_m is the new default-off flag.
 """
 import copy
@@ -37,6 +38,14 @@ def sep(c):
     c["unit_separation"]["gap_m"] = 0.05
 
 
+def step1(c):
+    c["second_search"]["step_m"] = 1.0
+
+
+def nosweep(c):
+    c["second_search"]["enabled"] = False
+
+
 def write(name, fns):
     c = copy.deepcopy(base)
     for f in fns:
@@ -52,3 +61,5 @@ def write(name, fns):
 write("medium_h_eased.json", [margins, unseen, sep])
 write("eased_tests/B_margins.json", [margins])
 write("eased_tests/U_unseen.json", [unseen])
+write("eased_tests/E_step1.json", [margins, unseen, sep, step1])
+write("eased_tests/E_nosweep.json", [margins, unseen, sep, nosweep])
