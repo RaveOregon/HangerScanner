@@ -1,7 +1,7 @@
 
 # System Write-up (DRAFT) - Candidate Layout H
 
-**Draft for the BOM PDF. Layout H on the 787 is NO-GO.** All products remain candidates. The saved stop-and-go simulation used the object mesh to select views and routes. Its results are diagnostic only. No qualifying 787 baseline is available.
+**Draft for the BOM PDF. Layout H on the 787 is NO-GO.** All products remain candidates. The saved stop-and-go simulation used the object mesh to select views and routes. Its results are diagnostic only. The qualifying 787 baseline is server run 6b (2.70% at 3 mm, 4.13% at 100 mm). The planner's crane routing is the open limit: only 100 crane views flew.
 
 Labels: [V] vendor page or datasheet, [HC] catalog price not re-checked, [Q] quote only, [E] our estimate. **In progress** = being built now, not in the code yet. **Planned** = design only, no code.
 
@@ -95,7 +95,7 @@ The stitcher must use estimated poses. `test_stitching_ignores_actual_pose` chec
 
 **787 evidence.** The H scorer sampled 199,694 surface points and reported **60.6% within 3 mm and 75.2% within 100 mm**. Both are **not qualifying** because the planner used the truth oracle. Floor-contact treatment is also unresolved. The older incomplete Small attempt (0.28% and 0.52% respectively) supplies no baseline either.
 
-**Qualifying H results pending.** Coverage within 3 mm [[787_QUALIFYING: coverage_3mm]] and within 100 mm [[787_QUALIFYING: coverage_100mm]]. Surface sample counts and floor rule [[787_QUALIFYING: floor_denominator]]. Point-to-mesh RMS [[787_QUALIFYING: rms_mm]]. Modeled mission duration including overhead [[787_QUALIFYING: mission_time]]. Crane-to-ground overlap error [[787_QUALIFYING: overlap_error]].
+**Qualifying baseline: server run 6b. Coverage is low, and the planner's crane routing (100 crane views) is the open limit.** Coverage within 3 mm 2.70% and within 100 mm 4.13%. Surface sample counts and floor rule 200,000 area-weighted surface samples, 0 floor-contact samples, 200,000 included (coverage excluding floor contact: 3 mm 2.70%, 100 mm 4.13%); floor crop: applied, world frame (z up, floor plane fitted). Point-to-mesh RMS 0.92 mm point-to-mesh over a seeded sample of 20,000 cloud points (sample-to-cloud RMS 24.12 mm over surface samples within 100 mm). Modeled mission duration including overhead 0.75 h (45 min) including 300 s serial overhead (path 1768 s). Crane-to-ground overlap error was not measured in run 6b.
 
 **Estimated totals (candidate, from the BOM draft).** H without compute: $350k-$583k. With compute: $360k-$609k. Many lines are [E].
 

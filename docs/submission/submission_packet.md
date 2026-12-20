@@ -8,7 +8,7 @@ Written 2026-12-19, docs only. Nothing was run. Repo: `C:\Users\steve\Documents\
 
 ## 1. Deliverables
 
-**787 decision — NO-GO for Layout H.** The saved stop-and-go planner used the object mesh to filter views and routes. Coverage, time and clearance from that run are diagnostic only. “Ready” applies only to the stated check. “Final 787” requires a qualifying replacement and supporting evidence. “Missing” means the deliverable is absent.
+**787 decision — NO-GO for Layout H.** The saved stop-and-go planner used the object mesh to filter views and routes. Coverage, time and clearance from that run are diagnostic only. Server run 6b is the qualifying baseline (2.70% at 3 mm, 4.13% at 100 mm); the planner's crane routing is the open limit. “Ready” applies only to the stated check. “Final 787” requires a qualifying replacement and supporting evidence. “Missing” means the deliverable is absent.
 
 | ID | Deliverable | Path or URL | State | Owner of the gap |
 |---|---|---|---|---|
@@ -31,12 +31,12 @@ The historical audit (`docs/submission/compliance_reaudit_v3.md`, commit `aa9281
 
 - **The brief states no size or format limit** for the submitted PLY or the download. The repo has none either (searched `docs/homework`, `gmr_questions.md`, `requirements.md`). Rule text only says "one stitched PLY point cloud, one world frame" (`requirements.md:24`).
 - The sample entry's PLY was binary little-endian, 297,459 points, 3.9 MB (`docs/homework/registration.md:9`). The diagnostic H export was about 830 times that size.
-- The [saved H export](../design/b787_cloud_size.md) contains 231,172,802 points, 3,236,419,377 bytes (about 3.24 GB). This is the nonqualifying artifact. Qualifying PLY [[787_QUALIFYING: ply_size]].
+- The [saved H export](../design/b787_cloud_size.md) contains 231,172,802 points, 3,236,419,377 bytes (about 3.24 GB). This is the nonqualifying artifact. The qualifying PLY (run 6b) was not downloaded; its score used 7,802,681 points.
 - **Flag these:**
   1. A 3.2 GB file is unlikely to open in a judge's tool or to be accepted by an upload form. Ask GMR (the gate or the form) whether there is a limit. If not answered, plan a thinned copy (for example voxel-thinned to 5 to 20 M points) as the submitted file. Keep the full file as a note. If thinning changes the submitted cloud, rescore that exact file and label its coverage and RMS separately.
   2. The web download streams the file as is (`prototype/web/app.py:263`, `FileResponse`). Egress from GCP is billed. Plain HTTP, no resume.
   3. The VM has a 50 GB disk and 24 h TTL (`deploy/GCP.md`). A 3.2 GB file per job fits. A judge on a slow line may fail to finish the download. Judges may retry, so TTL must cover the full 120 h window for the link, not for the files.
-   4. The 4 h web cap (`SMALL_WEB_TIMEOUT_S=14400`) applies to computer wall time. Earlier estimates range from 50–100 min (`web_job_timing.md:39`) to 3.2 h (`small_round2_review.md`). The [server samples](../design/server_b787_mem_samples.txt) provide a lower bound on peak memory during observation. They do not establish completion or the final peak on the 8 GB VM. Qualifying hosted wall time [[787_QUALIFYING: server_wall_time]] and peak RAM [[787_QUALIFYING: server_peak_ram]].
+   4. The 4 h web cap (`SMALL_WEB_TIMEOUT_S=14400`) applies to computer wall time. Earlier estimates range from 50–100 min (`web_job_timing.md:39`) to 3.2 h (`small_round2_review.md`). The [server samples](../design/server_b787_mem_samples.txt) provide a lower bound on peak memory during observation. They do not establish completion or the final peak on the 8 GB VM. Qualifying hosted wall time 96.2 min and peak RAM 5.59 GiB (process peak working set sampled by run_small).
   5. Local limit: the repo's own X4 target is 30 min wall-clock (`requirements.md:98`). It is our assumption. The official limit is not stated.
 
 ## 3. Submission-day order
@@ -117,24 +117,24 @@ Use one value per key everywhere. Include units and audit limits. Keep local and
 
 | Placeholder | Required evidence |
 |---|---|
-| [[787_QUALIFYING: run_folder]] | Folder containing the final run log, score, config, PLY and audit evidence. |
-| [[787_QUALIFYING: mode]] | Capture mode recorded in the run log. |
-| [[787_QUALIFYING: coverage_3mm]] | Surface coverage within 3 mm (%) using the documented denominator. |
-| [[787_QUALIFYING: coverage_100mm]] | Surface coverage within 100 mm (%) using the same denominator. |
-| [[787_QUALIFYING: floor_denominator]] | Total, floor-contact and included sample counts, with the floor rule and coordinate frame. |
-| [[787_QUALIFYING: rms_mm]] | Point-to-mesh RMS (mm), with sampling method and outlier cutoff stated. |
-| [[787_QUALIFYING: views_captured]] | Captured views, counting viewpoints separately from sensor frames. |
-| [[787_QUALIFYING: views_planned]] | Planned views from the same run, with skipped views accounted for. |
-| [[787_QUALIFYING: mission_time]] | Modeled mission duration including overhead (h or min). |
-| [[787_QUALIFYING: wall_time]] | Elapsed local computer time for the full job (min). |
-| [[787_QUALIFYING: peak_ram]] | Local peak memory (GiB), including measurement method and sampling limits. |
-| [[787_QUALIFYING: registration]] | Actual registration setting and whether refinement ran. |
-| [[787_QUALIFYING: overlap_error]] | Crane-to-ground alignment error on shared surfaces (mm), with statistic and sample count. |
-| [[787_QUALIFYING: unplanned_collisions]] | Unplanned events recorded in the complete contact audit, with the audit scope. |
-| [[787_QUALIFYING: min_clearance]] | Minimum equipment clearance (m), identifying the parts, time and sampling limits. |
-| [[787_QUALIFYING: min_separation]] | Minimum inter-unit envelope gap (m), with closest pair, time and checks between samples. |
-| [[787_QUALIFYING: cable_travel]] | Cable clearance evidence over complete travel legs, including worst location and margin. |
-| [[787_QUALIFYING: ply_size]] | Size of the scored PLY (bytes) and its point count. |
-| [[787_QUALIFYING: server_wall_time]] | Elapsed upload-to-completion time (min) for a matching hosted job. |
-| [[787_QUALIFYING: server_peak_ram]] | Peak hosted job memory (GiB), with method and sampling limits. |
-| [[787_QUALIFYING: screenshot]] | Path to the screenshot from the qualifying run. |
+| run_folder = prototype\outputs\server_b787_final_faee6f0e | Folder containing the final run log, score, config, PLY and audit evidence. |
+| mode = continuous, sensor motioncam, pose P1_tls_targets+P5_tracker_continuous, seed 11 | Capture mode recorded in the run log. |
+| coverage_3mm = 2.70% | Surface coverage within 3 mm (%) using the documented denominator. |
+| coverage_100mm = 4.13% | Surface coverage within 100 mm (%) using the same denominator. |
+| floor_denominator = 200,000 area-weighted surface samples, 0 floor-contact samples, 200,000 included (coverage excluding floor contact: 3 mm 2.70%, 100 mm 4.13%); floor crop: applied, world frame (z up, floor plane fitted) | Total, floor-contact and included sample counts, with the floor rule and coordinate frame. |
+| rms_mm = 0.92 mm point-to-mesh over a seeded sample of 20,000 cloud points (sample-to-cloud RMS 24.12 mm over surface samples within 100 mm) | Point-to-mesh RMS (mm), with sampling method and outlier cutoff stated. |
+| views_captured = 2281 viewpoints (11843 sensor frames) | Captured views, counting viewpoints separately from sensor frames. |
+| views_planned = 2281 viewpoints (0 not attempted, 0 skipped for collision) | Planned views from the same run, with skipped views accounted for. |
+| mission_time = 0.75 h (45 min) including 300 s serial overhead (path 1768 s) | Modeled mission duration including overhead (h or min). |
+| wall_time = not used | Run 6b ran on the hosted server; see server_wall_time. |
+| peak_ram = not used | Run 6b ran on the hosted server; see server_peak_ram. |
+| registration = on: 11843 blocks, 3643 sequential refined, 4215 final refined, 2 failed | Actual registration setting and whether refinement ran. |
+| overlap_error = not measured in run 6b | Crane-to-ground alignment error on shared surfaces (mm), with statistic and sample count. |
+| unplanned_collisions = 0 unplanned (5 planned) over the full planned path; parts audited: sensor head, cable, chassis, wheels, mast; unmodeled: crane_arm, crane_tracker, ground_arm, cable sway, MotionCam CAD, ground sensor offset/heading | Unplanned events recorded in the complete contact audit, with the audit scope. |
+| min_clearance = 0.503 m crane head to object mesh (required 0.3 m; 0 eyes below; sampled-surface estimate, object mesh only) | Minimum equipment clearance (m), identifying the parts, time and sampling limits. |
+| min_separation = 0.48 m envelope gap (ground1-ground3 at t=1342 s; required 0.2 m; sampled audit, checks between samples not covered) | Minimum inter-unit envelope gap (m), with closest pair, time and checks between samples. |
+| cable_travel = crane_cable audited over the full planned path at step 0.08 m, 1.0 m anchor zone skipped; 0 unplanned cable contacts. No worst-margin field is recorded | Cable clearance evidence over complete travel legs, including worst location and margin. |
+| ply_size = not downloaded; 7,802,681 points scored | Size of the scored PLY (bytes) and its point count. |
+| server_wall_time = 96.2 min | Elapsed upload-to-completion time (min) for a matching hosted job. |
+| server_peak_ram = 5.59 GiB (process peak working set sampled by run_small) | Peak hosted job memory (GiB), with method and sampling limits. |
+| screenshot = none captured for run 6b | Path to the screenshot from the qualifying run. |

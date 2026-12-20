@@ -1,6 +1,6 @@
 # 3-minute demo script
 
-Status: draft. The live example is a capped cube run. **Layout H on the 787 is NO-GO.** The reviewed stop-and-go simulation used the object mesh to filter views and routes. Reserve beat 7 for a qualifying result.
+Status: draft. The live example is a capped cube run. **Layout H on the 787 is NO-GO.** The reviewed stop-and-go simulation used the object mesh to filter views and routes. Beat 7 may cite server run 6b as the qualifying baseline (low coverage; crane routing is the open limit).
 
 **Number tags.** [M] records a run or test observation. [S] marks sampled evidence. [B] marks an upper or lower bound. [E] marks an estimate. Say “not qualifying” whenever citing the mesh-assisted H run, even for recorded numbers.
 
@@ -35,18 +35,18 @@ Fill from one uncapped run after confirming that the planner used observations w
 
 ```
 787 QUALIFYING RUN
-Run folder and mode        [[787_QUALIFYING: run_folder]] / [[787_QUALIFYING: mode]]
-Views captured / planned   [[787_QUALIFYING: views_captured]] / [[787_QUALIFYING: views_planned]]
-Coverage within 3 mm       [[787_QUALIFYING: coverage_3mm]]
-Coverage within 100 mm     [[787_QUALIFYING: coverage_100mm]]
-Modeled mission duration   [[787_QUALIFYING: mission_time]]
-Computer wall time         [[787_QUALIFYING: wall_time]]
-Unplanned contacts         [[787_QUALIFYING: unplanned_collisions]]
-Minimum clearance          [[787_QUALIFYING: min_clearance]]
-Minimum unit separation    [[787_QUALIFYING: min_separation]]
-Cable travel audit         [[787_QUALIFYING: cable_travel]]
-Registration setting       [[787_QUALIFYING: registration]]
-Screenshot                 [[787_QUALIFYING: screenshot]]
+Run folder and mode        prototype\outputs\server_b787_final_faee6f0e / continuous, sensor motioncam, pose P1_tls_targets+P5_tracker_continuous, seed 11
+Views captured / planned   2281 viewpoints (11843 sensor frames) / 2281 viewpoints (0 not attempted, 0 skipped for collision)
+Coverage within 3 mm       2.70%
+Coverage within 100 mm     4.13%
+Modeled mission duration   0.75 h (45 min) including 300 s serial overhead (path 1768 s)
+Hosted wall time           96.2 min
+Unplanned contacts         0 unplanned (5 planned) over the full planned path; parts audited: sensor head, cable, chassis, wheels, mast; unmodeled: crane_arm, crane_tracker, ground_arm, cable sway, MotionCam CAD, ground sensor offset/heading
+Minimum clearance          0.503 m crane head to object mesh (required 0.3 m; 0 eyes below; sampled-surface estimate, object mesh only)
+Minimum unit separation    0.48 m envelope gap (ground1-ground3 at t=1342 s; required 0.2 m; sampled audit, checks between samples not covered)
+Cable travel audit         crane_cable audited over the full planned path at step 0.08 m, 1.0 m anchor zone skipped; 0 unplanned cable contacts. No worst-margin field is recorded
+Registration setting       on: 11843 blocks, 3643 sequential refined, 4215 final refined, 2 failed
+Screenshot                 none captured for run 6b
 ```
 
 Until then, say “The 787 planner used the aircraft mesh to reject views and routes. That disqualifies the run. Its stop-and-go path modeled about 26 hours. Registration was off. We still need to verify unit separation, cable travel and which surfaces count toward coverage.”

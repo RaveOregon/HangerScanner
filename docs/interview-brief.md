@@ -42,7 +42,7 @@ Products have not been selected. The exact sensor allocation, calibration method
 | Planner bound | H after filtering | **83.9%** of sensed cells | An upper bound from the planner, distinct from measured surface coverage. |
 | Modeled, not qualifying | H, stop-and-go | **26.1 h path, 26.3 h including overhead** | The log models movement and stops. Computer wall time is a separate quantity. |
 | Sampled, not qualifying | H, object mesh only | Zero hits detected on 18,054 retained segments. Minimum sampled head clearance 0.309 m at crane viewpoints. | Five rays per segment and a proxy head cannot establish full travel clearance. |
-| Qualifying 787 evidence pending | H, registration off in reviewed run | 3 mm [[787_QUALIFYING: coverage_3mm]], 100 mm [[787_QUALIFYING: coverage_100mm]], mission duration [[787_QUALIFYING: mission_time]] | Report one independently planned run with its scoring and clearance evidence. |
+| Qualifying baseline (server run 6b), low coverage; crane routing is the open limit | H, registration on in run 6b | 3 mm 2.70%, 100 mm 4.13%, mission duration 0.75 h (45 min) including 300 s serial overhead (path 1768 s) | Report one independently planned run with its scoring and clearance evidence. |
 
 The older scores and the route bound answer different questions. A change from 0.28% to 6.65% would be an invalid comparison.
 
@@ -68,7 +68,7 @@ Pre-open the linked files in order. Use the saved viewer image with blank score 
    I’d use TLS for the initial search and structured light for detailed follow-up views. The reason to try both crane and ground positions is to reach surfaces from different directions. Their incremental coverage still needs measurement.
 
 3. **How would you align crane and ground scans?**  
-   H placed scans using simulated tracker and TLS pose estimates. Registration was off. I’d calibrate the camera mounts, tie tracker and TLS observations to the same survey and measure disagreement on shared surfaces. Synthetic ICP results do not establish 787 alignment. Qualifying overlap error [[787_QUALIFYING: overlap_error]].
+   H placed scans using simulated tracker and TLS pose estimates. Registration was off. I’d calibrate the camera mounts, tie tracker and TLS observations to the same survey and measure disagreement on shared surfaces. Synthetic ICP results do not establish 787 alignment. The qualifying run 6b did not measure crane-to-ground overlap error.
 
 4. **Could the planner be getting answers from the STL?**  
    Yes. The H planner consulted the object mesh to filter views and routes. I’d replay the same observations with no mesh feedback, freeze the plan and audit it independently. If the audit changes the plan, the run does not qualify.
