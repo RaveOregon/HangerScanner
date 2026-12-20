@@ -46,9 +46,21 @@ With the sweep off the crane no longer has a sensed path and flies into the obje
 
 Reading: without the sweep the easing flies many more views but through the object (contact threshold 0.05 m), so those views would be penalties and an exit 3. With the sweep on and step 1.0 the crane flies 2,244 views (run 8: 672), but 263 eyes and 272 legs are inside the 0.05 m contact threshold of the true mesh, first at 230 s. Plan-only cannot say how many are real touches; they are the contact risk. Margins alone (B) flew fewer crane views than run 8 (330), so the gain comes from dropping the unseen-space rules, and so does the contact risk. Planning wall for E step 1.0: 5,218 s (87 min).
 
-## 4. Run 9a (full run, config medium_h_eased_tls.json) — pending
+## 4. Run 9a (full run, config medium_h_eased_tls.json) — measured, stopped before the audit finished
 
-Started 09:33 EST on VM hangar-plan2 (e2-standard-4), container `run9a`, image `hangar-plan:2baa19f`, output `/home/steve/run9a`. Fill in: c3, c100, contacts by type, mission time, qualify/fail, PLY size.
+Started 09:33 EST on VM hangar-plan2, image `hangar-plan:2baa19f`. Capture ended at about 11:10 EST; the collision audit was still running at 12:23 and was stopped by the owner's ruling, so no acceptance file, no collision_log and no mission time exist. Files kept: `prototype/outputs/server_b787_run9a/{score.json,run_log.json,config_used.json}`. PLY on the VM disk: 843,212,532 bytes (`/home/steve/run9a/cloud.ply`, not downloaded).
+
+| | Run 9a (eased + TLS) | Run 9b (TLS, normal margins) | Run 8 |
+|---|---|---|---|
+| c3 / c100 | **31.89% / 75.72%** | 43.45% (c3, from the owner) | 16.55% / 20.56% |
+| Captures | 2,466 (60.2 M points) | | 672 crane views |
+| Outcome | partial, `execution_stopped` (truth violation at 230 s) | | |
+| Truth-side safety (score.json) | 11 crane eyes under 0.05 m (min 0.0 m), 14 segments hit the mesh, `safe=false` | | |
+| Plan truth check | 272 legs colliding, 263 eyes too close | | |
+
+Contacts by type from collision_log: not available (audit not finished). Mission time: not available.
+
+**Ruling (owner, 12:3x EST): the eased margins give touches and lower coverage, so they stay off.** Run 9a cannot replace run 9b.
 
 ## 5. What plan-only can and cannot show
 
@@ -56,6 +68,6 @@ It shows views flown, planned time and the truth-side check of the frozen plan (
 
 ## 6. Verdict
 
-Pending run 9a. Provisional: **GO only if run 9a shows 0 contacts of every type in collision_log and exit 0**; otherwise **NO-GO**, and run 8 plus the TLS flag (run 9b) stays the submission path. Estimated, not measured: that a near miss between 0.05 m and 0.3 m does not become a touch under pose error.
+**NO-GO for medium_h_eased.json (and medium_h_eased_tls.json) on run 9.** Dropping the unseen-space rules lets the crane fly 2,244 views in the plan, but the true-mesh check finds touches (14 segments hit the mesh, 11 eyes inside 0.05 m) and the run stops at the first violation, so coverage ends lower than the same TLS flags with normal margins (9a c3 31.89% vs 9b 43.45%). The sweep stays on (wing: sweep off gave 62 colliding legs). The flags are default-off in `integration.py` and the configs are kept for reference only. Estimated, not measured: that fewer eased easings (for example step 1.0 alone, not tested) would be safe.
 
-Skipped / unchecked: small shapes other than the wing (cube, table, L, pole, cave, flat plate) were not run; the sweep step between 0.1 and 1.0 and above 1.0 was not tested; test_truth_independence.py passes (3 passed) after the flags.
+Skipped / unchecked: other small shapes were not run; the audit, contacts by type and mission time of run 9a; test_truth_independence.py passes (3 passed) after the flags.
