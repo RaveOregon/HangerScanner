@@ -77,3 +77,32 @@ Recommendation: run 7 takes 3 (or 2), plus the per-view reason log from 4 so the
 | Crane routing fix (options 2 or 3) | Only after a small-shape test. Not applied here. |
 
 Not checked: the exact eye that failed (no pose in the log), the crane/ground split of the 920 (derived), a b787 run (not allowed on this PC).
+
+
+## 5. Option 3 (legs follow the sweep) and the per-view reject log: 7fc3093
+
+**Safety basis (checked first).** The pre-filter (02219f1, `sweep_prefilter` / `_sweep_router`, `integration.py`) builds the SAME `Router` class as the crane legs, with the same head (`head_kwargs(cfg)`), `router_margin(cfg)` (0.3 + 0.175 = 0.475 m, which is the 0.3 m clearance + half cell + audit error), cable column (`planner_crane_cable`), reach box and wall margin (0.15 m, equal to `p.wall_margin`), on the same sensed TLS cells. Poses use `blocked(cable=True)` and the move from the last kept pose uses `seg_clear`. The only rule a crane leg has that the sweep check lacks is the unseen-space rule (`space_ok`), which is the rule being relaxed. So the exemption loosens nothing the sweep did not already pass. (Both use the half-edge router margin, not the new half-diagonal planner margin.)
+
+**Change.** Flag `routing.legs_follow_sweep` (default false, plus `routing.flown_tol_m` 0.1). `medium_h.json` is not edited. In `Router._space_bad` a leg sample that fails the unseen-space rule is accepted only when it lies within 0.1 m of a kept sweep pose or of the straight move between two consecutive kept poses (track sampled every 0.05 m, tolerance 0.075 m, so the true distance is at most 0.1 m). Bounds, reach, sensed-cell and cable checks still apply to the whole leg. Test configs are copies in `prototype/outputs/run7_cfg/medium_h_{off,on}.json` (git-ignored).
+
+**Reject log.** `routing.crane_rejects` in the plan event: `n`, `by_detour_rule_voxel` (counts) and the first 300 views with eye, how the detour failed (`exit_A_blocked`, `exit_B_blocked`, `transit_blocked`), and the first failing sample of the straight move and of the failing detour part, with rule and voxel state (UNKNOWN / OCCUPIED, with the unknown/occupied voxel counts for unseen-space failures). Diagnostic only; it never feeds the plan.
+
+**Results** (`run_small.py`, `medium_h` copies, stop_and_go, seed 11, `--max-rays 3000`, one process at a time, about 5 GB free):
+
+| Shape | Flag | Exit | Crane views planned / flown | Unroutable | Unplanned contacts | Eyes below clearance |
+|---|---|---|---|---|---|---|
+| cube | off / on | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| table | off / on | 0 / 0 | 3 / 3 | 0 / 0 | 0 / 0 | 0 / 0 |
+| wing_slab | off / on | 0 / 0 | 19 / 19 | 0 / 0 | 0 / 0 | 0 / 0 |
+| wing_x3 | off / on | 0 / 0 | 427 / **1** | 394 / 394 | 0 / 0 | 0 / 0 |
+
+Flag on and off give identical plans on all four shapes. On cube, table and wing_slab nothing is rejected, so the flag has nothing to act on. On wing_x3 (the only shape that reproduces the crane loss) it changes nothing: crane flown 1 either way.
+
+**Why it does not help on wing_x3 (from the new log, 394 rejects).**
+- All 394 fail in the detour exit, not on unseen space: `exit_B_blocked` 322 and `exit_A_blocked` 72, rule `sensed_cell_in_head`, voxel state OCCUPIED (a sensed cell inside the head volume, 0 UNKNOWN).
+- `exit_A` is the PREVIOUS view of the same unit (`cur` in `_routed_path`). Once the crane sits at one view whose straight-up lift and all retreat directions hit sensed structure, every later leg from it fails, so the rest of the unit is rejected. This is a cascade from a few stuck positions, not 394 independent failures. A rejected view never moves `cur`.
+- The straight move also fails on `unseen_space` at the first samples, but that is not the blocker.
+
+**What this means for the 787.** Run 5's 918 unroutable crane views may have the same cascade (HYPOTHESIS: run 5 has no per-view log). Option 3 only helps if the failing samples are UNKNOWN voxels on the sweep track. Run 6/6b will carry `routing.crane_rejects`; read `by_detour_rule_voxel` first. If it is mostly `exit_A_blocked|sensed_cell_in_head|OCCUPIED`, the fix is route-aware ordering: when `cur` cannot exit, reorder or drop `cur`, not the next view. Not built here.
+
+**Side effect of b7fdc99 found by the full test file.** With the half-diagonal margin, `test_runner_smoke_matrix[uncapped-search_off]` failed: in the 7 m smoke hangar one ground unit (ground3) loses its end staging point and is grounded (2 of 8 views dropped, `partial_reasons == ["units_grounded"]`). The test now allows that single reason. `test_integration.py`: 91 passed. On the 787 (staging ring 48 m) this effect is not expected, but run 6b shows `n_views_lost_grounding`.
