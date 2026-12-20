@@ -145,3 +145,31 @@ Crane flew under 300 views, so run 7 follows on master HEAD (f662920 route order
 
 ## Run 7: job fba907a1 (image a8e80e5: f662920 route-aware ordering, e6fc7e6 probe). CANCELLED IN PLANNING
 Started 00:00:07 EST; cancelled 02:45:57 EST (SIGKILL, runner exit -9, wall 9,945 s). Never left planning: out/ held only config_used.json. Container RAM flat 1.11 GiB. py-spy profile: 98 % in crane routing (route-aware hop/drop `_exit` retreats -> `_space_bad`), 0 % in the probe; see `docs/design/server_b787_run7_planning.md` (ccae0dd). An earlier run 7 attempt 17b6b258 on b30b216 was reset after ~2 min. Speedup fix: 52ac86c.
+
+## Run 8: job 1a8493a12d304b4f98e5906ed45f7649 (image e9595ee = 61d3b93 + docs: 52ac86c routing speedup, bf90714 probe transit audit, e6fc7e6 probe, f662920 route ordering). QUALIFYING (exit 0). SUBMIT CANDIDATE
+
+Same config as 6b (medium_h: P5 continuous, register on, unseen_space_legs on, gain/s on, rate stop off, step_m 0.1, crane_tls off, route_zones off, legs_follow_sweep off). Cube on this image: rc 0, 98 s.
+
+| Item | Value |
+|---|---|
+| Started / done | 02:52:20 / 05:02 EST; wall 7,785 s. Capturing by 36 min; cloud written 04:37; audit ~19 min |
+| Exit / acceptance | 0 / QUALIFYING, no reasons |
+| failure_reasons | none; truth check 0 of 17,562 legs, 0 of 17,558 eyes |
+| Contacts | 10, all planned (ground wheels on floor); 0 unplanned, 0 object, 0 hangar, 0 unit-unit |
+| Separation | ok |
+| search_move_check | ok, 2,571 poses, 0 bad |
+| Routing | views in 3,105; unroutable 250; routed and captured 2,853 |
+| Crane | 672 crane views (165 before the probe); crane0 4,350 path points, 1,128.6 m routed, 2,258 s |
+| Ground | 2,181 views |
+| crane_rejects.by_detour_rule_voxel | exit_B_blocked / unseen_space / UNKNOWN 249; exit_B_blocked / unseen_space / OCCUPIED 1 (n 250) |
+| Probe | 101 targets, 91 walks (47 arrived, 44 blocked), 2 transits dropped, 690 probe eyes, 257,200 rays, probe time 1,781.8 s (mission), lowest probe z 2.12 m |
+| Planning wall (routing timing) | route1 115.6 s + probe 8.8 s + route2 96.7 s |
+| Sweep | 2,571 poses, 1,028,400 rays, 620 s |
+| Captured | 18,675 captures (crane 7,498, ground 11,177), 67.8 M points |
+| c3 / c100 | 16.55 % / 20.56 % (floor-excluded same) |
+| RMS | sample-to-cloud 19.1 mm, point-to-mesh 0.68 mm |
+| Mission time | path 2,258 s + sweep and probe 2,402 s + 300 s serial = 4,960 s (82.7 min) |
+| Peak RAM | score peak_working_set_mb 5,722; container sampled max 2.49 GiB (scoring) |
+| cloud.ply | 949,010,000 B (server stat; HEAD returns 405 on this app) |
+
+Files (all but cloud.ply): `prototype/outputs/server_b787_run8/` (job.json, run_log, score, collision_log, regions, acceptance, playback, heatmap, battery_report, config_used, runner.log). Note: a VM reset clears the app's in-memory job list, so `/jobs/<id>` returns 404 afterwards; the files stay on disk under `/mnt/stateful_partition/jobs/<id>/`. Run 6b's files were recovered that way.
