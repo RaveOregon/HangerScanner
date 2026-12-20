@@ -1,9 +1,10 @@
 {
   "schema_version": 1,
-  "title": "DRAFT sensor configuration pack, Small and Medium candidates",
-  "date": "2026-12-18",
-  "status": "DRAFT. NOT A HARDWARE SELECTION. No product is selected. Every entry is a candidate for simulation and the trade study.",
-  "selection_status": "none_selected",
+  "title": "Sensor configuration pack, final, layout H with scanner points in the cloud (run 9b entry)",
+  "date": "2026-12-20",
+  "status": "final",
+  "selection_status": "final",
+  "entry": {"run": "9b", "config": "prototype/config/medium_h_tls.json", "bom": "docs/submission/bom_h_draft.md", "writeup": "docs/design/tls_in_cloud.md", "sensor_count": 15, "sensor_count_with_active_target": 16, "note": "The entry is the medium section below (layout H, 15 sensors, 16 if the T-Mac target counts). The small section is the reference layout for the fast demo config prototype/config/small.json. The alternates section lists other products that were compared and not used."},
   "sources": {
     "shortlist": "docs/design/hardware_shortlist.md",
     "model_assets": "docs/design/model_assets.md",
@@ -41,7 +42,7 @@
     ]
   },
   "small": {
-    "layout": "Small, 7 sensors, 4 AMRs plus 1 crane head",
+    "layout": "Small (reference layout, fast demo config, not the entry), 7 sensors, 4 AMRs plus 1 crane head",
     "count_total": 7,
     "count_with_active_target": 7,
     "count_under_20": true,
@@ -102,15 +103,15 @@
     "candidate_bom_usd": {"low": 224872, "high": 299550, "excludes": "compute, cabling, mounts, power, labour", "status": "arithmetic only, not a quote"}
   },
   "medium": {
-    "layout": "Medium, 13 sensors, 5 AMRs plus 1 crane head",
-    "count_total": 13,
-    "count_with_active_target": 14,
+    "layout": "Layout H with scanner points in the cloud (run 9b), 15 sensors, 5 AMRs plus 1 crane head, 2 ground carriers for the extra RTC360",
+    "count_total": 15,
+    "count_with_active_target": 16,
     "count_under_20": true,
     "sensors": [
       {
         "id": "medium_tls",
         "make_model": "Leica RTC360",
-        "role": "TLS / search and world anchor",
+        "role": "TLS search scanner on the crane for the whole mission, anchors the world frame; its points go into the cloud",
         "quantity": 1,
         "count_toward_20": 1,
         "fov_deg": {"h": 360, "v": 300, "status": "datasheet_via_distributor"},
@@ -122,6 +123,22 @@
         "datasheet_url": "https://martojal.com/product/leica-rtc360-3d-laser-scanner/",
         "price_usd": {"low": 38273, "high": 75000, "status": "disputed"},
         "source_status": "see small_tls"
+      },
+      {
+        "id": "medium_ground_tls",
+        "make_model": "Leica RTC360",
+        "role": "ground scanner on a ground carrier (lift column about 2.5 m); 9 extra stations at 1.3 m and 2.5 m height under and beside the aircraft, 50 s dome per station, 3 carriers in parallel; points go into the cloud (run 9b)",
+        "quantity": 2,
+        "count_toward_20": 2,
+        "fov_deg": {"h": 360, "v": 300, "status": "datasheet_via_distributor, same unit as medium_tls"},
+        "range_m": {"min": 0.5, "max": 130, "status": "datasheet_via_distributor, same unit as medium_tls"},
+        "resolution": "3/6/12 mm point spacing at 10 m; 2 Mpts/s; run 9b cloud uses 6 mm at 10 m (config tls_in_cloud.spacing_mm_at_10m)",
+        "noise": {"accuracy_3d_mm": {"10m": 1.9, "20m": 2.9, "40m": 5.3}, "range_noise_mm_at_10m": 0.4, "angle_noise_arcsec": 18, "status": "derived from sensors.csv chart reads; 0.4 mm and 18 arcsec are the values used in run 9b"},
+        "capture_rate": "50 s dome per station in the run 9b config (tls_in_cloud.ground_stations.dome_s); not a streaming sensor",
+        "pose_source": "estimated station pose from the TLS-surveyed targets (P1_tls_targets); scanner blocks are not registered",
+        "datasheet_url": "https://martojal.com/product/leica-rtc360-3d-laser-scanner/",
+        "price_usd": {"low": 38273, "high": 75000, "list_new": 87292, "status": "disputed: used $38.3k vs dealer $73k-$75k; lift column and mount not priced (estimate)"},
+        "source_status": "same unit and sources as medium_tls (reseller page, Leica PDF not fetched); the carrier is one of the AgileX Ranger Mini 3.0 units plus a lift column that is not a product; see docs/design/tls_in_cloud.md"
       },
       {
         "id": "medium_safety_lidar",
@@ -203,24 +220,24 @@
         "datasheet_url": "https://www.igp.fraunhofer.de/content/dam/agp/en/documents/equipment/Measuring_large_dimensions/T-Probe_T-Mac.pdf",
         "datasheet_url_vendor_page": "https://hexagon.com/products/leica-t-mac (403 to scripts; not read)",
         "price_usd": {"low": 20000, "high": 40000, "status": "quote_only, estimated, unsourced"},
-        "source_status": "placeholder entry: estimate only"
+        "source_status": "rotation noise and price are estimates; no current vendor sheet read"
       }
     ],
     "carriers": [
       {"make_model": "AgileX Ranger Mini 3.0", "quantity": 5, "counts_toward_20": false, "payload_kg": {"max": 120, "status": "AgileX Ranger Mini 3.0 user manual v1.0.1 (Weston Robot copy): maximum load 120 kg; RobotLAB page says 100 kg, use 100 until the buyer confirms"}, "max_speed_mps": {"max": 2.0, "status": "manual: 7.2 km/h"}, "acceleration_mps2": {"value": 0.3, "status": "estimate: not published in the manual or the RobotLAB page; 0.3 is the sim assumption, ask AgileX"}, "reach_m": "n/a, no arm", "datasheet_url": "https://download.westonrobot.net/robot/ranger-mini-v3/ranger-mini-v3-user-manual-en-v1.0.1.pdf", "price_usd": {"each_low": 10800, "each_high": 17500, "status": "see small"}},
       {"make_model": "crane head allowance", "quantity": 1, "counts_toward_20": false, "price_usd": {"each": 38000, "status": "estimated"}}
     ],
-    "candidate_bom_usd": {"low": 346338, "high": 515900, "excludes": "compute, cabling, mounts, power, labour; includes T-Mac estimate", "status": "arithmetic only, not a quote"}
+    "candidate_bom_usd": {"low": 422884, "high": 665900, "excludes": "compute, cabling, mounts, power, labour, structures, lift columns; includes T-Mac estimate", "status": "arithmetic only, not a quote; sensors plus carriers from docs/submission/bom_h_draft.md"}
   },
   "alternates": {
-    "note": "Separate option lists. Each role has three candidates. None is chosen.",
+    "note": "Other products compared for each role and not used. Layout H uses the first entry in the crane, ground and tracker lists, and RTC360 in tls_options.",
     "crane_fine_options": [
-      {"make_model": "Photoneo MotionCam-3D Color M+ (selected for layout H, provisional)", "fov_deg": "49.8 x 37.2", "range_m": "0.63-1.574", "spacing": "0.52 mm at 0.907 m (2 MP)", "noise_sigma_mm": "0.09 dynamic temporal at 0.907 m; 0.6 dynamic calibration", "capture": "20 Hz, in motion", "price_usd": "17566.5-19425 graftek", "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/", "source_status": "distributor"},
+      {"make_model": "Photoneo MotionCam-3D Color M+ (selected for layout H)", "fov_deg": "49.8 x 37.2", "range_m": "0.63-1.574", "spacing": "0.52 mm at 0.907 m (2 MP)", "noise_sigma_mm": "0.09 dynamic temporal at 0.907 m; 0.6 dynamic calibration", "capture": "20 Hz, in motion", "price_usd": "17566.5-19425 graftek", "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/", "source_status": "distributor"},
       {"make_model": "Zivid 2+ MR130", "fov_deg": "33.9 x 28.4", "range_m": "0.8-2.7", "spacing": "0.25 mm at 1.0 m; 0.50 mm at 2.0 m", "noise_sigma_mm": "dark/750 lux: 0.145/0.24 at 1.0 m; 0.265/0.85 at 1.5 m; 0.55/1.8 at 2.0 m", "capture": "25 ms-1.5 s, stop-and-shoot", "price_usd": "quote_only; estimated 9k-15k unsourced", "datasheet_url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202+%20MR130%20Datasheet.pdf", "source_status": "datasheet, chart reads +/-15%; CAD is BSD-3 in zivid-ros"},
       {"make_model": "Zivid 3 XL250", "fov_deg": "39 x 39", "range_m": "1.5-4.5", "spacing": "0.37 mm at 1.5 m", "noise_sigma_mm": "0.25 at 2.5 m, vendor compare page", "capture": ">=25 ms, stop-and-shoot", "price_usd": "quote_only; estimated 15k-25k unsourced", "datasheet_url": "https://www.zivid.com/en/compare-and-select-3d", "source_status": "inherited_unchecked; ambient-light curve not read"}
     ],
     "ground_fine_options": [
-      {"make_model": "Photoneo MotionCam-3D Color M+ (selected for layout H, provisional; the M and S+ are dropped)", "fov_deg": "49.8 x 37.2", "range_m": "0.63-1.574", "spacing": "0.52 mm at 0.907 m (2 MP)", "noise_sigma_mm": "0.09 dynamic temporal at 0.907 m; 0.6 dynamic calibration", "capture": "20 Hz, in motion", "price_usd": "17566.5-19425 graftek", "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/", "source_status": "range verified; rest distributor"},
+      {"make_model": "Photoneo MotionCam-3D Color M+ (selected for layout H; the M and S+ are dropped)", "fov_deg": "49.8 x 37.2", "range_m": "0.63-1.574", "spacing": "0.52 mm at 0.907 m (2 MP)", "noise_sigma_mm": "0.09 dynamic temporal at 0.907 m; 0.6 dynamic calibration", "capture": "20 Hz, in motion", "price_usd": "17566.5-19425 graftek", "datasheet_url": "https://www.photoneo.com/motioncam-3d-color/", "source_status": "range verified; rest distributor"},
       {"make_model": "Zivid 2+ MR60", "fov_deg": "50.8 x 41.9", "range_m": "0.35-1.1", "spacing": "0.28 mm at 0.7 m", "noise_sigma_mm": "0.08 point precision, dark, vendor", "capture": "25 ms-class, stop-and-shoot (estimated)", "price_usd": "quote_only; estimated 8k-13k unsourced", "datasheet_url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202+%20M60%20Datasheet.pdf", "source_status": "legacy M60 sheet; MR60 is current"},
       {"make_model": "Zivid 2+ LR110", "fov_deg": "52.9 x 42.5", "range_m": "0.7-1.7", "spacing": "0.285 mm at 0.7 m; 0.41 mm at 1.0 m", "noise_sigma_mm": "dark/750 lux: 0.105/0.16 at 0.7 m; 0.205/0.43 at 1.0 m; 0.5/1.75 at 1.5 m", "capture": "30 ms-1.0 s, stop-and-shoot", "price_usd": "quote_only; estimated 9k-14k unsourced", "datasheet_url": "https://www.zivid.com/hubfs/User%20guides%20and%20datasheets/Zivid%202+%20LR110%20Datasheet.pdf", "source_status": "datasheet, chart reads +/-15%"}
     ],
@@ -236,9 +253,9 @@
     ]
   },
   "validation_summary": {
-    "json_valid": "checked with ConvertFrom-Json after writing",
+    "json_valid": "checked with python json.load after the 2026-12-20 edit",
     "small_count": "1 TLS + 2 crane + 4 ground = 7, under 20",
-    "medium_count": "1 TLS + 1 lidar + 1 tracker + 4 crane + 6 ground = 13, or 14 if T-Mac counts, under 20",
+    "medium_count": "1 search RTC360 + 2 ground RTC360 + 1 lidar + 1 tracker + 4 crane + 6 ground = 15, or 16 if T-Mac counts, under 20",
     "open_items": [
       "Zivid, T-Mac, AT960-XR, API, FARO prices need quotes",
       "RTC360 price is disputed ($38k vs $75k+)",
@@ -248,7 +265,7 @@
       "AMR pose is not accurate enough; registration must carry pose",
       "Whether T-Mac counts toward the 20 limit is unresolved"
     ],
-    "caveat": "Draft only. No final hardware selection. No code was edited."
+    "caveat": "Final for the run 9b entry. Prices are arithmetic from vendor and dealer pages or estimates, not quotes."
   }
 }
 

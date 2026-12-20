@@ -6,7 +6,7 @@ Items marked **[TODO]** are still open. Commands were checked with `--help` or b
 
 ## 1. What the system is
 
-A simulated crane-and-ground-robot scanner for the GMR Hangar Scan Challenge. A hangar-ceiling crane carries two fine-scan sensors on a head. Four low ground robots carry fine-scan sensors for the underside of the object. Laser scanners (one searches, two more ride ground carriers) give the world frame and most of the 3 mm detail, and a crane tracker gives the crane pose (candidate layout H with scanner points in the cloud: 15 perception sensors, 16 if the 6DoF target counts, under the limit of 20). Hardware products are **not final**. Sensor numbers in the config come from datasheets and some are marked `assumed`.
+A simulated crane-and-ground-robot scanner for the GMR Hangar Scan Challenge. A hangar-ceiling crane carries four fine-scan sensors on one rigid head. Five low ground robots carry six fine-scan sensors for the underside of the object. Laser scanners (one searches, two more ride ground carriers) give the world frame and most of the 3 mm detail, and a crane tracker gives the crane pose (candidate layout H with scanner points in the cloud: 15 perception sensors, 16 if the 6DoF target counts, under the limit of 20). Sensor numbers in the config come from datasheets and some are marked `assumed` in `prototype/config/sensor_models.json`.
 
 You give it one STL of an unknown object. It searches from simulated sensor returns only, plans views, simulates the captures with noise, stitches them with estimated poses in one world frame, and writes one PLY. The STL is read only by the simulator, the collision check and the scorer.
 
@@ -51,18 +51,22 @@ The object STLs (for example `b787_10.stl`) never ship with this repo. You suppl
 
 ## 4. Run a mission on any STL
 
-One command:
+Entry setup (run 9b: layout H, scanner points in the cloud, continuous mode, seed 11). One command:
 
 ```powershell
-.venv\Scripts\python prototype/run_small.py --stl path\to\object.stl --output-dir out --seed 11
+.venv\Scripts\python prototype/run_small.py --stl path\to\object.stl --output-dir out --seed 11 --config prototype/config/medium_h_tls.json --mode continuous
 ```
 
 ```bash
-.venv/bin/python prototype/run_small.py --stl path/to/object.stl --output-dir out --seed 11
+.venv/bin/python prototype/run_small.py --stl path/to/object.stl --output-dir out --seed 11 --config prototype/config/medium_h_tls.json --mode continuous
 ```
 
+The result is `out/cloud.ply`, the stitched PLY. `out/config_used.json` of run 9b is in `prototype/outputs/server_b787_run9b/`, with `run_log.json` and `score.json`. The scanner stations, second search, tracker pose and camera mode are set inside `medium_h_tls.json`, so no other flag is needed. Needs `data/official/Hangar_model.stl` (section 3).
+
+Fast demo (small config, 7 sensors, much shorter run, for a small object): drop `--config` and `--mode`, and add `--max-views 12 --max-rays 3000` for a smoke test.
+
 - `--stl PATH` runs the mission on that STL. It copies the config to a per-run file and sets the object path there.
-- Defaults: `--config prototype/config/small.json`, `--mode continuous`, `--planner coverage`, `--object b787_10` (ignored with `--stl`), no view cap, no mission time cap. Use `--mode stop_and_go` for the other mode. `--stl` needs `--output-dir` and writes `config_used.json` there. Run `prototype/run_small.py --help` for the other flags.
+- Defaults when a flag is left out: `--config prototype/config/small.json`, `--mode continuous`, `--planner coverage`, `--object b787_10` (ignored with `--stl`), no view cap, no mission time cap. Use `--mode stop_and_go` for the other mode. `--stl` needs `--output-dir` and writes `config_used.json` there. Run `prototype/run_small.py --help` for the other flags.
 - Smoke test: add `--max-views 12 --max-rays 3000`.
 - Run time is long for a large object. A full 787 run (run 9b) took 106.2 min wall time on a 4-vCPU VM with 16 GB RAM, with a process peak of 5.67 GiB. Run 8 took 129.7 min on a 2-vCPU VM with 7.76 GiB RAM (peak 5.59 GiB). Use a machine with 8 GB or more.
 
@@ -93,7 +97,7 @@ Open `http://127.0.0.1:8787/`. Choose an STL (max 50 MB, 2 M faces), press uploa
 
 API: `POST /jobs` (file upload, returns `job_id`), `GET /jobs/{id}` (status), `GET /jobs/{id}/files/{ply|score|run_log|log}`.
 
-Each job runs `run_small.py --stl <job>/input.stl --output-dir <job>/out --seed 11 --config prototype/config/small.json` as a child process. One job at a time. A second upload gets `409` with `Retry-After`. Job state is in memory. Old jobs are deleted after 24 h.
+The live link runs `prototype/config/medium_h_tls.json`, the same config as run 9b. Each job runs `run_small.py --stl <job>/input.stl --output-dir <job>/out --seed 11 --config prototype/config/medium_h_tls.json --mode continuous` as a child process. Set `SMALL_WEB_CONFIG` to change the config. One job at a time. A second upload gets `409` with `Retry-After`. Job state is in memory. Old jobs are deleted after 24 h.
 
 Settings (environment): `SMALL_WEB_JOBS_DIR`, `SMALL_WEB_MAX_BYTES`, `SMALL_WEB_TIMEOUT_S` (default 3600), `SMALL_WEB_TTL_S`, `SMALL_WEB_MAX_FACES`, `SMALL_WEB_TOKEN` (optional bearer token), `SMALL_WEB_SEED`, `SMALL_WEB_CONFIG`. Hosting notes: `deploy/HOSTING.md`.
 
@@ -119,13 +123,14 @@ The test covers `estimation/` and `planner/`. The top-level planner files are no
 
 ## 7. Sensor config and BOM
 
-- Run config: `prototype/config/small.json` (layout, sensors, crane, ground bots, paths). Other layouts: `prototype/config/medium.json`, `medium_h.json`.
-- Sensor models with datasheet links and field status (`sourced` or `assumed`): `prototype/config/sensor_models.json`. Every sensor is still `selected: false` and many prices are null. **[TODO: freeze the choice.]**
+- Sensor configuration file for the judges: `docs/submission/sensor_config_draft.json` (final despite the file name). For each of the 15 sensors of the entry (3 Leica RTC360, 1 Hesai XT32, 1 Leica AT960-XR with a T-Mac target, 10 Photoneo MotionCam-3D Color M+) it gives field of view, range, resolution, noise and a datasheet link.
+- Run config of the entry: `prototype/config/medium_h_tls.json` (layout H with scanner points in the cloud: sensors, crane, ground bots, scanner stations, paths). Fast demo config: `prototype/config/small.json`. Other layouts: `medium.json`, `medium_h.json`.
+- Sensor models with datasheet links and field status (`sourced` or `assumed`): `prototype/config/sensor_models.json`. This is the simulator's model table. The final product choice and the datasheet links for the entry are in `docs/submission/sensor_config_draft.json`.
 - BOM: `docs/submission/bom_h_draft.md` and `.pdf` (layout H), `bom_draft.md` and `.pdf` (earlier). Prices marked `[E]` are estimates.
 
 ## 8. Known limits
 
-- This is a design prototype. Hardware is not final and the BOM is a draft.
+- This is a design prototype. BOM prices are estimates and dealer figures, not quotes.
 - **787 results.** The entry is run 9b (qualifying: exit 0, 0 unplanned contacts, 0 truth flags, `acceptance.json` QUALIFYING). An older saved stop-and-go run in `prototype/outputs/step5_b787_medium_h/` used the object mesh to reject views and routes (`oracle: true`). It crossed the boundary in section 6 and does not qualify. Its 60.6% and 75.2% figures are not the entry's score.
 - The earlier Small 787 attempt (59 coarse views, 0.28% at 3 mm) was incomplete. The separate cube smoke scores (68.3% / 85.5%) apply only to that cube.
 - Qualifying submit run (run 9b, exit 0, 0 unplanned contacts, 672 crane views, 2,853 camera viewpoints): coverage within 3 mm 43.45% and within 100 mm 81.51%. Down-facing surface: 49.6% and 92.2%. Up-facing: 24.2% and 57.6%. The laser scanner points now go into the cloud and do most of the 3 mm work: 3 search stations plus 9 extra ground stations on 3 carriers (the search scanner and 2 more). The cameras fill gaps. The camera path is the same as run 8, which scored 16.55% and 20.56% without scanner points (earlier run, kept for the record; run 6b scored 2.70% and 4.13%). Limits: the crane cannot reach aft of x = -9.5 m (roof beams; 548 m2, about 26% of the aircraft), 250 of 3,105 in-reach views were unroutable over unseen space, and the weakest regions are htail_upper (0.9% at 3 mm, 22.7% at 100 mm), fin (22.9% at 3 mm) and wing_upper (55.0% at 100 mm). Details: [tls_in_cloud.md](docs/design/tls_in_cloud.md), [run9_coverage_fix.md](docs/design/run9_coverage_fix.md). Future work, not in the entry: [crane_tls_v2.md](docs/design/crane_tls_v2.md), [corner_search.md](docs/design/corner_search.md), [run9_probe_nn.md](docs/design/run9_probe_nn.md).
@@ -136,6 +141,6 @@ The test covers `estimation/` and `planner/`. The top-level planner files are no
 - No real robot model files (URDF, MJCF, USD). The crane head is a placeholder cylinder. The viewer shows point clouds, not robots.
 - The STL has no unit or placement check. A file in mm, or one not sitting on the floor, can make the search fail.
 - Raycast sensors run at reduced pixel grids unless `--max-rays` is raised.
-- Dockerfile and hosted link are not built or tested. The web app waits on safe routes.
+- The live link runs `medium_h_tls.json`. The Dockerfile has not been re-run for this config. The web app waits on safe routes.
 - Licence: all rights reserved, with judging permission (`LICENSE`). Third-party libraries and model assets are in `THIRD_PARTY.md`. AI tools used are in `docs/provenance.md`.
 - Design ideas were informed by studying public entries; no code was copied (Rule 12).
