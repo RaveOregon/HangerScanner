@@ -1,6 +1,6 @@
 # Submission packet (owner checklist)
 
-Written 2026-12-19, docs only. Nothing was run. Repo: `C:\Users\steve\Documents\HangerScanner`, branch master, **no git remote** (`git remote -v` is empty). Uncommitted edits exist in `.gitignore`, `README.md`, `prototype/integration.py`, `prototype/coverage_planner.py` and two tests. Commit or drop them before you push.
+Written 2026-12-19, docs only. Nothing was run. Repo: this repository, branch master, **no git remote** (`git remote -v` is empty). Uncommitted edits exist in `.gitignore`, `README.md`, `prototype/integration.py`, `prototype/coverage_planner.py` and two tests. Commit or drop them before you push.
 
 **Deadline:** about 2026-12-20 19:20:09 UTC (2:20 PM EST Sunday). The repo only has an estimate (`docs/homework/requirements.md:25`). Re-read the timer on the gate page.
 
@@ -16,7 +16,7 @@ Written 2026-12-19, docs only. Nothing was run. Repo: `C:\Users\steve\Documents\
 | D2 | Write-up at the end of the PDF | `docs/submission/writeup_draft.md` (pages 7 to 10 of the existing PDF) | final 787. The draft now cites run 8 as the entry and has a limits paragraph. PDF rebuilt (10 pages). | Owner confirms AI list and implementation status. Run 8 evidence is in `prototype/outputs/server_b787_run8/`. |
 | D3 | Sensor config with datasheet links | `docs/submission/sensor_config_draft.json`, `prototype/config/sensor_models.json`. A copy must sit in the public repo. | final 787. Must match BOM and sim. `config_report.py` was added for this. | Owner (freeze hardware) |
 | D4 | GitHub repo, run locally, makes PLY | `README.md`, `LICENSE`, `THIRD_PARTY.md`, `docs/provenance.md`. Not pushed. | **missing** (no remote). Clean-clone check done on a cube only (`clean_install_check.md`). No Linux check. | Owner (create public repo, push) |
-| D5 | Shareable link, upload STL, download PLY, up 120 h | `http://34.122.83.14/` (GCP VM `hangar-small`, project `haangerscannerdemo`, `docs/design/gcp_deploy_check.md`) | ready. A cube ran in 386 s. The 787 (run 8, job 1a8493a1...) completed on this server in 129.7 min (4 h cap), PLY 949,010,000 bytes. A GET of `/` returned 200. 120 h uptime remains unverified. | Owner (billing, redeploy). Keep the VM up until judging ends, then tear it down. |
+| D5 | Shareable link, upload STL, download PLY, up 120 h | `http://34.122.83.14/` (GCP VM `hangar-small`, project `<your-gcp-project>`, `docs/design/gcp_deploy_check.md`) | ready. A cube ran in 386 s. The 787 (run 8, job 1a8493a1...) completed on this server in 129.7 min (4 h cap), PLY 949,010,000 bytes. A GET of `/` returned 200. 120 h uptime remains unverified. | Owner (billing, redeploy). Keep the VM up until judging ends, then tear it down. |
 | D6 | Demo video (optional, points lost without) | `docs/submission/demo_script.md`, `demo_shots/` | **missing**. Script only. Beat 7 cites run 8. | Owner (record, upload or link) |
 | D7 | Submission checklist | The form itself | **missing**. Form not in repo. | Owner |
 | Sim viewer | Playback, FOV, collisions, heatmap | `prototype/viewer/`, served at `/viewer/index.html?run=...` | ready for cubes. A real run's crane poses move, but no 787 run was viewed. Vendor CAD is not used, only proxies. | Owner (accept), planner |

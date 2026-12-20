@@ -59,7 +59,7 @@ def make_run(dst: Path, qualifying=True) -> Path:
 
 
 def make_docs(root: Path):
-    for rel in ("README.md", "docs/interview-brief.md", "docs/submission/writeup_draft.md", "docs/submission/demo_script.md",
+    for rel in ("README.md", "docs/submission/writeup_draft.md", "docs/submission/demo_script.md",
                 "docs/submission/submission_packet.md"):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, root / rel)

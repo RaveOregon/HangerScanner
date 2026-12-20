@@ -110,7 +110,7 @@ Config snippet for `prototype/config/medium_h.json`, under `pose_scenarios`, plu
 
 To use it: `"pose_assignment": {"ground": "P1_tls_targets", "crane_head": "P5_tracker_continuous"}`, with `noise.timestamp_error_s.base` at 1e-6 (hardware) and `crane.speed_mps.base` at 0.5.
 
-Patch: `C:\Users\steve\Documents\HangerScanner\prototype\experiments\results\p3_tracker_continuous.patch` (`git apply --check` passes against the current `integration.py`; nothing was applied). It touches only `pose_sigmas` and the `--pose-scenario` choices.
+Patch: `prototype/experiments/results/p3_tracker_continuous.patch` (`git apply --check` passes against the current `integration.py`; nothing was applied). It touches only `pose_sigmas` and the `--pose-scenario` choices.
 
 - `pose_sigmas` gets a `P5_tracker_continuous` branch: same `0.35 + 0.01 d` base as P2, multiplied by `dynamic_factor`, with the scenario's own `orientation_deg`.
 - The P2 continuous guard at line 1408 stays. It only matches P2, so P5 passes it.

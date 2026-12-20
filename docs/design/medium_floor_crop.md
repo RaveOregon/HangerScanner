@@ -1,6 +1,6 @@
 # Medium floor crop and known-floor fallback
 
-Base: master `8bb88c1`. Scratch worktree: `C:\Users\steve\Documents\HangerScanner_patchcheck` (branch `patch-stack-check`).
+Base: master `8bb88c1`. Scratch worktree: `../HangerScanner_patchcheck` (a sibling folder outside the repo) (branch `patch-stack-check`).
 
 ## What changed
 

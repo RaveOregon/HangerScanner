@@ -14,10 +14,10 @@ Limit: stage times are wall-clock on a shared 2-vCPU VM. Two runs at once are fi
 # 1. image for one commit (Cloud Build, tag hangar-plan:<sha>, committed code + the current plan_only_787.py)
 .\prototype\experiments\plan_only_build.ps1 -Commit <sha>
 # 2. copy the run helper once, then start a run in the background on the VM
-gcloud compute scp prototype/experiments/plan_only_run.sh hangar-plan:/home/steve/plan_run.sh --zone=us-central1-a
+gcloud compute scp prototype/experiments/plan_only_run.sh hangar-plan:~/plan_run.sh --zone=us-central1-a
 gcloud compute ssh hangar-plan --zone=us-central1-a --command="bash plan_run.sh <sha>"
-# 3. fetch the result (output in /home/steve/plan/m<sha>/ on the VM)
-gcloud compute scp hangar-plan:/home/steve/plan/m<sha>/plan_summary.json . --zone=us-central1-a
+# 3. fetch the result (output in ~/plan/m<sha>/ on the VM)
+gcloud compute scp hangar-plan:~/plan/m<sha>/plan_summary.json . --zone=us-central1-a
 ```
 
 `docker ps` on the VM shows whether the container is still running. The image tag is the commit; rebuilding the same commit overwrites its tag.
@@ -39,9 +39,9 @@ Note: b3907df and ccae0dd were started after a first pass with the wrong config 
 e2-standard-2 in us-central1: about $0.067/h, plus 30 GB pd-balanced about $0.004/h and an ephemeral external IP about $0.005/h, so about $0.08/h (about $1.9/day). Prices are from memory, not read from the billing page.
 
 ```
-gcloud compute instances delete hangar-plan --zone=us-central1-a --project=haangerscannerdemo
+gcloud compute instances delete hangar-plan --zone=us-central1-a --project=<your-gcp-project>
 # optional, remove the plan images (keeps :latest and hangar-small):
-gcloud artifacts docker images delete us-central1-docker.pkg.dev/haangerscannerdemo/hangar/hangar-plan:<sha> --delete-tags
+gcloud artifacts docker images delete us-central1-docker.pkg.dev/<your-gcp-project>/hangar/hangar-plan:<sha> --delete-tags
 ```
 
 `gcloud compute instances stop hangar-plan --zone=us-central1-a` pauses VM billing and keeps the disk.

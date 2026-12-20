@@ -4,7 +4,7 @@ Static Three.js page (v0.160.0 via jsDelivr CDN, no build step). It loads no dat
 
 ## Run
 
-From `C:\Users\steve\Documents\hangerscanner\prototype\viewer`:
+From `prototype/viewer` (relative to the repo root):
 
 ```
 python -m http.server 8000 --bind 127.0.0.1

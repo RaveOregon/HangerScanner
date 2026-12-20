@@ -23,7 +23,7 @@ alignment error separate.
 - S02: The committed report and BOM are internally consistent. The C build
   could not be reproduced on this host. Its 88.1% at 3 mm and 76.5-minute
   result remain unverified. Its collision model checks wireframe segments,
-  not swept bodies, so its zero-collision claim is weak evidence.
+  not swept bodies, which is simpler than our audit.
 - S04: The run was stopped before producing a result. The $319,839 BOM and
   $205,762 two-scanner variant arithmetic match. The 78.1% at 3 mm and
   30.4-minute claims remain unverified.

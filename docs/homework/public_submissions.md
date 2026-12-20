@@ -34,7 +34,7 @@ Thirteen public repos exist, all created or pushed between 2026-12-02 and 2026-1
 
 Per-entry detail (author, license, search, sensor simulation, pose estimation, registration, stack, ideas) is in the CSV. Caution: all results are self-reported in each README, simulated, on the organizers' sample 787-10, and not independently reproduced here. Metrics differ (3 mm vs 10 mm vs 100 mm coverage), so rows are not directly comparable.
 
-Provenance notes: S8 states that an AI assistant wrote its code under human direction and cites Rule 14 as permitting AI tools ([README](https://github.com/DJH333/hangar-scan)). S12 names its candidate and a unique ID ([README](https://github.com/TechIntegrationLabs/graymatter-hangar-scan)). S5 says it is an interview take-home ([README](https://github.com/dzavrack/graymatter-hangar-scan)). Our workspace holds no copy of the rules; rule numbers cited here (7, 8, 12, 14, 17) come from those READMEs.
+Provenance notes: S8 states that an AI assistant wrote its code under human direction and cites Rule 14 as permitting AI tools ([README](https://github.com/DJH333/hangar-scan)). Our workspace holds no copy of the rules; rule numbers cited here (7, 8, 12, 14, 17) come from those READMEs.
 
 ## Organizers' duplicate-code comparison
 

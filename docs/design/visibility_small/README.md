@@ -2,10 +2,10 @@
 
 Status: **complete, 9 of 9 cases, 157 s** (cap was 15 min; not hit). Design analysis only. Ground-truth meshes are used offline to measure what each carrier could see. This is a visibility ceiling, not a timing, accuracy, density or full-scan claim.
 
-Files (all under `C:\Users\steve\Documents\hangerscanner\docs\design\visibility_small\`):
-- `C:\Users\steve\Documents\hangerscanner\docs\design\visibility_small\visibility_small.py`: script. It copies the synthetic shapes, pose generators, clearance rule and ray test from `C:\Users\steve\Documents\hangerscanner\docs\design\visibility\visibility_analysis.py` (that file runs `main()` and parses args at import, so it cannot be imported). It writes only in this folder.
-- `C:\Users\steve\Documents\hangerscanner\docs\design\visibility_small\visibility_small.json`: all numbers (written after every stage of every case; `stage: done` on all 9).
-- `C:\Users\steve\Documents\hangerscanner\docs\design\visibility_small\run.log`: console output.
+Files (all under `docs/design/visibility_small/`):
+- `visibility_small.py`: script. It copies the synthetic shapes, pose generators, clearance rule and ray test from `docs/design/visibility/visibility_analysis.py` (that file runs `main()` and parses args at import, so it cannot be imported). It writes only in this folder.
+- `visibility_small.json`: all numbers (written after every stage of every case; `stage: done` on all 9).
+- `run.log`: console output.
 
 Run: `.venv\Scripts\python.exe docs\design\visibility_small\visibility_small.py` (needs `data/official/b787_10.stl` and `Hangar_model.stl`).
 

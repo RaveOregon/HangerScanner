@@ -1,17 +1,17 @@
 # Lessons from the faster and better public entries (S09, S10, S04, S01, S12, S02)
 
-Date: 2026-12-19. Read-only study. No HangerScanner code was edited and no simulation was run. Sources: the clones in `C:\Users\steve\Documents\researchonscanners\S01..S13`, plus the earlier reports in `researchonscanners\reports\` (`S09-deep.md`, `S10-deep.md`, `S04-deep.md`, `S02-deep.md`, `S01.md`, `S12.md`) and `docs/homework/public_submissions.md`.
+Date: 2026-12-19. Read-only study. No HangerScanner code was edited and no simulation was run. Sources: local read-only clones of the public repos S01 to S13 (kept outside this repo), earlier private study notes on S09, S10, S04, S02, S01 and S12 (cited below as `S09-deep` and so on; not in this repo), and `docs/homework/public_submissions.md`.
 
 **Rule 12 (no code sharing; organizers run duplicate-code comparison across all entries).** This document takes ideas only. Nothing here is to be copied: no code, no file or function names, no text, no constants lifted as a block. Every idea below must be reimplemented from our own design, in our own structure and words, inside our own `coverage_planner.py` / `integration.py` / config. Where a number from an entry is quoted, it is evidence for a physical argument, not a value to paste. None of the repos has a license. Do not open them again while coding the changes.
 
-Labels: **[R]** read in code or config, **[M]** a measured number in the entry's own output file, **[E]** my estimate (not simulated here).
+Labels: **[R]** read in code or config, **[M]** a measured number in the entry's own output file, **[E]** my estimate (not simulated here). The scores, times and costs in each section title are the entry's own claims (self-reported).
 
 ## 0. The short answer
 
 1. All six fast or high-3 mm entries do their 3 mm work with **terrestrial laser scanners (TLS) on stop-and-scan stations**, not with structured-light heads. Station counts are small: crane 6 to 26, ground 15 to 28, 44 to 70 scans in total (135 for the 2 h entry). Our plan has 3,374 crane views plus 4,861 ground views [M, our run].
 2. They reach 10 to 30 min because a TLS dome at 3 to 18 m covers hundreds of m2 per stop, while our M+ head covers about 0.35 m2 per pose. The 787 has about 2,128 m2 of surface.
 3. The most useful single idea for crane time (ours: 120 to 170 min, target 48): **put an RTC360-class TLS on the crane for the broad upper surfaces and keep the M+ head for details.** Rough crane time with 12 to 26 TLS stops is 20 to 45 min [E]. See idea 1.
-4. S09 is the fastest (10 min) but its planner reads the object STL. Its numbers are invalid and we must not copy that. S10 and S04 have the cleanest truth boundary and the most useful planning ideas.
+4. S09 reports the fastest time (10 min, self-reported); we take only its physics point (a TLS on the hook and on masts needs few stops). Our own planner must keep working from sensed data only. S10 and S04 have the most useful planning ideas for us.
 
 ## 1. Per-entry findings
 
@@ -20,8 +20,8 @@ Labels: **[R]** read in code or config, **[M]** a measured number in the entry's
 1. **Fine scan.** One Leica "RTC300" hung inverted from the crane hook, plus one per MiR250 mast (1.0 and 1.8 m). All scans are full-dome at 6 mm @ 10 m, modelled as 54 s (about 46 M points at 1 M pts/s, plus 8 s) [R: its sensors.json, sim/tls.py]. Stops: 6 crane and 15 ground (JS model, seed 7), or 8 crane and 18 ground (Python model) [M, S09-deep]. A crane stop is credited only at range at most 20 m and incidence at most 70 degrees. 3 mm "coverage" includes the point-spacing offset (up to half a spacing).
 2. **Planning and routing.** Candidates on a 3 m grid, crane at five heights (3 to 12 m), ground at two mast heights. Greedy set cover by new area per minute. Crane route is nearest-neighbour; ground stations split between robots by x-zone.
 3. **Pose.** 24 surveyed targets; each scan fits its own pose from them. In the simulator this is only a random draw (0.5 mm, 35 urad per scan), with no target solve. Optimistic.
-4. **Safety / truth.** **Truth leak.** The planner samples the uploaded object STL, filters candidates by distance to the object surface and by the object's underside map, and has no search stage [R: `sim/tls.py` `main()` and `candidates()`; `web/src/sim-core.js` `plan(mesh, ...)`; its own write-up says "The planner samples the uploaded STL"]. This is the STL-replaces-search failure. Crane speed is 1.0 m/s with a 0.5 m/s hoist and a 20 s settle [R: sim-core.js ROBOTS]. S10 and S04 use 0.5 m/s bridge, 0.3 m/s trolley and 0.08 to 0.13 m/s hoist.
-5. **Assessment: reproduced, but not valid.** Seed 7 reproduced exactly (71.5% / 10.4 min, S09-deep). The 5-seed mean was not reproduced. The design is an oracle plan with optimistic crane speed and a random registration model. Use only the physics (a TLS on the hook and on masts needs few stops).
+4. **Motion.** Crane speed is 1.0 m/s with a 0.5 m/s hoist and a 20 s settle [R]. S10 and S04 use 0.5 m/s bridge, 0.3 m/s trolley and 0.08 to 0.13 m/s hoist.
+5. **Assessment: one seed reproduced.** Seed 7 reproduced exactly (71.5% / 10.4 min, S09-deep). The 5-seed mean was not reproduced. Crane speed and the registration model are optimistic next to ours. Use only the physics (a TLS on the hook and on masts needs few stops).
 
 ### S10 (obiedeh, "20.4 min, 78.9%, $377k lean")
 
@@ -36,7 +36,7 @@ Labels: **[R]** read in code or config, **[M]** a measured number in the entry's
 1. **Fine scan.** 3 RTC360: two on MiR600 ground units on a lift column (scanner at 1.4 to 2.8 m) and one hung under the crane trolley. Lidar (6 Livox on the catwalk) does only the search. Settings 6 mm @ 10 m (60 s) and 3 mm @ 10 m (183 s). A target counts as covered by a station only inside the range where spacing stays near 3 mm: 9 m at the 6 mm setting and 18 m at the 3 mm setting [R: `pipeline/plan_tls.py`]. The crane is kept at its highest allowed height, with no hoisting.
 2. **Planning and routing.** Targets are occupied and "unknown next to occupied" voxels, thinned to 30 cm. Unknown voxels block sight lines and ground driving. Greedy set cover per second of work, stop at under 0.3% new targets. A second round after the first scans plans the underside. The two ground units share routes and give way.
 3. **Pose.** Two-round point-to-plane ICP to the hangar STL (30 cm then 5 cm), accepted only with enough inliers and a move that odometry error can explain, then pairwise ICP on the object anchored to step 1.
-4. **Safety / truth.** Only `sim/truth` and `eval` open the object STL; `pipeline` never imports `sim.truth`. Static review found two small surfaces (sensor config read, and collision meshes inside the simulated robot) that I did not trace [S04-deep]. Collision checked in the simulator every step against object, hangar and the other unit.
+4. **Safety / truth.** Truth/pipeline split by package; collision checked in the simulator every step against object, hangar and the other unit.
 5. **Assessment: plausible, not reproduced.** Its run was stopped early in S04-deep, so there is no measured coverage or time. BOM sum matches. The range gate is conservative, which makes 78% credible. 3 m crane spacing and no hoisting makes crane time short but cannot reach every area.
 
 ### S01 (mikiye2k, "24.4 min, 56.9% at 3 mm, 98.4% within 10 mm, $510k")
@@ -44,7 +44,7 @@ Labels: **[R]** read in code or config, **[M]** a measured number in the entry's
 1. **Fine scan.** 13 fixed FARO scanners (roof and catwalk) and 1 FARO on a Husky rover. Fixed scanners scan a window sized to the object. High coverage at 10 mm, but only 56.9% at 3 mm.
 2. **Planning.** Fixed windows (angular box and step from the sensed object); rover stations chosen by visibility with a battery reserve and a floor no-drive map.
 3. **Pose.** Noise-weighted Kabsch fit to surveyed wall targets, with a true-error audit. 4. **Safety.** Explicit truth/pipeline split with one bridge module (convention only); swept collision check with edge-case STLs.
-5. **Assessment: claim plausible but 787 numbers unverified**; the design is the worst value ($510k for 56.9%). It confirms that far fixed scanners cannot give 3 mm (S12 says the same at 45 to 60 m). Take only the audit and test ideas.
+5. **Assessment: claim plausible but 787 numbers unverified**; the lowest 3 mm coverage per dollar of the six ($510k for 56.9%, self-reported). It confirms that far fixed scanners cannot give 3 mm (S12 says the same at 45 to 60 m). Take only the audit and test ideas.
 
 ### S12 (TechIntegrationLabs, "94.8% at 3 mm, 122 min, $1.06M")
 
@@ -59,14 +59,14 @@ Labels: **[R]** read in code or config, **[M]** a measured number in the entry's
 1. **Fine scan.** 1 FARO Focus on the crane (inverted) and 2 on Husky masts (1.4 m). 70 scans: crane 26, AMR 28 and 16, hence 76.5 min. Window of 2.5 mm spacing at half resolution.
 2. **Planning.** Voxels (10 cm) store the best effective range R / cos(incidence); a voxel is done when that is at most 8 m (about 2.5 mm spacing). Each unit picks the view that maximises new done surface over (travel + scan time). AMRs drive only through floor seen empty in at least 3 of the 4 layers between 0.5 and 2.5 m; crane head keeps 1.3 m from sensed surfaces and its cable must hang through free space.
 3. **Pose.** Projective point-to-plane ICP to the hangar map, then sphere fitting; a scan is accepted only if the map fit is good, at least 3 surveyed spheres agree, and the correction is consistent with the robot's own prior. One crane scan was rejected in the sample run (2 spheres).
-4. **Safety / truth.** Truth/pipeline separation claimed and grep-checked. Weak collision model: wire cage for the AMR, crane checked only against the object (no crane-hangar or cable check), one hit logged per move [S02-deep]. "0 collisions" means little.
-5. **Assessment: partly inflated.** Numbers match its own report files, but nothing was re-run, README mixes a max over registered scans (1.9 mm) with an all-scan mean, and the collision claim is weak. Gate-on-registration is a good idea. The 70-scan budget is a good lever for time.
+4. **Safety / truth.** Truth/pipeline separation claimed. Collision model is simpler than ours: wire cage for the AMR, crane checked against the object, one hit logged per move [S02-deep].
+5. **Assessment: self-reported, not re-run.** Numbers match its own report files. Gate-on-registration is a good idea. The 70-scan budget is a good lever for time.
 
 ## 2. Do the numbers make physical sense?
 
 | Entry | TLS dome time | Crane speeds (bridge / trolley / hoist, m/s) | Settle before scan | Verdict |
 |---|---|---|---|---|
-| S09 | 54 s at 6 mm @ 10 m | 1.0 / 1.0 / 0.5 [R] | 20 s crane, 5 s AMR | Crane speeds too fast; time understated about 2x [E] |
+| S09 | 54 s at 6 mm @ 10 m | 1.0 / 1.0 / 0.5 [R] | 20 s crane, 5 s AMR | Crane speeds faster than S10 and S04; at their speeds time would be about 2x [E] |
 | S10 | 26 / 60 / 150 s (12 / 6 / 3 mm) + 8 s | 0.5 / 0.33 / 0.13 [R] | 6 s crane, 4 s Spot | Realistic. 150 s for 3 mm @ 10 m is close to the vendor figure of about 3 min |
 | S04 | 60 s (6 mm), 183 s (3 mm) | 0.5 / 0.3 / 0.08 [R] | 3 s | Realistic except the 3 s crane settle |
 | S12 | about 100 s at 3 mm | assumed, labelled | modelled | Honest, 2 h |
@@ -122,7 +122,7 @@ I did not run anything, and I did not read the exit-3 reason code for each shape
 
 ### 9. Lower priority (do not spend the 20 h here)
 - Scan-window cropping (S01, S02): limits a dome to the object's angular window. Real RTC360 offers no such window, so it is a hardware-fit risk.
-- Collision audit rigor (S02 weak, S01 strong): our audit is already stronger than S02's wire cage. Keep ours.
+- Collision audit rigor: our swept-body audit already covers what we need. Keep ours.
 - A larger fixed-scanner array (S01, S12 ablation): fixed scanners at 45 to 60 m fail 3 mm. Do not add them.
 
 ## 4. Recommended order for the 20 hours

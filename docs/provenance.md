@@ -7,7 +7,7 @@ This records which AI tools helped build the project, and what was not copied.
 | Use | Tools | Details |
 |---|---|---|
 | Research | Claude and ChatGPT deep research | Reports on the hardware catalog, continuous vs stop-and-go scanning, and world-frame registration. Saved in `docs/design/external_reports/`. |
-| Build | Kiro Crew, with a mix of three models: Amazon Ergo, Claude Opus and Astra | Ergo drove the Kiro Crew build at first. The owner then switched to Claude Opus to drive Kiro Crew (the main conductor chat and the parallel worker agents). Ergo underperformed on this work despite strong benchmarks and low cost. |
+| Build | Kiro Crew, with a mix of three models: Amazon Ergo, Claude Opus and Astra | Ergo drove the Kiro Crew build at first. The owner then switched to Claude Opus to drive Kiro Crew (the main conductor chat and the parallel worker agents). |
 | Side tools | Claude Code and Codex, running Opus and Astra | Code fixes and reviews. |
 
 The owner (Steve Burns) set the goals, reviewed the work and made the design decisions. AI output was accepted only after tests or review.

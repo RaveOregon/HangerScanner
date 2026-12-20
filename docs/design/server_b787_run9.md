@@ -1,6 +1,6 @@
 # Server b787 run 9 (2026-12-20)
 
-**Not run: no qualifying change** (see `docs/design/run9_coverage_fix.md` and `docs/design/run9_probe_nn.md`; the ea9b04d probe change failed the 787 plan-only check and was reverted in 5566393, and the nearest-neighbour probe lever made wing_x3 worse, 21a840f). Master code is still run 8's code. **Run 8 (job 1a8493a12d304b4f98e5906ed45f7649) is final.** No 787 job was started. The server (http://34.122.83.14/) and the run 8 job are left up; at 06:59 EST `/jobs/1a8493a1...` still returned status `done`.
+**Not run: no qualifying change** (see `docs/design/run9_coverage_fix.md` and `docs/design/run9_probe_nn.md`; the ea9b04d probe change failed the 787 plan-only check and was reverted in 5566393, and the nearest-neighbour probe lever made wing_x3 worse, 21a840f). Master code is still run 8's code. **Run 8 (job 1a8493a12d304b4f98e5906ed45f7649) is final.** No 787 job was started. The server (the live demo link in the README) and the run 8 job are left up; at 06:59 EST `/jobs/1a8493a1...` still returned status `done`.
 
 ## Run 8 (final), from `prototype/outputs/server_b787_run8/`
 

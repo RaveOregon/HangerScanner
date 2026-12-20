@@ -30,7 +30,7 @@ Job id: `faee6f0e4a524ee487822f9782fdfc60` (image b3907df). Qualifying: exit 0, 
 
 ## Gaps left (honest text, no placeholder)
 
-- overlap_error: no run field. Docs now say it was not measured in run 6b (interview-brief.md:71, writeup_draft.md:98, submission_packet.md glossary).
+- overlap_error: no run field. Docs now say it was not measured in run 6b (writeup_draft.md:98, submission_packet.md glossary).
 - ply_size: PLY not downloaded. submission_packet.md:34 says so and gives 7,802,681 points scored.
 - screenshot: none exists for 6b. A real one is still needed for the demo.
 - wall_time / peak_ram: 6b was hosted, so README.md:132 and demo_script.md:43 now use the server values; glossary rows say "not used".
@@ -41,8 +41,6 @@ Job id: `faee6f0e4a524ee487822f9782fdfc60` (image b3907df). Qualifying: exit 0, 
 
 - README.md:131 "Pending qualifying..." -> qualifying baseline 6b, crane routing is the open limit.
 - README.md:132 local -> hosted wall time and RAM.
-- docs/interview-brief.md:45 "evidence pending / registration off" -> baseline 6b, low coverage, registration on.
-- docs/interview-brief.md:71 overlap error line.
 - docs/submission/demo_script.md:3 beat 7 may cite 6b; :43 hosted wall time.
 - docs/submission/submission_packet.md:11 baseline sentence; :34 PLY; glossary rows wall_time, peak_ram, overlap_error, ply_size.
 - docs/submission/writeup_draft.md:4 "No qualifying baseline" -> 6b is the baseline; :98 heading "pending" -> baseline 6b, with the limit.

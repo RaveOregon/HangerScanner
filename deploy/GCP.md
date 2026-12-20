@@ -44,7 +44,7 @@ It is billed until you delete it. Credits cover this.
 4. Set the project for this shell:
    ```
    $env:GCP_PROJECT = "your-project-id"
-   cd C:\Users\steve\Documents\HangerScanner\deploy\gcp
+   cd deploy\gcp   # from the repo root
    ```
    Optional: `GCP_REGION`, `GCP_ZONE`, `GCP_MACHINE`, `GCP_DISK_GB`, `IMAGE_TAG`.
 

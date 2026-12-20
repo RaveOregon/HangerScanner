@@ -1,7 +1,7 @@
 # Independent check: unit_schedule hardening vs Codex C2 (2026-12-19)
 
 Checker, not the author. Commits checked: `ac5c8f2`, `92055fb` (master HEAD) plus `prototype/experiments/results/unit_schedule_integration.patch`.
-Scratch worktree `C:\Users\steve\Documents\HangerScanner_sepcheck` from HEAD, repo `.venv` Python, one process at a time, 3.1-5.1 GB free before each run, `--max-rays 3000`, seed 11, no b787. Worktree removed afterwards.
+Scratch worktree `../HangerScanner_sepcheck` (a sibling folder outside the repo) from HEAD, repo `.venv` Python, one process at a time, 3.1-5.1 GB free before each run, `--max-rays 3000`, seed 11, no b787. Worktree removed afterwards.
 
 ## Verdict
 

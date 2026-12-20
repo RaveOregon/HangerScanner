@@ -6,9 +6,9 @@ Status: draft. The live example is a capped cube run. The 787 result is server r
 
 **Demo run.** One saved small run: a cube STL uploaded to the runner, `prototype/outputs/hangar_wiring/cube/` (stop-and-go, seed 11, 4 captures of 13 planned views, `max_views` 4, 4 ground units). It is a **capped partial run**. The viewer shows a PARTIAL RUN banner. Say so. That folder is git-ignored. The exact command that made it was not recorded. To remake a similar run, upload a cube STL on the web page or use `run_small.py --stl <cube.stl> --max-views 4` (check `--help` first), then point the viewer at the new folder.
 
-## Setup before the call (2 minutes, do not do live)
+## Setup before recording (2 minutes, do not do live)
 
-Run both from `C:\Users\steve\Documents\HangerScanner`, one terminal each.
+Run both from the repo root, one terminal each.
 
 ```
 .venv\Scripts\python -m http.server 8765 --bind 127.0.0.1
@@ -27,7 +27,7 @@ Open two tabs: `http://127.0.0.1:8787/` and `http://127.0.0.1:8765/prototype/vie
 | 4 | 1:10-1:35 | Heatmap and region table (left panel) | "Green is covered within 3 mm. Red is not. On this capped run: 3.9% at 3 mm and 62.1% at 100 mm [S, 200,000 surface samples, 4 views]. The region table splits it by cube face. The top and bottom faces are 0.0% at 3 mm [S]. This is a cube with 4 views. It is a check that the scoring and viewer work, not a coverage claim." | Same page, "Coverage heatmap" and "Regions" panels | `demo_shots/cube_off_collisions.png` (heatmap and table, no markers) |
 | 5 | 1:35-2:00 | Collision markers on | "Red markers are unplanned contacts, grey are planned. This run logged 9 unplanned and 4 planned [M]. All nine were between units. The log recorded zero object contacts [M]. This check can miss contacts and says nothing about 787 safety." | Tick "Collisions" in the viewer. Data: `prototype/outputs/hangar_wiring/cube/collision_log.json` (`summary`) | `demo_shots/cube_t6.0.png` (markers on) vs `cube_off_collisions.png` (off) |
 | 6 | 2:00-2:25 | Models off and on | "Rule 16 asks for real product models. We have the Ranger Mini robot. MotionCam, RTC360, AT960 and T-Mac are dimension proxies from datasheets. Vendor CAD is still to get." | Untick "Models". Source: `docs/design/proxy_models_h.md`, `docs/design/model_sourcing_h.md` | `demo_shots/cube_off_models.png` |
-| 7 | 2:25-3:00 | **787 status, then close** | Use the run 8 block below. Then say “Layout H is a candidate at about $350k–$583k without compute [E]. Run 8 measured 82.7 minutes of mission time and covered 16.55 percent at 3 mm. Coverage is low.” | `docs/submission/writeup_draft.md`, `docs/interview-brief.md` section 3 | none |
+| 7 | 2:25-3:00 | **787 status, then close** | Use the run 8 block below. Then say “Layout H is a candidate at about $350k–$583k without compute [E]. Run 8 measured 82.7 minutes of mission time and covered 16.55 percent at 3 mm. Coverage is low.” | `docs/submission/writeup_draft.md` | none |
 
 ### 787 result slot (beat 7)
 

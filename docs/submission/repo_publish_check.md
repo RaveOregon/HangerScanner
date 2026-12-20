@@ -11,7 +11,7 @@ Scanned with `git grep -I -i` over every commit for: api key, secret, password, 
 | `SMALL_WEB_TOKEN` | `deploy/gcp/startup.sh:28` (commit 3061430 and later), `prototype/web/app.py`, `prototype/web/tests/*`, docs. Only `${TOKEN:+-e SMALL_WEB_TOKEN="$TOKEN"}` and test dummy values; no real value | clean |
 | Owner email / HSC invite ID | none. `scripts/fetch_official.py` reads `HSC_ID` and `HSC_EMAIL` from env | clean |
 | `...-compute@developer.gserviceaccount.com` | `deploy/gcp/01-setup.ps1:16`, in 16 commits. It uses `$pn` (project number variable); no literal | clean |
-| GCP project id `haangerscannerdemo`, VM IP `34.122.83.14` | `docs/design/gcp_deploy_check.md` (HEAD) | not secret. The IP is the public demo link |
+| GCP project id (now written as `<your-gcp-project>`), VM IP `34.122.83.14` | `docs/design/gcp_deploy_check.md` (HEAD) | not secret. The IP is the public demo link |
 | Commit author | `Ergo <ergo@localhost>` | no personal email |
 | gcloud credential files | none tracked | clean |
 

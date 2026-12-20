@@ -1,6 +1,6 @@
 # Design audit: fixed search + crane top + ground underside + gap fill
 
-Date: 2026-12-18. Status: independent audit, no implementation. Auditor read `docs/design_decision.md`, `docs/assumptions.md`, `docs/homework/{requirements,methods,registration,architecture,consolidated_homework}.md` and `C:\Users\steve\Documents\researchonscanners\reports\consolidated.md`. Not read: `risk_register.md`, `definition_of_done.md`, the 13 per-repo reports, the official challenge pages. Anything the judges do not state is marked unknown.
+Date: 2026-12-18. Status: independent audit, no implementation. Auditor read `docs/design_decision.md`, `docs/assumptions.md`, `docs/homework/{requirements,methods,registration,architecture,consolidated_homework}.md` and a private consolidated research note on public entries (not in this repo). Not read: `risk_register.md`, `definition_of_done.md`, the 13 per-repo reports, the official challenge pages. Anything the judges do not state is marked unknown.
 
 Labels used throughout:
 

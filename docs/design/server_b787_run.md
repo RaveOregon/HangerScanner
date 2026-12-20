@@ -1,6 +1,6 @@
 ﻿# Server b787 runs (2026-12-19)
 
-Server: GCP project haangerscannerdemo, VM hangar-small (e2-standard-2, 7.76 GiB visible to the container), http://34.122.83.14/. Every image was built by `deploy/gcp/02-build.ps1` from a clean `git worktree` of HEAD with `data/official/Hangar_model.stl` copied in, then `gcloud compute instances reset`. Nothing was deleted. Peak RAM is `docker stats` sampled every ~3 min (raw samples in `docs/design/server_b787_*mem_samples.txt`) plus `score.json peak_working_set_mb`.
+Server: GCP project <your-gcp-project>, VM hangar-small (e2-standard-2, 7.76 GiB visible to the container), the live demo link in the README. Every image was built by `deploy/gcp/02-build.ps1` from a clean `git worktree` of HEAD with `data/official/Hangar_model.stl` copied in, then `gcloud compute instances reset`. Nothing was deleted. Peak RAM is `docker stats` sampled every ~3 min (raw samples in `docs/design/server_b787_*mem_samples.txt`) plus `score.json peak_working_set_mb`.
 
 ## Config and web-path changes (mine)
 

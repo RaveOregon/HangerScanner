@@ -138,3 +138,4 @@ The test covers `estimation/` and `planner/`. The top-level planner files are no
 - Raycast sensors run at reduced pixel grids unless `--max-rays` is raised.
 - Dockerfile and hosted link are not built or tested. The web app waits on safe routes.
 - Licence: all rights reserved, with judging permission (`LICENSE`). Third-party libraries and model assets are in `THIRD_PARTY.md`. AI tools used are in `docs/provenance.md`.
+- Design ideas were informed by studying public entries; no code was copied (Rule 12).
