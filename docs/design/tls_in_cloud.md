@@ -1,8 +1,8 @@
 # RTC360 returns in the output cloud, and ground RTC360 stations (787, run 8 base)
 
-Status 2026-12-20 09:30 EST. Code: `c9d9b6b` (flag `cloud_crop.tls_in_cloud`, default off in `medium_h.json`; on in the new `medium_h_tls.json`). The flag code first landed inside `898d8cb` (another worker's commit swept it in). Not pushed.
+Status 2026-12-20 11:15 EST. Code: `c9d9b6b` (flag `cloud_crop.tls_in_cloud`, default off in `medium_h.json`; on in the new `medium_h_tls.json`). The flag code first landed inside `898d8cb` (another worker's commit swept it in). Not pushed.
 
-**Verdict: GO for run 9 with the flag on.** Run 9b (below) is the real test. Run 8 stays the fallback.
+**Verdict: GO.** Run 9b (full 787 run, flag on) qualified: c3 43.45%, c100 81.51%. Run 8 stays the fallback until the TLS-in-cloud rule is confirmed.
 
 ## 1. What the code does today (measured by reading)
 
@@ -58,13 +58,31 @@ Estimated, not measured: dome time versus real scan time (RTC360 spec use), the 
 ## 4. Memory and wall time on the server
 
 - Measurement script: peak RSS 2.1 GB, 37 s per search station, 95 to 111 s per ground station on e2-standard-2 (cone of rays toward the crop box, 25 to 30 M rays per station).
-- Run 9b: VM `hangar-9b` (e2-standard-4, 16 GB), image `hangar-run:c9d9b6b`, started 09:22 EST. Result section below.
+- Run 9b: VM hangar-9b, see section 5.
 
 ## 5. Run 9b
 
 Config `prototype/config/medium_h_tls.json` = `medium_h.json` + `tls_in_cloud` (enabled, 6 mm search stations, ground stations enabled, dome 50 s, up to 12 stations, 3 carriers). `medium_h_eased.json` was not merged: it drops safety margins, and this run isolates the TLS effect with the qualifying margins.
 
-Results: pending.
+Results (measured, full run, local copy `prototype/outputs/server_b787_run9b/`, no cloud.ply locally; PLY on the VM disk: 1,593,089,647 bytes = 1.48 GiB, run 8 had no local size):
+
+| | Run 8 (cameras) | Run 9b (cameras + TLS in cloud) |
+|---|---|---|
+| c3 / c100 overall | 16.55% / 20.56% | **43.45% / 81.51%** |
+| c3 / c100 down-facing | 2.7% / 5.9% | **49.6% / 92.2%** |
+| c3 / c100 up-facing | 22.7% / 28.3% | 24.2% / 57.6% |
+| point-to-mesh RMS (score.json `rms_mm`) | 0.68 mm | 0.99 mm |
+| sample-to-cloud RMS (within 100 mm) | 19.1 mm | 16.5 mm |
+| cloud points | 67.8 M | 113.8 M |
+| mission time (`total_time_s`) | 4,986 s (83 min) | 5,347 s (89 min): +368 s ground TLS |
+| contacts | 10 planned (ground wheels on floor), 0 unplanned | 10 planned, 0 unplanned; 0 object, 0 hangar, 0 unit-unit |
+| qualifying | yes | **yes** (`acceptance.json` QUALIFYING, exit 0, mission_failed false) |
+
+Ground TLS in the run: 9 stations, 3 carriers, 899 s of work, 368 s added (the longest carrier). Search-station returns kept: 0.38 to 0.42 M each. Ground returns 2.9 to 8.5 M each. Point-to-mesh RMS stayed under 1 mm in the scored sample. Truth side: `safety_truth.safe` true, `unit_separation.ok` true. Predicted from section 3 (c3 40.6, c100 80.6) versus measured (43.4, 81.5): within 3 points.
+
+Run 9b wall time 106.2 min on hangar-9b (e2-standard-4, 16 GB; container start 14:22:04 UTC, exit 16:08:14 UTC), process peak working set 5,810 MB (`score.json`, 5.67 GiB); VM kept running. (An earlier version of this line said 2 h 0 min and 1.7 GB; those were wrong.)
+
+Limits not covered: the 9 ground stops are not run through `unit_schedule` (no unit-separation or collision audit of those drives), and the TLS scan time per dome (50 s) is the owner's figure. Whether the scored cloud may contain TLS points is an open organizer question (`sensor_modes.tls.use`, GMR Q3); run 8 stays the fallback if that is answered no.
 
 ## 6. Underside stations on the crane / extra ground carriers
 
