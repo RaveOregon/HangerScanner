@@ -25,7 +25,7 @@ from scipy.spatial import cKDTree
 import heapq
 
 from prototype import battery, chunk_score, coverage_planner, estimation, safety_eval, score_run, search_pipeline, sensors
-from prototype import unit_schedule
+from prototype import tls_ground_stations, unit_schedule
 from prototype.estimation import registration
 from prototype.planner import PathPoint, SmallPlanner, ViewPose, balance_units
 from prototype.simcore import World, load_world
@@ -256,15 +256,24 @@ class Simulator:
             return pts, w.mesh.face_normals[hits.triangle_ids]
         return pts
 
-    def tls_cloud_scan(self, station, d, rng, sigma_m, range_m, inc_max_deg, angle_arcsec):
+    def tls_cloud_scan(self, station, d, rng, sigma_m, range_m, inc_max_deg, angle_arcsec, bg_tol_m=None):
         """TLS returns that may go into the output cloud (truth side): range noise along the ray, angular noise
-        (r * angle_arcsec, split over the two lateral axes), no return beyond `inc_max_deg` incidence. World frame."""
+        (r * angle_arcsec, split over the two lateral axes), no return beyond `inc_max_deg` incidence. World frame.
+        bg_tol_m: change detection against the as-built empty-hangar survey scanned along the same rays; a return within
+        bg_tol_m of the survey return on its ray is hangar, not object, and is dropped (survey = the same data the
+        planner gets as the hangar map; shortcut: perfect survey registration, tolerance is an assumption)."""
         hits = self.world.raycast(station, d, range_m)
         if not len(hits.ray_ids):
             return np.zeros((0, 3))
         dd = d[hits.ray_ids]
         cosi = np.abs(np.einsum("ij,ij->i", self.world.mesh.face_normals[hits.triangle_ids], dd))
         ok = cosi >= math.cos(math.radians(inc_max_deg))
+        if bg_tol_m is not None:
+            ref = np.full(len(d), np.inf)
+            rh = self._empty.raycast(station, d, range_m)
+            ref[rh.ray_ids] = np.linalg.norm(rh.positions - np.asarray(station, float), axis=1)
+            live_r = np.linalg.norm(hits.positions - np.asarray(station, float), axis=1)
+            ok &= live_r < ref[hits.ray_ids] - bg_tol_m
         pos, dd = hits.positions[ok], dd[ok]
         r = np.linalg.norm(pos - np.asarray(station, float), axis=1, keepdims=True)
         pos = pos + dd * rng.normal(0, sigma_m, (len(dd), 1))
@@ -2838,11 +2847,13 @@ class _CloudSink:
                 "floor_crop": "applied" if self.floor is not None else "off_or_no_plane"}
 
 
-def add_tls_to_cloud(sim, cfg, sink, stations, seed, cell, spacing_mm_at_10m=6.0, inc_max_deg=80.0, chunk=2_000_000):
+def add_tls_to_cloud(sim, cfg, sink, stations, seed, cell, spacing_mm_at_10m=6.0, inc_max_deg=80.0, chunk=2_000_000,
+                     bg_tol_m=0.05):
     """Optional (cfg cloud_crop.tls_in_cloud): put the RTC360 station scans into the output cloud, so the cloud holds the
     returns of a sensor in the BOM at stations the mission already visits. Rays: a cone over the sink's crop box (estimated
     box), angular step = spacing_mm_at_10m / 10 m. The cloud points use the ESTIMATED station pose (P1_tls_targets error);
-    the true station is used only to cast the rays. Same crop as every other capture (the sink). Own rng stream.
+    the true station is used only to cast the rays. Same crop as every other capture (the sink). Own rng stream. Hangar returns are removed by ray-wise change detection against the empty-hangar survey
+    (bg_tol_m; without it ~85% of the kept points were hangar structure inside the crop box, 787 run-8 study).
     shortcut: inc_max_deg 80 is an assumption; no registration refinement for the TLS block (sigma (0,0) skips it).
     Returns a dict for the run log."""
     step = float(spacing_mm_at_10m) * 1e-3 / 10.0
@@ -2872,7 +2883,7 @@ def add_tls_to_cloud(sim, cfg, sink, stations, seed, cell, spacing_mm_at_10m=6.0
             xax = np.cross(cen, [0, 0, 1.0] if abs(cen[2]) < 0.99 else [1.0, 0, 0])
             xax /= np.linalg.norm(xax)
             d = d @ np.stack([xax, np.cross(cen, xax), cen])
-            w = sim.tls_cloud_scan(s, d, rng, sigma_m, TLS_RANGE_M, inc_max_deg, TLS_CHANGE_NOISE["angle_arcsec"])
+            w = sim.tls_cloud_scan(s, d, rng, sigma_m, TLS_RANGE_M, inc_max_deg, TLS_CHANGE_NOISE["angle_arcsec"], bg_tol_m)
             if len(w):
                 n_ret += len(w)
                 sink.add(types.SimpleNamespace(sensor_id=f"tls{k}", points_sensor=w - s, pose=Te))
@@ -3284,11 +3295,24 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                     n_cap_crane += kind == "crane"
                     n_cap_ground += kind == "ground"
                     sink.add(c, sig[kind])
+        tls_ground_s = 0.0
         if cc.get("tls_in_cloud", {}).get("enabled", False):   # default off: nothing here runs and the cloud is unchanged
             tc = cc["tls_in_cloud"]
             result["tls_in_cloud"] = add_tls_to_cloud(
                 sim, cfg, sink, next(e["stations"] for e in log if e["event"] == "search_coarse"), seed, cell,
-                tc.get("spacing_mm_at_10m", 6.0))
+                tc.get("spacing_mm_at_10m", 6.0), bg_tol_m=tc.get("background_tol_m", 0.05))
+            gs = tc.get("ground_stations", {})
+            if gs.get("enabled", False):   # extra ground RTC360 stations from SENSED points only (planner side), real dome time
+                gp = tls_ground_stations.plan_ground_tls(found.points, sim.known_hangar,
+                                                         **{k: v for k, v in gs.items() if k != "enabled"})
+                result["tls_ground"] = {k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in gp.items()
+                                        if k not in ("settings",)}
+                if len(gp["stations"]):
+                    result["tls_ground"]["cloud"] = add_tls_to_cloud(
+                        sim, cfg, sink, gp["stations"], seed, cell + ":tls_ground",
+                        tls_ground_stations.SETTINGS[gp["dome_s"]], bg_tol_m=tc.get("background_tol_m", 0.05))
+                tls_ground_s = float(gp["time_parallel_s"])   # shortcut: carriers work in parallel, before the camera path
+                log.append({"event": "tls_ground", **result["tls_ground"]})
             log.append({"event": "tls_in_cloud", **result["tls_in_cloud"]})
         result["mission_failed"] = bool(failures)
         result["failure_reasons"] = list(failures)
@@ -3323,11 +3347,11 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         bat = battery.mission_battery(cfg, _unit_times(path))  # Rule 3: charge/swap stops lengthen the makespan
         result.update(n_captures=n_cap, n_skipped_collision=skipped, n_cloud_points=int(n_cloud),
                       path_time_s=path_time, serial_overhead_s=serial,
-                      total_time_s=path_time + serial + ss_time + ss_replan + bat["added_time_s"],
+                      total_time_s=path_time + serial + ss_time + ss_replan + bat["added_time_s"] + tls_ground_s,
                       battery=battery.summary(bat),
                       time_terms_s={"path": path_time, "serial_search_plan_register": serial,
                                     "second_search_sweep_incl_planned_hoist": ss_time,
-                                    "second_search_occupancy_replan_wall": ss_replan,
+                                    "second_search_occupancy_replan_wall": ss_replan, "tls_ground_stations": tls_ground_s,
                                     "second_search_share_of_total": (ss_time + ss_replan) / max(
                                         path_time + serial + ss_time + ss_replan, 1e-9),
                                     "note": "hoist is 0 unless the sweep plan sets home_z; stop settle is inside path; "

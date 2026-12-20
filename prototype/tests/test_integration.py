@@ -1453,3 +1453,19 @@ def test_tls_in_cloud_flag_adds_estimated_tls_points(cube_run, tmp_path):
     assert r1["n_cloud_points"] > r0["n_cloud_points"]
     assert "tls_in_cloud" not in r0
     assert r1["score"]["coverage_100mm"] >= r0["score"]["coverage_100mm"]
+
+def test_tls_ground_stations_small_shape(cube_run, tmp_path):
+    r0, _ = cube_run
+    cfg = json.loads(json.dumps(CFG))
+    cfg.setdefault("cloud_crop", {})["tls_in_cloud"] = {"enabled": True, "spacing_mm_at_10m": 6.0,
+                                                        "ground_stations": {"enabled": True, "dome_s": 50, "max_stations": 4}}
+    cp = tmp_path / "cfg.json"
+    cp.write_text(json.dumps(cfg), encoding="utf-8")
+    r1 = I.run(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_views=6, output_dir=tmp_path / "o",
+               max_rays=3000, tls_rays=150000, score_samples=20000, config_path=cp)
+    g = r1["tls_ground"]
+    assert 1 <= len(g["stations"]) <= 4 and g["time_parallel_s"] >= 60 and g["cloud"]["stations"]
+    assert all(s[2] in (pytest.approx(g_z, abs=1e-6) for g_z in ()) or s[2] > 0 for s in g["stations"])
+    assert r1["time_terms_s"]["tls_ground_stations"] == pytest.approx(g["time_parallel_s"])
+    assert r1["total_time_s"] >= r0["total_time_s"] + g["time_parallel_s"] - 1e-6
+    assert "tls_ground" not in r0
