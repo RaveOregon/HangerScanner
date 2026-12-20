@@ -735,7 +735,19 @@ def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None, flown_eye
     off = _head_offsets(max(hc["head_radius_m"], gc["head_radius_m"]) + m, max(hc["head_up_m"], gc["head_up_m"]) + m,
                         max(hc["head_down_m"], gc["head_down_m"]) + m, float(grid.v) / 2)
 
+    fast = _DilatedHeadMask(grid, S, off, floor_z, (UNKNOWN, OCCUPIED))
+
     def space_ok(eyes):
+        eyes = np.atleast_2d(np.asarray(eyes, float))
+        ok = np.ones(len(eyes), bool)
+        done = fast.lookup(eyes, ok)             # exact one-lookup answer where it applies; the rest falls through
+        if done.all():
+            return ok
+        todo = np.flatnonzero(~done)
+        ok[todo] = _space_ok_exact(grid, S, off, floor_z, eyes[todo], (UNKNOWN, OCCUPIED))
+        return ok
+
+    def space_ok_slow(eyes):
         eyes = np.atleast_2d(np.asarray(eyes, float))
         ok = np.ones(len(eyes), bool)
         step = max(1, 400000 // max(len(off), 1))
@@ -757,7 +769,94 @@ def grid_space_ok(grid, cfg: dict, floor_z: float = 0.0, hit_pts=None, flown_eye
         s = S[tuple(jk[ins].T)]
         return {"n_unknown": int((s == UNKNOWN).sum()), "n_occupied": int((s == OCCUPIED).sum())}
     space_ok.why = why
+    space_ok.slow = space_ok_slow            # the per-point reference the fast path must equal (tests)
     return space_ok
+
+
+def _space_ok_exact(grid, S, off, floor_z, eyes, states):
+    """Reference space rule: every head-offset point of every eye, looked up one by one (the original grid_space_ok)."""
+    ok = np.ones(len(eyes), bool)
+    step = max(1, 400000 // max(len(off), 1))
+    for s0 in range(0, len(eyes), step):
+        E = eyes[s0:s0 + step]
+        P = (E[:, None, :] + off[None]).reshape(-1, 3)
+        jk, ins = grid.index(P)
+        ins &= P[:, 2] > floor_z + 1e-6
+        bad = np.zeros(len(P), bool)
+        bad[ins] = np.isin(S[tuple(jk[ins].T)], states)
+        ok[s0:s0 + step] = ~bad.reshape(len(E), -1).any(1)
+    return ok
+
+
+class _DilatedHeadMask:
+    """One index lookup per eye instead of a head-offset point cloud, with the SAME answer as `_space_ok_exact`.
+    The head offsets are a fixed set, so the voxels an eye touches depend only on its voxel index e and on which side of
+    each carry threshold its fractional position f = frac((E - lo) / v) lies (offset o adds floor(f + frac(o/v)) to the
+    index). Per axis the offsets have at most 2 distinct fractions, so at most 3 intervals of f, so at most 27 variants.
+    For each variant the bad-voxel grid is dilated once with the exact offsets (zero padding = outside the grid passes,
+    like `ins` in the reference) and cached. An eye falls back to the reference when it is outside the grid, within
+    1e-6 of a carry threshold (float rounding could flip a voxel), or low enough that an offset point is below the floor
+    (the reference skips those points by height, which is not a voxel property). Built per grid version: a probe that
+    changes the grid makes a new grid_space_ok, hence a new mask; a rollback keeps the old closure and its mask."""
+    EPS = 1e-6
+
+    def __init__(self, grid, S, off, floor_z, states):
+        self.g, self.S, self.floor_z, self.states = grid, S, floor_z, states
+        self.off = np.asarray(off, float)
+        q = self.off / grid.v
+        self.n = np.floor(q).astype(np.int64)                    # integer part per offset and axis
+        self.r = q - self.n                                      # fractional part in [0, 1)
+        self.bp = []                                             # carry thresholds per axis (sorted, in (0, 1))
+        for a in range(3):
+            u = np.unique(np.round(self.r[:, a], 9))
+            self.bp.append(np.sort(1.0 - u[u > 0]))
+        self.zmin = float(self.off[:, 2].min())
+        self.bad = None
+        self.cache = {}
+
+    def _variant_mask(self, var):
+        if var in self.cache:
+            return self.cache[var]
+        if self.bad is None:
+            self.bad = np.isin(self.S, self.states)
+        carry = np.stack([(self.r[:, a] > 0) & (1.0 - self.r[:, a] <= (self.bp[a][var[a] - 1] + 1e-9 if var[a] > 0 else -1.0))
+                          for a in range(3)], 1)        # offset carries when f >= 1 - frac(o/v), i.e. its threshold is passed
+        disp = self.n + carry.astype(np.int64)
+        sh = self.bad.shape
+        m = np.zeros(sh, bool)
+        for d in np.unique(disp, axis=0):                         # m[e] |= bad[e + d] for every distinct displacement
+            sl_m, sl_b = [], []
+            for a in range(3):
+                lo, hi = max(0, -d[a]), min(sh[a], sh[a] - d[a])
+                if lo >= hi:
+                    break
+                sl_m.append(slice(lo, hi))
+                sl_b.append(slice(lo + d[a], hi + d[a]))
+            else:
+                m[tuple(sl_m)] |= self.bad[tuple(sl_b)]
+        self.cache[var] = m
+        return m
+
+    def lookup(self, eyes, ok):
+        """Fill ok[i] (False = unsafe) for the eyes the fast path covers. Returns the bool array of covered eyes."""
+        g = self.g
+        u = (eyes - g.lo) / g.v
+        e = np.floor(u).astype(np.int64)
+        f = u - e
+        shp = np.array(g.shape)
+        cover = ((e >= 0) & (e < shp)).all(1) & (eyes[:, 2] + self.zmin > self.floor_z + 1e-6)
+        var = np.zeros((len(eyes), 3), np.int64)
+        for a in range(3):
+            b = self.bp[a]
+            if len(b):
+                var[:, a] = np.searchsorted(b, f[:, a], side="right")
+                cover &= (np.abs(f[:, a][:, None] - b[None]) > self.EPS).all(1)
+            cover &= (f[:, a] > self.EPS) & (f[:, a] < 1.0 - self.EPS)
+        for v in {tuple(x) for x in var[cover]}:
+            sel = np.flatnonzero(cover & (var == np.array(v)).all(1))
+            m = self._variant_mask(v)
+            ok[sel] = ~m[tuple(e[sel].T)]
+        return cover
 
 
 def mark_flown_free(grid, S, eyes, head):
@@ -840,7 +939,24 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
     hit_occ[tuple(jk[ins].T)] = True
     cab = (planner_crane_cable(cfg) or {}).get("radius_m")
 
+    tm = {"ok_fn_s": 0.0, "n_ok_fn": 0, "sense_s": 0.0, "chord_s": 0.0, "n_chord": 0}
+
+    def sense_t(*a):
+        t0 = time.perf_counter()
+        try:
+            return sense(*a)
+        finally:
+            tm["sense_s"] += time.perf_counter() - t0
+
     def ok_fn(pos, nxt, u):
+        t0 = time.perf_counter()
+        try:
+            return ok_fn_(pos, nxt, u)
+        finally:
+            tm["ok_fn_s"] += time.perf_counter() - t0
+            tm["n_ok_fn"] += 1
+
+    def ok_fn_(pos, nxt, u):
         P = nxt[None]
         if r.blocked(P, cable=True).any() or not r.seg_clear(pos, nxt):
             return False
@@ -856,7 +972,12 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
         return not (np.isin(S[idx], (UNKNOWN, OCCUPIED)) | hit_occ[idx]).any()
 
     def chord_ok(a, b):
-        return probe_chord_ok(r, a, b, reach, map_cable_ok, cab)
+        t0 = time.perf_counter()
+        try:
+            return probe_chord_ok(r, a, b, reach, map_cable_ok, cab)
+        finally:
+            tm["chord_s"] += time.perf_counter() - t0
+            tm["n_chord"] += 1
 
     pool, here = starts, None
     cur_end = starts[-1]                         # where the head is when probing starts: the end of the sweep
@@ -883,7 +1004,7 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
         zg = F[2] - max(2.0, 1.5 * float(np.hypot(*(F[:2] - B[:2]))))
         way = [np.array([B[0], B[1], zg]), B] if zg > B[2] + 0.5 else [B]
         snap = grid.snapshot()
-        res, nr = search_pipeline.probe_walks(sense, grid, [(F, way)], sensor=sensor, ok_fn=ok_fn,
+        res, nr = search_pipeline.probe_walks(sense_t, grid, [(F, way)], sensor=sensor, ok_fn=ok_fn,
                                               seed=int(pc.get("seed", 7)) + n_walks, step_m=float(pc.get("step_m", 0.5)))
         e = res[0]["eyes"]
         L = float(sum(np.linalg.norm(b - a) for a, b in zip(e, e[1:])))
@@ -907,6 +1028,7 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
     allow = np.vstack(eyes)
     return {"n_targets": len(tg), "n_walks": n_walks, "n_no_start_above": no_start, "n_dropped_transit": n_drop_transit,
             "stops": stops, "rays_cast": int(rays), "time_s": round(t_s, 1), "n_probe_eyes": int(len(allow)), "eyes": allow,
+            "timing_s": {k: round(v, 2) if isinstance(v, float) else v for k, v in tm.items()},
             "traj": np.array(traj), "traj_t": np.array(traj_t), "lowest_probe_z_m": round(float(allow[:, 2].min()), 2)}
 
 def grid_frontier_targets(grid, cfg: dict, cell: float = 0.25, floor_z: float = 0.0):
@@ -1358,6 +1480,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     polylines, route_stats = None, None
     if use_routing and planner == "coverage" and views:
         views_in = views
+        t_r1 = time.perf_counter()
         views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
                                                                  space_ok=space_ok if rt.get("unseen_space_legs", False) else None,
                                                                  reach=reach, map_ground_ok=map_ground_ok,
@@ -1366,6 +1489,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                 and rt.get("unseen_space_legs", False) and (frontier or {}).get("grid") is not None):
             # sense-before-move probing of the unseen space above rejected crane views, then ONE re-route (sensed data only)
             g_snap = frontier["grid"].snapshot()
+            t_pr = time.perf_counter()
             pr = probe_unseen_lift(cfg, found, sim_hangar, frontier, route_stats.get("crane_rejects"), probe_sense,
                                    map_cable_ok, reach)
             if pr is None:
@@ -1375,11 +1499,14 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                 sok2 = grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)),
                                      found.points if cpc.get("hit_voxels_occupied", True) else None,
                                      fe if cpc.get("flown_voxels_free", True) else None)
+                t_r2 = time.perf_counter()
                 r2 = route_and_gate(p, views_in, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule), space_ok=sok2,
                                     reach=reach, map_ground_ok=map_ground_ok, flown_eyes=fe)
+                wall_s = {"route1": round(t_pr - t_r1, 1), "probe": round(t_r2 - t_pr, 1),
+                          "route2": round(time.perf_counter() - t_r2, 1)}
                 traj = (pr.pop("traj"), pr.pop("traj_t"))
                 pr = {k: v for k, v in pr.items() if k != "eyes"}
-                pr.update(views_before=len(views), views_after=len(r2[0]),
+                pr.update(wall_s=wall_s, views_before=len(views), views_after=len(r2[0]),
                           crane_before=sum(v.unit == "crane" for v in views), crane_after=sum(v.unit == "crane" for v in r2[0]))
                 pr["accepted"] = bool(len(r2[0]) >= len(views))
                 if pr["accepted"]:
@@ -1618,7 +1745,16 @@ class Router:
 
     # ---- crane
     def _exit(self, P, axis, hs):
-        """(exit point at P's height, same xy at lift height): straight up, else retreat from the surface, else any azimuth."""
+        """(exit point at P's height, same xy at lift height): straight up, else retreat from the surface, else any azimuth.
+        Cached per (position, axis, lift height): a Router never changes, and a stuck view is asked again for every later
+        leg, hop and drop (the answer is the same, up to ~90 seg_clear calls each)."""
+        key = (np.asarray(P, float).tobytes(), np.asarray(axis, float).tobytes(), float(hs))
+        c = self.__dict__.setdefault("_exit_cache", {})
+        if key not in c:
+            c[key] = self._exit_uncached(P, axis, hs)
+        return c[key]
+
+    def _exit_uncached(self, P, axis, hs):
         up_pt = np.array([P[0], P[1], hs])
         if self.seg_clear(P, up_pt):
             return P, up_pt
@@ -1774,6 +1910,15 @@ def _routed_path(p, views, mode, routers, route_aware=True):
     straight = routed = 0.0
     n_retried = 0
     ordering = {"n_hop": 0, "n_drop": 0, "n_stuck_checks": 0, "events": []}
+    tm = {"leg_ok_s": 0.0, "leg_fail_s": 0.0, "stuck_hop_s": 0.0, "diag_s": 0.0, "n_leg_ok": 0, "n_leg_fail": 0}
+    pc_ = time.perf_counter
+    stuck_c, leg_c = {}, {}       # per-pass caches (exact: a Router's answer for the same pair of views never changes)
+
+    def leg_cached(ri, a, b):
+        k = (ri, id(a.pose), id(b.pose))
+        if k not in leg_c:
+            leg_c[k] = routers[ri].leg(a, b)
+        return leg_c[k]
     for sid, vs in by.items():
         t, cur, poly = 0.0, None, []
         hist = []                     # flown views of this unit: view + the state before it was added (for the drop undo)
@@ -1786,23 +1931,29 @@ def _routed_path(p, views, mode, routers, route_aware=True):
             pos = v.pose[:3, 3]
             if cur is not None:
                 wp, why = None, "unroutable"
+                t_l = pc_()
                 for k, router in enumerate(routers):      # larger unknown-top margins are tried only when needed
                     cand = router.leg(cur, v)
                     if cand is None:
                         continue
                     wp, n_escalated = cand, n_escalated + (k > 0)
                     break
+                tm["leg_ok_s" if wp is not None else "leg_fail_s"] += pc_() - t_l
+                tm["n_leg_ok" if wp is not None else "n_leg_fail"] += 1
                 if wp is None and route_aware and v.unit == "crane" and cur is not None:
+                    t_s_ = pc_()
                     ordering["n_stuck_checks"] += 1
-                    stuck = _cannot_exit(routers, cur)
+                    if id(cur.pose) not in stuck_c:       # a cascade asks about the same `cur` again and again
+                        stuck_c[id(cur.pose)] = _cannot_exit(routers, cur)
+                    stuck = stuck_c[id(cur.pose)]
                     if stuck:
                         # (a) hop back through an earlier flown view the unit can leave from. shortcut: the last 6 flown
                         # views only. Also trying the 4 flown views NEAREST to v (reorder by proximity) found 0 extra
                         # routes on wing_x3 and doubled the routing time, so it is not done.
                         for rec in reversed(hist[:-1][-6:]):
-                            for router in routers:
-                                w1 = router.leg(cur, rec["v"])
-                                w2 = router.leg(rec["v"], v) if w1 is not None else None
+                            for ri in range(len(routers)):
+                                w1 = leg_cached(ri, cur, rec["v"])
+                                w2 = routers[ri].leg(rec["v"], v) if w1 is not None else None
                                 if w2 is not None:
                                     wp = [*w1, *w2[1:]]
                                     break
@@ -1832,7 +1983,9 @@ def _routed_path(p, views, mode, routers, route_aware=True):
                                 cur, wp = prev, w
                                 if cur is None:       # the dropped view was the unit's first: v becomes its first view
                                     k_i -= 1
+                                    tm["stuck_hop_s"] += pc_() - t_s_
                                     continue
+                    tm["stuck_hop_s"] += pc_() - t_s_
                 if wp is None:
                     if why == "unroutable" and id(v) not in retry:
                         retry.add(id(v))
@@ -1843,7 +1996,9 @@ def _routed_path(p, views, mode, routers, route_aware=True):
                     reasons[why] += 1
                     if v.unit == "crane" and hasattr(routers[-1], "diagnose_crane_leg"):
                         # per-view reason (diagnostic only, never feeds the plan): capped, summarised by rule below
+                        t_d = pc_()
                         dg = routers[-1].diagnose_crane_leg(cur.pose[:3, 3], pos, cur.pose[:3, 2], v.pose[:3, 2])
+                        tm["diag_s"] += pc_() - t_d
                         part = dg.get("transit") or dg.get("exit_A") or dg.get("exit_B") or dg["straight"] or {}
                         crane_log.append({"sensor": sid, "eye": [round(float(x), 3) for x in pos], "detour": dg.get("detour"),
                                           "lift_z": dg.get("lift_z"), "straight": dg["straight"],
@@ -1888,6 +2043,7 @@ def _routed_path(p, views, mode, routers, route_aware=True):
                                       "rejected_reasons": reasons, "n_legs_escalated_margin": n_escalated, "n_retried_later": n_retried,
                                       "straight_len_m": straight, "routed_len_m": routed,
                                       "route_ordering": {**ordering, "events": ordering["events"][:100]},
+                                      "timing_s": {k: round(v, 2) if isinstance(v, float) else v for k, v in tm.items()},
                                       "crane_rejects": _crane_reject_summary(crane_log)}
 
 

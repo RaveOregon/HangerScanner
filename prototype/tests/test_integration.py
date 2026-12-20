@@ -1424,3 +1424,18 @@ def test_probe_transit_through_sensed_occupied_space_is_refused_and_grid_rolls_b
     assert g.seen.any()
     g.restore(s)
     assert not g.seen.any() and not g.logodds.any() and g.n_rays == 0     # a rejected re-route leaves no sensed space
+
+def test_space_ok_dilated_mask_equals_the_per_point_reference():
+    from prototype.search_stage import OccupancyGrid
+    rng = np.random.default_rng(3)
+    g = OccupancyGrid(np.array([-6.0, -6, 0]), np.array([6.0, 6, 12]), voxel=0.5)
+    seen = rng.random(g.shape) < 0.5
+    g.seen[:] = seen
+    g.logodds[:] = np.where(seen, np.where(rng.random(g.shape) < 0.03, 2.0, -1.0), 0.0)   # sparse OCCUPIED, rest FREE/UNKNOWN
+    ok = I.grid_space_ok(g, CFG, 0.0)
+    eyes = np.vstack([rng.uniform([-7, -7, -1], [7, 7, 13], (4000, 3)),             # random, some outside / low
+                      np.c_[rng.integers(-12, 12, 300) * 0.25, rng.integers(-12, 12, 300) * 0.25,
+                            rng.integers(8, 40, 300) * 0.25]])                        # on the 0.25 lattice: threshold cases
+    fast, ref = ok(eyes), ok.slow(eyes)
+    assert (fast == ref).all() and fast.any() and (~fast).any()
+    assert ok(eyes[:0]).shape == (0,)
