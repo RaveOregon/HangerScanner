@@ -116,3 +116,8 @@ Config: run 4 config + `second_search.step_m` 0.1; route_zones off, crane_tls of
 | Peak RAM | score peak_working_set_mb 5,787 (new high; step_m 0.1 sweep); container sampled max 1.63 GiB (3 min sampling missed the peak) |
 
 Decision: run 5 does not qualify and crane0 flew under 300 views, so run 6 started at once on master 551122d (b1a6e8b, 359a096, c52aa5a), same config. Files: `prototype/outputs/server_b787_run5/`.
+
+## Run 6: job dc4cd001 (image 551122d). CANCELLED
+Started 21:47:39 EST; cancelled by the VM reset at 22:08 EST (about 21 min, still in mission, no score). It lacked fix b7fdc99 (skin margin half cell diagonal).
+
+## Run 6b: job faee6f0e4a524ee487822f9782fdfc60 (image b3907df = b7fdc99 + docs, same config). Started 22:11:40 EST. Cube on this image: rc 0, 99 s.
