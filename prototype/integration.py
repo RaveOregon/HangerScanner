@@ -892,8 +892,7 @@ def probe_chord_ok(router, a, b, reach=None, map_cable_ok=None, cable_r=None):
     return not (map_cable_ok is not None and cable_r and not np.asarray(map_cable_ok(P, cable_r), bool).all())
 
 
-def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok=None, reach=None, head_at=None,
-                      budget_s=None, exclude=()):
+def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok=None, reach=None):
     """Sense-before-move probing of the unseen space above rejected crane views (sensed data only).
     `rejects` = routing.crane_rejects: its views whose own lift (exit_B) failed on the unseen-space rule are the targets.
     One walk per 1 m xy cell (its lowest eye): from the nearest flown position above it, a steep diagonal and then a
@@ -910,21 +909,16 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
     from prototype.search_stage import OCCUPIED, UNKNOWN
     pc = cfg.get("routing", {}).get("probe", {})
     grid, floor_z = frontier["grid"], float(frontier.get("floor_z", 0.0))
-    cand = {}                                    # 0.5 m xy cell -> its lowest rejected eye
-    allv = []                                    # every rejected eye whose own lift failed on unseen space
+    tg = {}
     for e in (rejects or {}).get("views", []):
         ff = e.get("first_fail") or {}
         if e.get("detour") == "exit_B_blocked" and ff.get("rule") == "unseen_space":
             eye = np.asarray(e["eye"], float)
-            allv.append(eye)
-            if any(np.hypot(*(eye[:2] - w[:2])) <= 0.5 and eye[2] >= w[2] - 1e-6 for w in exclude):
-                continue                         # already walked in an earlier round (freed, or blocked there)
-            k = (int(math.floor(eye[0] / 0.5)), int(math.floor(eye[1] / 0.5)))
-            if k not in cand or eye[2] < cand[k][2]:
-                cand[k] = eye
-    if not cand:
+            k = (int(math.floor(eye[0])), int(math.floor(eye[1])))
+            if k not in tg or eye[2] < tg[k][2]:
+                tg[k] = eye
+    if not tg:
         return None
-    tg = {}
     starts = np.asarray(frontier.get("flown_eyes"), float).reshape(-1, 3)
     if not len(starts):
         return None
@@ -986,32 +980,9 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
             tm["n_chord"] += 1
 
     pool, here = starts, None
-    cur_end = starts[-1] if head_at is None else np.asarray(head_at, float)   # the head: end of the sweep or last probe
-    max_walks, max_time = int(pc.get("max_walks", 150)), float(pc.get("max_time_s", 3600.0) if budget_s is None else budget_s)
-    # Spend the probe budget on the views that gain most: a walk down to eye B frees the column of radius `col_r` above
-    # it, so it serves every rejected eye within col_r (xy) that is not lower than B. Greedy by views served per second of
-    # flight (descent and return at the search speed), deterministic (ties: lower x, then y), until the estimated flight
-    # time reaches the budget. The walks then run in nearest-neighbour order, and the real time cap applies as before.
-    A = np.asarray(allv)
-    col_r = float(pc.get("column_radius_m", 0.6))
-    B_all = np.array(list(cand.values()))
-    served = np.zeros(len(A), bool)
-    gain = [((np.hypot(*(A[:, :2] - b[:2]).T) <= col_r) & (A[:, 2] >= b[2] - 1e-6)) for b in B_all]
-    z_top = float(starts[:, 2].max())
-    cost = np.array([max(2.0 * (z_top - b[2]) / speed, 1.0) for b in B_all])
-    chosen, est = [], 0.0
-    live = np.ones(len(B_all), bool)
-    while live.any() and est < max_time and len(chosen) < max_walks:
-        g = np.array([(m & ~served).sum() if lv else 0 for m, lv in zip(gain, live)], float) / cost
-        i = int(np.lexsort((B_all[:, 1], B_all[:, 0], -g))[0])
-        if g[i] <= 0:
-            break
-        chosen.append(B_all[i])
-        served |= gain[i]
-        est += cost[i]
-        live[i] = False
-    left = list(chosen)
-    n_cand, n_served, walked_b = len(cand), int(served.sum()), []
+    cur_end = starts[-1]                         # where the head is when probing starts: the end of the sweep
+    left = sorted(tg.values(), key=lambda e: (e[0], e[1]))
+    max_walks, max_time = int(pc.get("max_walks", 150)), float(pc.get("max_time_s", 1800.0))
     t_s, rays, eyes, stops, n_walks, no_start, n_drop_transit = 0.0, 0, [], {}, 0, 0, 0
     traj, traj_t = [cur_end.copy()], [0.0]       # the timed probe trajectory: transits, descents and returns
     while left and n_walks < max_walks and t_s < max_time:
@@ -1051,14 +1022,12 @@ def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok
         cur_end, here, rays, n_walks = F, B, rays + nr, n_walks + 1
         stops[res[0]["stop"]] = stops.get(res[0]["stop"], 0) + 1
         eyes.append(e)
-        walked_b.append(B)
         pool = np.vstack([pool, e])             # a later walk may start from any position already flown
     if not eyes:
         return None
     allow = np.vstack(eyes)
-    return {"n_targets": len(chosen), "n_candidates": n_cand, "n_rejected_eyes": len(A), "n_eyes_served_est": n_served,
-            "n_walks": n_walks, "n_no_start_above": no_start, "n_dropped_transit": n_drop_transit,
-            "stops": stops, "walked_B": walked_b, "rays_cast": int(rays), "time_s": round(t_s, 1), "n_probe_eyes": int(len(allow)), "eyes": allow,
+    return {"n_targets": len(tg), "n_walks": n_walks, "n_no_start_above": no_start, "n_dropped_transit": n_drop_transit,
+            "stops": stops, "rays_cast": int(rays), "time_s": round(t_s, 1), "n_probe_eyes": int(len(allow)), "eyes": allow,
             "timing_s": {k: round(v, 2) if isinstance(v, float) else v for k, v in tm.items()},
             "traj": np.array(traj), "traj_t": np.array(traj_t), "lowest_probe_z_m": round(float(allow[:, 2].min()), 2)}
 
@@ -1518,22 +1487,14 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                                                                  flown_eyes=(frontier or {}).get("flown_eyes"))
         if (probe_sense is not None and rt.get("probe_unseen_lift", True) and space_ok is not None
                 and rt.get("unseen_space_legs", False) and (frontier or {}).get("grid") is not None):
-            # sense-before-move probing of the unseen space above rejected crane views, then a re-route (sensed data only).
-            # Up to routing.probe.rounds rounds: a later round targets what the previous re-route still rejects, with the
-            # time budget (routing.probe.max_time_s, simulated mission time) shared by all rounds.
-            pcfg = rt.get("probe", {})
-            budget, used, walked, rounds_log = float(pcfg.get("max_time_s", 3600.0)), 0.0, [], []
-            head_at, traj_all = None, None
-            for rnd in range(int(pcfg.get("rounds", 1))):
-                if budget - used < 60.0:
-                    break
-                g_snap = frontier["grid"].snapshot()
-                t_pr = time.perf_counter()
-                pr = probe_unseen_lift(cfg, found, sim_hangar, frontier, route_stats.get("crane_rejects"), probe_sense,
-                                       map_cable_ok, reach, head_at=head_at, budget_s=budget - used, exclude=walked)
-                if pr is None:
-                    frontier["grid"].restore(g_snap)
-                    break
+            # sense-before-move probing of the unseen space above rejected crane views, then ONE re-route (sensed data only)
+            g_snap = frontier["grid"].snapshot()
+            t_pr = time.perf_counter()
+            pr = probe_unseen_lift(cfg, found, sim_hangar, frontier, route_stats.get("crane_rejects"), probe_sense,
+                                   map_cable_ok, reach)
+            if pr is None:
+                frontier["grid"].restore(g_snap)
+            if pr is not None:
                 fe = np.vstack([np.asarray(frontier["flown_eyes"], float).reshape(-1, 3), pr["eyes"]])
                 sok2 = grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)),
                                      found.points if cpc.get("hit_voxels_occupied", True) else None,
@@ -1544,37 +1505,21 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
                 wall_s = {"route1": round(t_pr - t_r1, 1), "probe": round(t_r2 - t_pr, 1),
                           "route2": round(time.perf_counter() - t_r2, 1)}
                 traj = (pr.pop("traj"), pr.pop("traj_t"))
-                walked_b = pr.pop("walked_B")
                 pr = {k: v for k, v in pr.items() if k != "eyes"}
-                pr.update(round=rnd + 1, wall_s=wall_s, views_before=len(views), views_after=len(r2[0]),
+                pr.update(wall_s=wall_s, views_before=len(views), views_after=len(r2[0]),
                           crane_before=sum(v.unit == "crane" for v in views), crane_after=sum(v.unit == "crane" for v in r2[0]))
                 pr["accepted"] = bool(len(r2[0]) >= len(views))
-                if not pr["accepted"]:
+                if pr["accepted"]:
+                    views, path, polylines, route_stats = r2
+                    space_ok = sok2
+                    frontier["flown_eyes"], frontier["probe_eyes"] = fe, fe[len(fe) - pr["n_probe_eyes"]:]
+                    frontier["probe_time_s"], frontier["probe_traj"] = pr["time_s"], traj
+                else:
                     # M2: the re-route was rejected, so no probe is flown: its time and trajectory are not counted and its
                     # sensing is undone (grid restored), so nothing later reads space that was never sensed in flight.
                     frontier["grid"].restore(g_snap)
-                    rounds_log.append(pr)
-                    break
-                views, path, polylines, route_stats = r2
-                space_ok = sok2
-                prev_eyes = frontier.get("probe_eyes")
-                frontier["flown_eyes"] = fe
-                frontier["probe_eyes"] = fe[len(fe) - pr["n_probe_eyes"]:] if prev_eyes is None else np.vstack(
-                    [prev_eyes, fe[len(fe) - pr["n_probe_eyes"]:]])
-                if traj_all is None:
-                    traj_all = traj
-                else:                              # the next round starts where the previous one ended
-                    traj_all = (np.vstack([traj_all[0], traj[0][1:]]), np.r_[traj_all[1], traj_all[1][-1] + traj[1][1:]])
-                head_at = traj_all[0][-1]
-                used = float(traj_all[1][-1])
-                walked += walked_b
-                frontier["probe_time_s"], frontier["probe_traj"] = used, traj_all
-                rounds_log.append(pr)
-                if not any(e.get("detour") == "exit_B_blocked" for e in (route_stats.get("crane_rejects") or {}).get("views", [])):
-                    break
-            if rounds_log:
-                route_stats["probe"] = {**rounds_log[-1], "rounds": rounds_log, "time_s": round(used, 1)}
-                log.append({"event": "probe_unseen_lift", **route_stats["probe"]})
+                route_stats["probe"] = pr
+                log.append({"event": "probe_unseen_lift", **pr})
     else:
         path = p.plan_path(views, mode=mode)
     if mode == "stop_and_go":
@@ -2102,7 +2047,7 @@ def _routed_path(p, views, mode, routers, route_aware=True):
                                       "crane_rejects": _crane_reject_summary(crane_log)}
 
 
-def _crane_reject_summary(log, cap=5000):
+def _crane_reject_summary(log, cap=300):
     """Per rejected crane view: its eye, how the detour failed and the first failing leg sample with its rule and voxel
     state (UNKNOWN / OCCUPIED). Counts are over all rejects; `views` keeps the first `cap`."""
     by = {}
