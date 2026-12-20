@@ -1439,3 +1439,17 @@ def test_space_ok_dilated_mask_equals_the_per_point_reference():
     fast, ref = ok(eyes), ok.slow(eyes)
     assert (fast == ref).all() and fast.any() and (~fast).any()
     assert ok(eyes[:0]).shape == (0,)
+
+def test_tls_in_cloud_flag_adds_estimated_tls_points(cube_run, tmp_path):
+    r0, _ = cube_run                                     # flag absent = off: same cloud as the module's cube run
+    cfg = json.loads(json.dumps(CFG))
+    cfg.setdefault("cloud_crop", {})["tls_in_cloud"] = {"enabled": True, "spacing_mm_at_10m": 6.0}
+    cp = tmp_path / "cfg.json"
+    cp.write_text(json.dumps(cfg), encoding="utf-8")
+    r1 = I.run(object_id="small_cube_x1", mode="stop_and_go", seed=11, max_views=6, output_dir=tmp_path / "o",
+               max_rays=3000, tls_rays=150000, score_samples=20000, config_path=cp)
+    t = r1["tls_in_cloud"]
+    assert len(t["stations"]) >= 2 and all(s["returns"] > 0 for s in t["stations"])
+    assert r1["n_cloud_points"] > r0["n_cloud_points"]
+    assert "tls_in_cloud" not in r0
+    assert r1["score"]["coverage_100mm"] >= r0["score"]["coverage_100mm"]
