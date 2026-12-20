@@ -1243,3 +1243,18 @@ def test_zone_balance_beats_x_slabs_on_a_cross_shaped_layout():
     assert len(zr) == len(pts) and sorted({v.sensor_id for v in zr}) == [f"ground{i}" for i in range(5)]
     _, bt = balance_units(mk(pts), 5, "ground", 0.6, 0.5)
     assert max(zt) < 0.9 * max(bt)
+
+def test_sweep_prefilter_drops_sensed_unsafe_poses_so_the_post_flight_check_passes():
+    """A sensed tower (TLS cells) stands in a planned sweep line at x in [4, 6]: poses inside its head+cable margin
+    are dropped and so is any move through it, and what is left passes search_move_check with 0 bad poses/segments."""
+    hangar = {"bounds_min": np.array([-20.0, -20.0, 0.0]), "bounds_max": np.array([20.0, 20.0, 30.0])}
+    cfg = I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json")
+    g = np.arange(4.0, 6.01, 0.25)
+    tower = np.array([[x, y, z] for x in g for y in np.arange(4.0, 6.01, 0.25) for z in np.arange(0.0, 8.01, 0.25)])
+    eyes = np.array([[x, 5.0, 8.0] for x in np.arange(-6.0, 15.1, 1.0)])
+    assert not I.search_move_check(cfg, tower, eyes, hangar)["ok"]
+    keep = I.sweep_prefilter(cfg, tower, eyes, hangar)
+    assert 0 < (~keep).sum() < len(eyes) and keep[0]
+    smc = I.search_move_check(cfg, tower, eyes[keep], hangar)
+    assert smc["ok"] and smc["n_bad_poses"] == 0 and smc["n_bad_segments"] == 0
+    assert I.sweep_prefilter(cfg, np.array([[0.0, 0.0, 1.0]]), eyes, hangar).all()   # nothing sensed in the way: keep all

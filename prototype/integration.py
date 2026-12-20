@@ -1518,14 +1518,8 @@ def router_margin(cfg: dict, cell_m: float = 0.25) -> float:
     return max(float(rt.get("margin_m", 0.25)), req + float(rt.get("cell_skin_m", cell_m / 2 + TRUTH_SAMPLE_ERR_M)))
 
 
-def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cable_ok=None, reach=None):
-    """H2: the second-search sweep moves checked like any crane leg, on SENSED data only (TLS cells: head cylinder +
-    swept cable column; hangar map: cable to the roof). Consecutive sweep poses closer than 1.5 x step_m are one line
-    segment and are checked along it; a jump between lines is checked as a straight leg too (shortcut: the sweep
-    transition is a straight move). Returns {"ok", "n_poses", "n_segments", "n_bad_poses", "n_bad_segments"}."""
-    eyes = np.asarray(sweep_eyes, float).reshape(-1, 3)
-    if not len(eyes):
-        return {"ok": True, "n_poses": 0, "n_segments": 0, "n_bad_poses": 0, "n_bad_segments": 0}
+def _sweep_router(cfg, found_points, eyes, hangar, map_cable_ok, reach):
+    """Router over the sensed TLS cells (same margins as every crane leg) and the per-pose unsafe mask of `eyes`."""
     cells = coverage_planner._cells(np.asarray(found_points, float), 0.25)
     h = head_kwargs(cfg)
     r = Router(cells, hangar, (h["head_radius_m"], h["head_up_m"], h["head_down_m"]),
@@ -1536,6 +1530,36 @@ def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cab
         bad_p |= ~reach.ok(eyes)
     if map_cable_ok is not None and (planner_crane_cable(cfg) or {}).get("radius_m"):
         bad_p |= ~np.asarray(map_cable_ok(eyes, planner_crane_cable(cfg)["radius_m"]), bool)
+    return r, bad_p
+
+
+def sweep_prefilter(cfg, found_points, sweep_eyes, hangar, map_cable_ok=None, reach=None):
+    """Keep mask over the planned sweep poses, SENSED data only (same checks as search_move_check). A pose is dropped when
+    it is unsafe itself or when the straight move from the last KEPT pose to it is unsafe, so every segment that flies
+    is one search_move_check accepts. shortcut: greedy walk, no detour routing; a stretch behind a blocked move is
+    dropped until a pose is reachable from the last kept one."""
+    eyes = np.asarray(sweep_eyes, float).reshape(-1, 3)
+    keep = np.zeros(len(eyes), bool)
+    if not len(eyes):
+        return keep
+    r, bad_p = _sweep_router(cfg, found_points, eyes, hangar, map_cable_ok, reach)
+    last = None
+    for i in range(len(eyes)):
+        if bad_p[i] or (last is not None and not r.seg_clear(eyes[last], eyes[i])):
+            continue
+        keep[i], last = True, i
+    return keep
+
+
+def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cable_ok=None, reach=None):
+    """H2: the second-search sweep moves checked like any crane leg, on SENSED data only (TLS cells: head cylinder +
+    swept cable column; hangar map: cable to the roof). Consecutive sweep poses closer than 1.5 x step_m are one line
+    segment and are checked along it; a jump between lines is checked as a straight leg too (shortcut: the sweep
+    transition is a straight move). Returns {"ok", "n_poses", "n_segments", "n_bad_poses", "n_bad_segments"}."""
+    eyes = np.asarray(sweep_eyes, float).reshape(-1, 3)
+    if not len(eyes):
+        return {"ok": True, "n_poses": 0, "n_segments": 0, "n_bad_poses": 0, "n_bad_segments": 0}
+    r, bad_p = _sweep_router(cfg, found_points, eyes, hangar, map_cable_ok, reach)
     bad_s = sum(not r.seg_clear(a, b) for a, b in zip(eyes, eyes[1:]))
     return {"ok": bool(not bad_p.any() and bad_s == 0), "n_poses": int(len(eyes)), "n_segments": int(len(eyes) - 1),
             "n_bad_poses": int(bad_p.sum()), "n_bad_segments": int(bad_s)}
@@ -2312,7 +2336,8 @@ def second_search_fn(sim, cfg, found, stations, seed, ray_budget, log, tls_rays=
         occupancy=c.get("occupancy"), step_m=c.get("step_m", 1.0),
         ray_budget=ray_budget if ray_budget is not None else c.get("ray_budget"), seed=seed,
         up_angle_max_deg=c.get("up_angle_max_deg", 60.0),
-        sweep={"n_heads": sum(1 for c_ in fleet(cfg)["carriers"] if c_["kind"] == "crane") or 1})  # H5: real head count
+        sweep={"n_heads": sum(1 for c_ in fleet(cfg)["carriers"] if c_["kind"] == "crane") or 1},  # H5: real head count
+        pose_filter=lambda e: sweep_prefilter(cfg, found.points, e, sim.known_hangar, sim.map_cable_clear, reach))
     wall = time.perf_counter() - t_w
     search_pipeline.assert_planner_safe(out)
     out["stats"]["replan_wall_s"] = wall  # occupancy update + frontier wall clock (search_stage_plan section 8)

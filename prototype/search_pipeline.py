@@ -52,7 +52,7 @@ def seed_from_found(grid, found_points, origins):
 
 def run_search_pipeline(world, hangar, found_points, station_origins, *, sensor, occupancy=None,
                         sweep=None, step_m=1.0, ray_budget=None, seed=0, poses=None, up_angle_max_deg=60.0,
-                        frontier=None, merge_cell=None):
+                        frontier=None, merge_cell=None, pose_filter=None):
     """Second search stage.
       world            simulator world (truth side, only passed to search_scan)
       hangar           known bounds dict (bounds_min, bounds_max)
@@ -64,6 +64,8 @@ def run_search_pipeline(world, hangar, found_points, station_origins, *, sensor,
       sweep            extra plan_sweep keyword arguments (raise_m, search_clear_m, overlap, n_heads, ...)
       poses            optional (P,4,4) ESTIMATED sweep poses; when given plan_sweep is skipped and they are
                        cast in order (ray_budget still applies; the array is one block)
+      pose_filter      optional callable(eyes (N,3)) -> bool keep mask over all sweep poses in flight order; it must use
+                       ESTIMATED data only. Dropped poses are never cast (sweep poses are filtered before they fly).
       frontier         extra frontier_candidates keyword arguments (standoff, min_clearance, ...)
     Returns a dict with only the PLANNER_KEYS (see assert_planner_safe)."""
     occ = dict(voxel=0.5, pad_xy=3.0)
@@ -99,6 +101,14 @@ def run_search_pipeline(world, hangar, found_points, station_origins, *, sensor,
         blocks = [np.asarray(poses, float).reshape(-1, 4, 4)]
         plan_info = {"n_lines": 1, "given_poses": True, "events": []}
 
+    if pose_filter is not None and blocks:
+        keep = np.asarray(pose_filter(np.vstack([T[:, :3, 3] for T in blocks])), bool)
+        k0, nb = 0, []
+        for T in blocks:
+            nb.append(T[keep[k0:k0 + len(T)]])
+            k0 += len(T)
+        plan_info = {**plan_info, "n_poses_dropped_prefilter": int((~keep).sum())}
+        blocks = [T for T in nb if len(T)]
     rays_cast = n_poses = lines_cast = 0
     eyes_used = []
     for i, T in enumerate(blocks):
