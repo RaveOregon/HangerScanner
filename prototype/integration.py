@@ -204,6 +204,32 @@ class Simulator:
             blocked[h.ray_ids[h.positions[:, 2] < roof[h.ray_ids]]] = True
         return ~blocked.reshape(len(eyes), len(off)).any(1)
 
+    def map_ground_clear(self, eyes, radius_m, heights_m=(0.15, 0.7, 1.4, 2.2), n_dirs=12):
+        """Per ground position: True when no hangar-map structure lies within `radius_m` (chassis + wheels + mast
+        reach, inflated) at heights above the known floor. Horizontal rays go out from the centre and in from the
+        ring (so a block that holds the centre is also seen). Uses the a-priori hangar MAP only (the empty-hangar
+        world), never the object. shortcut: sampled rays, not an exact box test; n_dirs=12 leaves 0.26 R gaps."""
+        eyes = np.atleast_2d(np.asarray(eyes, float))
+        if not len(eyes):
+            return np.ones(0, bool)
+        th = np.linspace(0, 2 * np.pi, n_dirs, endpoint=False)
+        d = np.c_[np.cos(th), np.sin(th), np.zeros(n_dirs)]
+        fz = float(self.known_hangar.get("floor_z") or 0.0)
+        zs = np.asarray([fz + h for h in heights_m], float)
+        o = np.concatenate([np.c_[np.repeat(e[:2][None], len(zs), 0), zs] for e in eyes])        # (E*Z, 3)
+        out_o, out_d, in_o, in_d = [], [], [], []
+        for k in range(n_dirs):
+            out_o.append(o)
+            out_d.append(np.repeat(d[k][None], len(o), 0))
+            in_o.append(o + d[k] * radius_m)
+            in_d.append(np.repeat(-d[k][None], len(o), 0))
+        O, D = np.vstack(out_o + in_o), np.vstack(out_d + in_d)
+        h = self._empty.raycast(O, D, radius_m)
+        blocked = np.zeros(len(O), bool)
+        blocked[h.ray_ids] = True
+        per = blocked.reshape(2 * n_dirs, len(eyes), len(zs))
+        return ~per.any(axis=(0, 2))
+
     def tls_scan(self, station, d, rng, sigma_m, range_m, empty=False, normals=False):
         """TLS scan from `station` along unit rays `d`. Returns world-frame points (noisy). normals=True, allowed on the
         empty-hangar reference only, also returns the hangar MAP face normal at each return (a-priori map, never the object)."""
@@ -231,7 +257,7 @@ class Simulator:
         e = np.asarray(e, float)
         if self.world.clearance(e, max_range=5.0, n_dirs=64) >= self.min_clearance:
             return False
-        fz = float(self.known_hangar["floor_z"])
+        fz = float(self.known_hangar.get("floor_z") or 0.0)
         if unit_schedule.kind_of(unit_schedule.unit_of(sensor_id)) != "ground" or e[2] - fz >= self.min_clearance:
             return True
         d_obj = float(trimesh.proximity.closest_point(self.object_mesh, e[None])[1][0])
@@ -981,14 +1007,23 @@ def with_reach(map_cable_ok, reach):
     return lambda eyes, r: np.asarray(map_cable_ok(eyes, r), bool) & reach.ok(eyes)
 
 
-def staging_eye_ok(cfg, cells, floor_z, rule=None, map_cable_ok=None):
+def staging_eye_ok(cfg, cells, floor_z, rule=None, map_cable_ok=None, map_ground_ok=None):
     """eye_ok(kind, eyes, aims) for staging legs: the planner's own sensed-cell rules (ground head + body + mast; crane
-    head cylinder with no lift + cable column). Sensed data only."""
+    head cylinder with no lift + cable column), plus the a-priori hangar MAP for a ground unit (map_ground_ok: chassis,
+    wheels and mast reach). No object truth."""
     gh, gb, cc = planner_ground_head(cfg), planner_ground_body(cfg, floor_z), planner_crane_cable(cfg)
     hk = planner_head(cfg, rule)
+    map_r = (gb["wall_inset_m"] + gb["clearance_m"]) if gb is not None else \
+        (gh["radius_m"] if gh is not None else ground_head_kwargs(cfg)["head_radius_m"])
 
     def ok(kind, eyes, aims):
         eyes, aims = np.atleast_2d(eyes), np.atleast_2d(aims)
+        if kind == "ground" and map_ground_ok is not None:   # hangar map: independent of what the TLS saw
+            gm = np.asarray(map_ground_ok(eyes, map_r), bool)
+            return gm & ok_sensed(kind, eyes, aims)
+        return ok_sensed(kind, eyes, aims)
+
+    def ok_sensed(kind, eyes, aims):
         if not len(cells):
             return np.ones(len(eyes), bool)
         if kind == "ground":
@@ -1016,7 +1051,7 @@ def unit_envelope(cfg, hangar, floor_z):
     return env
 
 
-def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=None, dwell_s=None):
+def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=None, dwell_s=None, map_ground_ok=None):
     """Unit separation (unit_separation config): staging points outside the work zone, then waits so every pair of units
     keeps the envelope gap over time. Planner side (sensed cells, path, config). Returns (path, report)."""
     us = cfg.get("unit_separation", {})
@@ -1029,7 +1064,7 @@ def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=
         lo_b, hi_b = np.asarray(found.bbox_min, float), np.asarray(found.bbox_max, float)
         centre = (lo_b + hi_b) / 2
         radius = float(np.hypot(*(hi_b[:2] - lo_b[:2])) / 2) + float(us.get("staging_extra_m", 3.0))
-        eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok)
+        eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok, map_ground_ok)
         path, rep["staging"] = unit_schedule.add_staging(path, centre[:2], radius, eye_ok, hangar, env)
         rep["staging_radius_m"] = radius
     else:
@@ -1037,7 +1072,7 @@ def separate_units(path, polylines, found, hangar, cfg, rule=None, map_cable_ok=
         lo_b, hi_b = np.asarray(found.bbox_min, float), np.asarray(found.bbox_max, float)
         centre = (lo_b + hi_b) / 2
         radius = float(np.hypot(*(hi_b[:2] - lo_b[:2])) / 2) + float(us.get("staging_extra_m", 3.0))
-        eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok)
+        eye_ok = staging_eye_ok(cfg, cells, floor_z, rule, map_cable_ok, map_ground_ok)
     ids = [c_["id"] for c_ in fleet(cfg)["carriers"]]
     top = float(hi_b[2])
     park_z = {"crane": min(top + 1.5 + cfg["crane"].get("head_clearance", {}).get("down_m", 0.3),
@@ -1098,7 +1133,7 @@ def separation_verdict(rep, fleet_ids, path) -> dict:
 
 def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
          planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
-         routing: bool | None = None, map_cable_ok=None, reach=None):
+         routing: bool | None = None, map_cable_ok=None, reach=None, map_ground_ok=None):
     p = SmallPlanner(sim_hangar)
     overlap = cfg["crane"]["overlap"]["base"]
     p.fov_half_deg = math.degrees(math.atan(math.tan(math.radians(spec.fov_deg[0] / 2)) * (1 - overlap)))
@@ -1171,7 +1206,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     if mode == "continuous":
         cells_ = coverage_planner._cells(np.asarray(found.points, float), 0.25)
         fz_ = floor_or_known(getattr(found, "floor_plane", None), sim_hangar)["c"]
-        sok_ = staging_eye_ok(cfg, cells_, fz_, rule, map_cable_ok)
+        sok_ = staging_eye_ok(cfg, cells_, fz_, rule, map_cable_ok, map_ground_ok)
 
         def pad_ok(kind, eyes, aims):   # the planner's own sensed rules + unseen space (no truth)
             g = np.asarray(sok_(kind, eyes, aims), bool)
@@ -1186,7 +1221,8 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
         # stop_and_go: each stop has an arrival (transit) and a departure (capture) point, so the dwell is already AT the
         # stop; dwell_s is passed too (worker A's model) and is a no-op there, but guards any stop without an arrival
         dwell = {"crane": p.dwell_s, "ground": p.ground_dwell_s} if mode == "stop_and_go" else None
-        path, sep_rep = separate_units(path, polylines, found, sim_hangar, cfg, rule, map_cable_ok, dwell_s=dwell)
+        path, sep_rep = separate_units(path, polylines, found, sim_hangar, cfg, rule, map_cable_ok, dwell_s=dwell,
+                                       map_ground_ok=map_ground_ok)
         polylines = sep_rep.pop("polylines")
         sep_rep["n_views_lost_grounding"] = 0
         if sep_rep["grounded_units"]:   # views of grounded units are not flown (no reassignment: reported, run partial)
@@ -2478,7 +2514,8 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
         # the plan is frozen from sensed data only; truth is evaluated afterwards and can only stop execution
         path, path_time = plan(sim.known_hangar, found, spec, mode, cfg, log, snap, planner,
                                stations, balance, rule, frontier, routing=routing,
-                               map_cable_ok=with_reach(sim.map_cable_clear, reach), reach=reach)
+                               map_cable_ok=with_reach(sim.map_cable_clear, reach), reach=reach,
+                               map_ground_ok=sim.map_ground_clear if cfg.get("routing", {}).get("ground_map_check", True) else None)
         polylines = path.polylines
         t_stop, failures = math.inf, []
         if result.get("search_move_check") and not result["search_move_check"]["ok"]:

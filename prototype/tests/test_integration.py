@@ -1258,3 +1258,26 @@ def test_sweep_prefilter_drops_sensed_unsafe_poses_so_the_post_flight_check_pass
     smc = I.search_move_check(cfg, tower, eyes[keep], hangar)
     assert smc["ok"] and smc["n_bad_poses"] == 0 and smc["n_bad_segments"] == 0
     assert I.sweep_prefilter(cfg, np.array([[0.0, 0.0, 1.0]]), eyes, hangar).all()   # nothing sensed in the way: keep all
+
+def test_ground_staging_leg_through_a_hangar_map_only_block_is_refused():
+    """The TLS never saw a block of the hangar (no sensed cell near it). A ground eye on or beside it, and a staging leg
+    sampled through it, fail the map check; a spot clear of it passes. Map only, no object."""
+    import trimesh
+    from prototype.simcore import World
+    floor = trimesh.creation.box(extents=(60, 60, 0.5)); floor.apply_translation((0, 0, -0.25))
+    block = trimesh.creation.box(extents=(1.6, 9.0, 5.0)); block.apply_translation((10.4, 5.0, 2.5))
+    hangar = trimesh.util.concatenate([floor, block])
+    sim = object.__new__(I.Simulator)
+    sim.hangar_mesh = hangar
+    sim.known_hangar = {"bounds_min": hangar.bounds[0], "bounds_max": hangar.bounds[1], "floor_z": 0.0}
+    far = trimesh.creation.box(extents=(.01, .01, .01)); far.apply_translation((1000, 1000, 1000))
+    sim._empty = World(hangar, far)
+    cfg = I.load_config(I.ROOT / "prototype" / "config" / "medium_h.json")
+    ok = I.staging_eye_ok(cfg, np.array([[-20.0, -20.0, 0.1]]), 0.0, None, None, sim.map_ground_clear)   # block unsensed
+    plain = I.staging_eye_ok(cfg, np.array([[-20.0, -20.0, 0.1]]), 0.0)
+    leg = np.c_[np.linspace(0.0, 20.0, 41), np.full(41, 5.0), np.full(41, 0.78)]
+    aims = leg + [0, 0, 1.0]
+    assert plain("ground", leg, aims).all()                       # sensed-only rules cannot see the block
+    good = ok("ground", leg, aims)
+    assert not good.all() and good[0] and not good[leg[:, 0].tolist().index(10.0)]
+    assert not good[(leg[:, 0] > 9.0) & (leg[:, 0] < 11.8)].any() and good[leg[:, 0] > 14.5].all()
