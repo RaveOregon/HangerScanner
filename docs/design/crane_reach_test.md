@@ -91,6 +91,8 @@ Reading: the runway opens the aft bay (aft c100 0.4% -> 25.8%). The forward part
 
 Still in planning at 3 h 15 min (16:28 UTC). Container `f-medium_h_reach2_eased` on hangar-reach, output `/home/steve/full/medium_h_reach2_eased/`.
 
+**Cancelled at 16:27 UTC (11:27 AM EST), still in planning, by conductor ruling.** The submit run is now 9b (ground TLS points in the cloud, c3 43.45% / c100 81.51%). 9c eased has no TLS points in the cloud, and 9c-strict scored c3 7.46%, so 9c cannot beat 9b. VM hangar-reach is stopped, not deleted; its disk is kept.
+
 ## 6. Crane TLS
 
 Not tested. `prototype/crane_tls.py` exists, but its integration is only a patch file (`prototype/experiments/results/crane_tls_v2_integration.patch`, against a6a4599); `integration.py` has no `crane_tls` code today. Applying it on top of master and the other workers' open hunks was not possible inside this budget.
