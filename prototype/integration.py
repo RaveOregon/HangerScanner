@@ -166,6 +166,8 @@ class Simulator:
         self.object_mesh = self.world.mesh.submesh([np.arange(n, f)], append=True)
         # truth_gate.contact_only_m (default off): the simulator proximity stop fires on contact, not on a near miss
         self.min_clearance = cfg.get("truth_gate", {}).get("contact_only_m", cfg["crane"]["min_clearance_m"])
+        # Default-off (docs/design/crane_reach_test.md): z of an underhung crane runway/trolley; the cable runs from the eye up to it, not to the roof.
+        self.runway_z = cfg["crane"].get("runway_z_m")
         # the hangar model is known a priori (as-built survey); this is all the planner gets
         self.known_hangar = {"bounds_min": self.hangar_mesh.bounds[0].copy(),
                              "bounds_max": self.hangar_mesh.bounds[1].copy(),
@@ -190,6 +192,15 @@ class Simulator:
         hangar structure below `anchor_m` under the ceiling. Uses the a-priori hangar MAP only (the empty-hangar world),
         never the object."""
         eyes = np.atleast_2d(np.asarray(eyes, float))
+        if self.runway_z is not None:   # underhung runway: the cable ends at the trolley, so only map structure below it can block it
+            rz = float(self.runway_z)
+            off = np.array([[0, 0, 0], [radius_m, 0, 0], [-radius_m, 0, 0], [0, radius_m, 0], [0, -radius_m, 0]], float)
+            o = (eyes[:, None, :] + off[None]).reshape(-1, 3)
+            h = self._empty.raycast(o, np.array([[0.0, 0.0, 1.0]]), np.inf)
+            blocked = np.zeros(len(o), bool)
+            if len(h.ray_ids):
+                blocked[h.ray_ids[h.positions[:, 2] < rz]] = True
+            return ~blocked.reshape(len(eyes), len(off)).any(1) & (eyes[:, 2] < rz)
         top = float(self.known_hangar["bounds_max"][2]) - anchor_m
         off = np.array([[0, 0, 0], [radius_m, 0, 0], [-radius_m, 0, 0], [0, radius_m, 0], [0, -radius_m, 0]], float)
         o = (eyes[:, None, :] + off[None]).reshape(-1, 3)

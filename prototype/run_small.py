@@ -146,13 +146,13 @@ def _write_collision_log(res, seen, kw):
     r = seen["audit"] = collision_log.audit_trajectory(
         list(path), sim.object_mesh, sim.known_hangar, polylines=getattr(path, "polylines", None),
         speed_mps=cfg["crane"]["speed_mps"]["base"], mission_time_cap_s=kw.get("mission_time_cap_s"),
-        hangar_mesh=sim.hangar_mesh)  # real hangar STL (truth side), not only its bounding box
+        hangar_mesh=sim.hangar_mesh, cable_top_z=cfg["crane"].get("runway_z_m"))  # real hangar STL (truth side), not only its bounding box
     pt = res.get("probe_trajectory")
     if pt and len(pt.get("points", [])) > 1:
         try:   # the probe flights (transits, descents, returns) are a timed pre-mission crane trajectory: audit them too
             pr = collision_log.audit_trajectory(
                 _probe_path(pt, list(path)), sim.object_mesh, sim.known_hangar, polylines=_probe_polylines(pt, list(path)),
-                speed_mps=cfg["crane"]["speed_mps"]["base"], hangar_mesh=sim.hangar_mesh)
+                speed_mps=cfg["crane"]["speed_mps"]["base"], hangar_mesh=sim.hangar_mesh, cable_top_z=cfg["crane"].get("runway_z_m"))
             for e in pr["events"]:
                 e["phase"] = "probe"
             r["events"] = list(r["events"]) + list(pr["events"])

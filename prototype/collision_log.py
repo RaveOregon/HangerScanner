@@ -119,7 +119,7 @@ def build_trajectories(path, polylines=None, speed_mps=None, ds_m=0.25):
 
 
 # ------------------------------------------------------------------ envelopes
-def unit_parts(tr, t, P, ceiling_z, floor_z, step_m):
+def unit_parts(tr, t, P, ceiling_z, floor_z, step_m, cable_top_z=None):
     """{part: (points, radius_m)} for one unit at time t, plus the reference position."""
     p, R, yaw = tr.at(t)
     T = np.eye(4)
@@ -129,7 +129,7 @@ def unit_parts(tr, t, P, ceiling_z, floor_z, step_m):
         h = P["crane_head"]
         parts["crane_head"] = (PC.cylinder_points(p, h["radius_m"], p[2] - h["down_m"], p[2] + h["up_m"], step_m), 0.0)
         parts["crane_sensor_body"] = (PC.box_points(T, P["crane_sensor_body"]["lo"], P["crane_sensor_body"]["hi"], step_m), 0.0)
-        parts["crane_cable"] = (PC.line_points(p, [p[0], p[1], ceiling_z], step_m), P["crane_cable"]["radius_m"])
+        parts["crane_cable"] = (PC.line_points(p, [p[0], p[1], ceiling_z if cable_top_z is None else cable_top_z], step_m), P["crane_cable"]["radius_m"])
     else:
         C = PC._chassis_T(p[:2], yaw, floor_z, P["ground_chassis"]["sensor_offset_xy_m"])
         for name in ("ground_chassis", "ground_wheels"):
@@ -333,7 +333,7 @@ class RoofHeight:
 def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps=None, ceiling_z=None, floor_z=0.0,
                      parts=None, mission_time_cap_s=None, ds_m=0.25, step_m=0.08, dt_pair_s=0.5, contact_tol_m=0.01,
                      cap_m=2.0, pair_range_m=3.0, pair_step_m=0.04, mesh_dist=None, hangar_mesh=None,
-                     nonwatertight_clearance_m=0.05, cable_anchor_m=1.0) -> dict:
+                     nonwatertight_clearance_m=0.05, cable_anchor_m=1.0, cable_top_z=None) -> dict:
     lo, hi = np.asarray(hangar_bounds["bounds_min"], float), np.asarray(hangar_bounds["bounds_max"], float)
     ceiling_z = float(hi[2] if ceiling_z is None else ceiling_z)
     P = {k: {**PC.DEFAULT_PARTS[k], **(parts or {}).get(k, {})} for k in PC.DEFAULT_PARTS}
@@ -366,7 +366,7 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
     # ---- each unit against the object and the hangar, along its own samples
     for uid, tr in trs.items():
         for idx, t in enumerate(tr.t):
-            parts_t, pos = unit_parts(tr, t, P, ceiling_z, floor_z, step_m)
+            parts_t, pos = unit_parts(tr, t, P, ceiling_z, floor_z, step_m, cable_top_z)
             for name, (pts, rad) in parts_t.items():
                 c, pt = _hangar_mesh_check(on, get_md, object_mesh, wt, pts, cap_m)
                 c -= rad if c > 0 else 0.0
@@ -378,7 +378,7 @@ def audit_trajectory(path, object_mesh, hangar_bounds, polylines=None, speed_mps
                 wheels = name == "ground_wheels"
                 if hangar_mesh is not None:  # real hangar geometry (structure), not just the box
                     # the cable is fixed to the roof: skip only its top `cable_anchor_m` under the LOCAL (arched) roof
-                    hp = (pts[pts[:, 2] < ceiling_z - cable_anchor_m - roof.drop_at(pts[:, 0], pts[:, 1])]
+                    hp = (pts if cable_top_z is not None else pts[pts[:, 2] < ceiling_z - cable_anchor_m - roof.drop_at(pts[:, 0], pts[:, 1])]
                           if name == "crane_cable" else pts)
                     if len(hp):
                         c, pt = _hangar_mesh_check(hn, get_hmd, hangar_mesh, hwt, hp, cap_m)
