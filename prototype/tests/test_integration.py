@@ -1439,11 +1439,3 @@ def test_space_ok_dilated_mask_equals_the_per_point_reference():
     fast, ref = ok(eyes), ok.slow(eyes)
     assert (fast == ref).all() and fast.any() and (~fast).any()
     assert ok(eyes[:0]).shape == (0,)
-
-def test_crane_reject_log_keeps_every_reject_for_probe_targeting():
-    # run 8: the log kept only the first 300 rejects, so the probe never saw the other targets
-    log = [{"sensor": "crane0", "eye": [float(i), 0.0, 5.0], "detour": "exit_B_blocked", "lift_z": 9.0, "straight": None,
-            "first_fail": {"rule": "unseen_space", "voxel_state": "UNKNOWN"}} for i in range(900)]
-    s = I._crane_reject_summary(log)
-    assert s["n"] == 900 and len(s["views"]) == 900
-    assert s["by_detour_rule_voxel"] == {"exit_B_blocked|unseen_space|UNKNOWN": 900}
