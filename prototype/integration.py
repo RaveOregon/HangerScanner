@@ -1219,7 +1219,7 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     if use_routing and planner == "coverage" and views:
         views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
                                                                  space_ok=space_ok if rt.get("unseen_space_legs", False) else None,
-                                                                 reach=reach)
+                                                                 reach=reach, map_ground_ok=map_ground_ok)
     else:
         path = p.plan_path(views, mode=mode)
     if mode == "stop_and_go":
@@ -1325,6 +1325,7 @@ class Router:
         self.g_lo, self.g_hi = ground_z
         self.grid, self.retreat = grid_m, tuple(retreat)
         self._gblock = None
+        self.gmap = None   # ground legs: f(xy (N,2)) -> True where the hangar MAP blocks the body (ground_map_mask)
 
     def blocked(self, P, down=None, up=None, R=None, cable=False):
         P = np.atleast_2d(P)
@@ -1349,6 +1350,8 @@ class Router:
         n = max(int(math.ceil(float(np.linalg.norm(b - a)) / step)), 1)
         P = a + np.linspace(0.0, 1.0, n + 1)[:, None] * (b - a)
         if (P < self.lo - 1e-9).any() or (P > self.hi + 1e-9).any():
+            return False
+        if self.gmap is not None and R is not None and self.gmap(P[:, :2]).any():   # ground leg: hangar map term
             return False
         cable = (R is None and down is None) if cable is None else cable
         if self.reach is not None and R is None and down is None and not self.reach.ok(P).all():
@@ -1435,6 +1438,8 @@ class Router:
         blocked = np.zeros(len(xy), bool)
         if tree is not None:
             blocked = tree.query(xy)[0] <= self.gR
+        if self.gmap is not None:
+            blocked = blocked | self.gmap(xy)
         blocked = blocked.reshape(nx, ny)
 
         def node(p):
@@ -1741,7 +1746,31 @@ def ground_head_kwargs(cfg: dict) -> dict:
     return {"head_radius_m": h.get("radius_m", 0.5), "head_up_m": h.get("up_m", 0.6), "head_down_m": h.get("down_m", 0.3)}
 
 
-def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, space_ok=None, reach=None):
+def ground_map_mask(map_ground_ok, hangar, radius_m, cell=0.5, chunk=2000):
+    """f(xy) -> True where a ground body of `radius_m` would touch the hangar MAP (a-priori, never the object). One
+    map_ground_ok call per `cell` over the hangar footprint, each inflated by the cell half-diagonal (conservative).
+    shortcut: floor-level only (map_ground_clear heights), 2D cells; outside the footprint counts as blocked."""
+    lo = np.asarray(hangar["bounds_min"], float)[:2]
+    hi = np.asarray(hangar["bounds_max"], float)[:2]
+    n = np.ceil((hi - lo) / cell).astype(int)
+    gx, gy = np.meshgrid(np.arange(n[0]), np.arange(n[1]), indexing="ij")
+    xy = lo + (np.c_[gx.ravel(), gy.ravel()] + 0.5) * cell
+    r = radius_m + cell * 0.7072
+    free = np.concatenate([np.asarray(map_ground_ok(np.c_[xy[i:i + chunk], np.zeros(len(xy[i:i + chunk]))], r), bool)
+                           for i in range(0, len(xy), chunk)]).reshape(n[0], n[1])
+
+    def blocked(q):
+        q = np.atleast_2d(q)[:, :2]
+        ij = np.floor((q - lo) / cell).astype(int)
+        inside = ((ij >= 0) & (ij < n)).all(1)
+        out = np.ones(len(q), bool)
+        out[inside] = ~free[ij[inside, 0], ij[inside, 1]]
+        return out
+    return blocked
+
+
+def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, space_ok=None, reach=None,
+                   map_ground_ok=None):
     """Route every unit with the sensed-data router (sensed cells + hangar bounds only; larger unknown-top margins are
     tried only when a leg cannot be routed). No truth input: the result is the frozen plan that truth_evaluate later
     checks without changing it. Returns (views kept, path, polylines, stats)."""
@@ -1760,6 +1789,10 @@ def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, sp
                                           cfg, floor_or_known(getattr(found, "floor_plane", None), hangar)["c"]),
                                       space_ok=space_ok, reach=reach)
                for top in rt.get("unknown_top_margins_m", [1.0])]
+    if map_ground_ok is not None and rt.get("ground_route_map_check", True) and views:
+        gmap = ground_map_mask(map_ground_ok, hangar, routers[0].gR)   # same body radius for every router
+        for r_ in routers:
+            r_.gmap = gmap
     path, polylines, rejected, st = _routed_path(p, views, mode, routers)
     rej_ids = {id(v.pose) for v in rejected}
     kept = [v for v in views if id(v.pose) not in rej_ids]

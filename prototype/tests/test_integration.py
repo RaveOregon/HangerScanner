@@ -1301,3 +1301,25 @@ def test_flown_sweep_voxels_become_free_in_the_space_rule():
     assert st([0.0, 6.0, 8.0]) == UNKNOWN and st([8.5, 0.0, 8.0]) == UNKNOWN   # beside / past the line
     n_before = len(I.grid_space_ok(grid, cfg, 0.0)(flown[:1]))
     assert I.grid_space_ok(grid, cfg, 0.0, None, flown)(flown).shape == (len(flown),) and n_before == 1
+
+def test_ground_route_leg_detours_around_a_hangar_map_only_block():
+    """The block is in the hangar map but was never sensed. Without the map term the straight ground leg through it is
+    accepted; with it the straight leg is refused and the routed leg detours around the block (or is None if boxed in)."""
+    import trimesh
+    from prototype.simcore import World
+    floor = trimesh.creation.box(extents=(60, 60, 0.5)); floor.apply_translation((0, 0, -0.25))
+    block = trimesh.creation.box(extents=(1.6, 9.0, 5.0)); block.apply_translation((10.4, 5.0, 2.5))
+    hangar = trimesh.util.concatenate([floor, block])
+    sim = object.__new__(I.Simulator)
+    sim.known_hangar = {"bounds_min": hangar.bounds[0], "bounds_max": hangar.bounds[1], "floor_z": 0.0}
+    far = trimesh.creation.box(extents=(.01, .01, .01)); far.apply_translation((1000, 1000, 1000))
+    sim._empty = World(hangar, far)
+    r = I.Router(np.array([[-25.0, -25.0, 1.0]]), sim.known_hangar, (0.5, 0.6, 0.3))
+    A, B = np.array([0.0, 5.0, 0.8]), np.array([20.0, 5.0, 0.8])
+    assert len(r.ground_leg(A, B)) == 4                                           # sensed-only: straight through (drop, run, rise)
+    r.gmap = I.ground_map_mask(sim.map_ground_clear, sim.known_hangar, r.gR)
+    assert not r.gmap(np.array([[0.0, 5.0], [10.4, 5.0], [10.4, 12.0]])).tolist()[0] and r.gmap(np.array([[10.4, 5.0]]))[0]
+    leg = r.ground_leg(A, B)
+    assert leg is not None and len(leg) > 4                                       # detour, not the straight line
+    P = np.vstack([np.linspace(a, b, 200) for a, b in zip(leg, leg[1:])])
+    assert not ((P[:, 0] > 9.6) & (P[:, 0] < 11.2) & (P[:, 1] > 0.5) & (P[:, 1] < 9.5)).any()
