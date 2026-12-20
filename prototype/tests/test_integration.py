@@ -1347,3 +1347,40 @@ def test_legs_follow_sweep_exempts_only_unseen_space_and_logs_rejects():
     assert not r.seg_clear(A, C) and r.first_fail(A, C)["rule"].startswith("sensed_cell")
     d = r.diagnose_crane_leg(A + [0, 3, 0], B + [0, 3, 0], np.array([0, 0, -1.0]), np.array([0, 0, -1.0]))
     assert d["straight"]["rule"] == "unseen_space" and d["detour"] in ("exit_A_blocked", "exit_B_blocked", "transit_blocked")
+
+class _FakeCraneRouter:
+    """Crane router stub: `legs` = allowed (from, to) eye pairs, `stuck` = eyes with no exit. Routes are straight lines."""
+    hs = 20.0
+
+    def __init__(self, legs, stuck):
+        self.legs, self.stuck = set(legs), set(stuck)
+
+    def leg(self, a, b):
+        A, B = tuple(a.pose[:3, 3].round(3)), tuple(b.pose[:3, 3].round(3))
+        return [a.pose[:3, 3].copy(), b.pose[:3, 3].copy()] if (A, B) in self.legs else None
+
+    def _exit(self, P, z, hs):
+        return None if tuple(np.round(P, 3)) in self.stuck else (P, P)
+
+
+@pytest.mark.parametrize("back_ok,choice", [(True, "hop"), (False, "drop")])
+def test_route_aware_ordering_stuck_view_does_not_reject_the_next(back_ok, choice):
+    from prototype import planner as P
+    hangar = {"bounds_min": np.array([-20.0, -20, 0]), "bounds_max": np.array([20.0, 20, 15])}
+    v0, v1, v2 = (_view("crane", e, (e[0], e[1], 0), "crane0") for e in ((0, 0, 5), (2, 0, 5), (10, 0, 5)))
+    k = lambda v: tuple(v.pose[:3, 3].round(3))  # noqa: E731
+    legs = {(k(v0), k(v1)), (k(v0), k(v2))} | ({(k(v1), k(v0))} if back_ok else set())   # v1 -> v2 never routes
+    r = _FakeCraneRouter(legs, {k(v1)})
+    p = P.SmallPlanner(hangar)
+    path, polylines, rejected, st = I._routed_path(p, [v0, v1, v2], "stop_and_go", r)
+    ro = st["route_ordering"]
+    assert [e["choice"] for e in ro["events"]] == [choice] and st["rejected_reasons"]["unroutable"] == 0
+    caps = {tuple(q.pose[:3, 3].round(3)) for q in path}
+    if choice == "hop":                       # v1 stays flown; the unit retraces through v0 on its way to v2
+        assert not rejected and k(v1) in caps and k(v2) in caps
+        assert any(np.allclose(c, v0.pose[:3, 3]) for c in polylines["crane0"][1:])
+    else:                                     # v1 un-flown: no capture, no time, no polyline point
+        assert rejected == [v1] and k(v1) not in caps and k(v2) in caps and len(polylines["crane0"]) == 2
+        assert len(path) == 4                 # only v0 and v2 (arrival + departure each): the dropped view leaves no time
+    ts = [q.t for q in path if q.sensor_id == "crane0"]
+    assert ts == sorted(ts)

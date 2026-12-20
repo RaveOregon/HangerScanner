@@ -1583,9 +1583,24 @@ def _poly_len(pts):
     return float(sum(np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])))
 
 
-def _routed_path(p, views, mode, routers):
+def _r3(x):
+    return [round(float(c), 3) for c in x]
+
+
+def _cannot_exit(routers, cur):
+    """True when the unit at view `cur` cannot lift or retreat out of its position under ANY router (the exit part of a
+    crane leg, Router._exit): every leg that has to leave `cur` by a detour then fails, whatever its destination."""
+    P, z = cur.pose[:3, 3], cur.pose[:3, 2]
+    return all(hasattr(r, "_exit") and r._exit(P, z, max(r.hs, float(P[2]))) is None for r in routers)
+
+
+def _routed_path(p, views, mode, routers, route_aware=True):
     """plan_path with waypoints: stop-and-go dwells at views; continuous samples the polyline at capture_rate_hz.
-    Returns (path, polylines per unit, rejected views, stats)."""
+    Route-aware ordering (route_aware, routing.route_aware_ordering): when a CRANE leg fails and the unit cannot exit its
+    current view `cur`, the next view is not blamed. (a) HOP: the unit retraces to an earlier flown view it can leave
+    from, then routes on (both parts are ordinary Router legs, so every check is the same); else (b) DROP: `cur` is
+    un-flown (its capture, time, polyline and counters are removed) and the unit goes on from the view before it.
+    (a) keeps both views and is preferred. Returns (path, polylines per unit, rejected views, stats)."""
     by = {}
     for v in views:
         by.setdefault(v.sensor_id, []).append(v)
@@ -1596,8 +1611,10 @@ def _routed_path(p, views, mode, routers):
     n_direct = n_detour = 0
     straight = routed = 0.0
     n_retried = 0
+    ordering = {"n_hop": 0, "n_drop": 0, "n_stuck_checks": 0, "events": []}
     for sid, vs in by.items():
         t, cur, poly = 0.0, None, []
+        hist = []                     # flown views of this unit: view + the state before it was added (for the drop undo)
         vs = list(vs)
         retry = set()                 # route-aware ordering: a view unroutable from here gets one more try at the end
         k_i = 0
@@ -1613,6 +1630,47 @@ def _routed_path(p, views, mode, routers):
                         continue
                     wp, n_escalated = cand, n_escalated + (k > 0)
                     break
+                if wp is None and route_aware and v.unit == "crane" and cur is not None:
+                    ordering["n_stuck_checks"] += 1
+                    stuck = _cannot_exit(routers, cur)
+                    if stuck:
+                        # (a) hop back through an earlier flown view the unit can leave from. shortcut: the last 6 flown
+                        # views only. Also trying the 4 flown views NEAREST to v (reorder by proximity) found 0 extra
+                        # routes on wing_x3 and doubled the routing time, so it is not done.
+                        for rec in reversed(hist[:-1][-6:]):
+                            for router in routers:
+                                w1 = router.leg(cur, rec["v"])
+                                w2 = router.leg(rec["v"], v) if w1 is not None else None
+                                if w2 is not None:
+                                    wp = [*w1, *w2[1:]]
+                                    break
+                            if wp is not None:
+                                ordering["n_hop"] += 1
+                                ordering["events"].append({"unit": sid, "choice": "hop", "stuck_eye": _r3(cur.pose[:3, 3]),
+                                                           "via": _r3(rec["v"].pose[:3, 3]), "to": _r3(pos)})
+                                break
+                        # (b) drop `cur`: undo its capture/time/route and continue from the view before it
+                        if wp is None and stuck:
+                            prev, w = (hist[-2]["v"] if len(hist) >= 2 else None), None
+                            for router in routers:
+                                w = router.leg(prev, v) if prev is not None else None
+                                if w is not None:
+                                    break
+                            if prev is None or w is not None:
+                                rec = hist.pop()
+                                del out[rec["n_out"]:]
+                                del poly[rec["n_poly"]:]
+                                t, straight, routed = rec["t"], rec["straight"], rec["routed"]
+                                n_direct, n_detour = rec["n_direct"], rec["n_detour"]
+                                rejected.append(cur)
+                                reasons["dropped_stuck"] = reasons.get("dropped_stuck", 0) + 1
+                                ordering["n_drop"] += 1
+                                ordering["events"].append({"unit": sid, "choice": "drop", "stuck_eye": _r3(cur.pose[:3, 3]),
+                                                           "to": _r3(pos)})
+                                cur, wp = prev, w
+                                if cur is None:       # the dropped view was the unit's first: v becomes its first view
+                                    k_i -= 1
+                                    continue
                 if wp is None:
                     if why == "unroutable" and id(v) not in retry:
                         retry.add(id(v))
@@ -1629,6 +1687,8 @@ def _routed_path(p, views, mode, routers):
                                           "lift_z": dg.get("lift_z"), "straight": dg["straight"],
                                           "first_fail": part})
                     continue
+                snap = dict(n_out=len(out), n_poly=len(poly), t=t, straight=straight, routed=routed, n_direct=n_direct,
+                            n_detour=n_detour)
                 L = _poly_len(wp)
                 straight += float(np.linalg.norm(pos - cur.pose[:3, 3]))
                 routed += L
@@ -1649,6 +1709,8 @@ def _routed_path(p, views, mode, routers):
                 t += dt
                 poly.extend(wp[1:])
             else:
+                snap = dict(n_out=len(out), n_poly=len(poly), t=t, straight=straight, routed=routed, n_direct=n_direct,
+                            n_detour=n_detour)
                 poly.append(pos)
             if mode == "stop_and_go":
                 out.append(PathPoint(t, v.pose, sid, True, v.standoff))
@@ -1657,11 +1719,13 @@ def _routed_path(p, views, mode, routers):
             else:
                 out.append(PathPoint(t, v.pose, sid, True, v.standoff))
             cur = v
+            hist.append({"v": v, **snap})
         polylines[sid] = poly
     out.sort(key=lambda q: (q.t, q.sensor_id))
     return out, polylines, rejected, {"n_legs_direct": n_direct, "n_legs_detour": n_detour, "n_views_rejected": len(rejected),
                                       "rejected_reasons": reasons, "n_legs_escalated_margin": n_escalated, "n_retried_later": n_retried,
                                       "straight_len_m": straight, "routed_len_m": routed,
+                                      "route_ordering": {**ordering, "events": ordering["events"][:100]},
                                       "crane_rejects": _crane_reject_summary(crane_log)}
 
 
@@ -1909,7 +1973,7 @@ def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, sp
         for r_ in routers:
             if hasattr(r_, "set_flown_track"):
                 r_.set_flown_track(flown_eyes, float(rt.get("flown_tol_m", 0.1)))
-    path, polylines, rejected, st = _routed_path(p, views, mode, routers)
+    path, polylines, rejected, st = _routed_path(p, views, mode, routers, bool(rt.get("route_aware_ordering", True)))
     rej_ids = {id(v.pose) for v in rejected}
     kept = [v for v in views if id(v.pose) not in rej_ids]
     crane_rejects = st.pop("crane_rejects", None)
