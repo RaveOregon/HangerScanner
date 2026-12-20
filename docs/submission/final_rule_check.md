@@ -40,7 +40,7 @@ One mismatch to know: `run_log.json` says `total_time_s` 4,986 s (83.1 min). The
 | R6 Same sim behind link and repo | partly | Run 8 ran on the live link (GET 200, job done in 129.7 min). The repo is not pushed. |
 | R7 No STL shortcuts | partly | `test_truth_independence.py` 3 passed. `test_boundaries.py` cannot prove runtime independence. |
 | R8 No truth poses | partly | Pose is simulated noise, not a measured pose. Stitching uses estimated poses. |
-| R9 One world frame | partly | Registration was on in run 8 (18,675 blocks, 4 failed). Overlap error was not measured. |
+| R9 One world frame | partly | Registration was on in run 8 (18,675 blocks, 4 failed). Overlap error measured on run 8's cloud, ground vs crane, sidecar script: median 1.52 mm, RMS 1.84 mm, p95 3.00 mm, max 6.03 mm over 58,825 points (`docs/design/server_b787_run9.md`). Not the repo scorer. |
 | R10 Autonomous, no per-object tuning | partly | 787 run 8 qualifies. Three other shapes ran (`three_stl_proof.json`). |
 | R11 Do not touch object | partly | 0 unplanned contacts, min head clearance 0.478 m. The audit is sampled. Crane arm and cable sway are not modeled. |
 | R12 Code review | partly | README, LICENSE, THIRD_PARTY, provenance exist. No public repo yet. |
@@ -102,4 +102,4 @@ Added to `writeup_draft.md` section 6 and `README.md` section 8. It covers the c
 6. Submit by Sun 2:20 PM EST.
 7. Tear down the VM `hangar-small` after judging.
 
-Not done: `docs/design/server_b787_run9.md` did not exist when I looked, so run 8's overlap error is still "not measured" in the docs. The PDF text was not checked by a text extractor (no pypdf here).
+Overlap error was added from `docs/design/server_b787_run9.md` (commit 804ea02) in a later pass. Not done: the PDF text was not checked by a text extractor (no pypdf here).

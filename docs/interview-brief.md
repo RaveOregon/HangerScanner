@@ -65,7 +65,7 @@ Pre-open the linked files in order. Use the saved viewer image with blank score 
    I’d use TLS for the initial search and structured light for detailed follow-up views. The reason to try both crane and ground positions is to reach surfaces from different directions. Their incremental coverage still needs measurement.
 
 3. **How would you align crane and ground scans?**  
-   H placed scans using simulated tracker and TLS pose estimates. Registration was off. I’d calibrate the camera mounts, tie tracker and TLS observations to the same survey and measure disagreement on shared surfaces. Synthetic ICP results do not establish 787 alignment. The qualifying run 8 did not measure crane-to-ground overlap error.
+   H placed scans using simulated tracker and TLS pose estimates. Registration was off. I’d calibrate the camera mounts, tie tracker and TLS observations to the same survey and measure disagreement on shared surfaces. Synthetic ICP results do not establish 787 alignment. Run 8 overlap error, ground-to-crane point-to-plane error over 58,825 overlap points: median 1.52 mm, mean 1.62 mm, RMS 1.84 mm, p95 3.00 mm, max 6.03 mm. Measured on run 8's cloud, ground vs crane overlap, sidecar script `prototype/experiments/overlap_error_run8.py`, not the repo scorer ([server_b787_run9.md](design/server_b787_run9.md)).
 
 4. **Could the planner be getting answers from the STL?**  
    Yes. The H planner consulted the object mesh to filter views and routes. I’d replay the same observations with no mesh feedback, freeze the plan and audit it independently. If the audit changes the plan, the run does not qualify.

@@ -129,7 +129,7 @@ Use one value per key everywhere. Include units and audit limits. Keep local and
 | wall_time = not used | Run 8 ran on the hosted server; see server_wall_time. |
 | peak_ram = not used | Run 8 ran on the hosted server; see server_peak_ram. |
 | registration = on: 18675 blocks, 9480 sequential refined, 10417 final refined, 4 failed | Actual registration setting and whether refinement ran. |
-| overlap_error = not measured in run 8 | Crane-to-ground alignment error on shared surfaces (mm), with statistic and sample count. |
+| overlap_error = ground-to-crane point-to-plane error over 58,825 overlap points: median 1.52 mm, mean 1.62 mm, RMS 1.84 mm, p95 3.00 mm, max 6.03 mm. Measured on run 8's cloud, ground vs crane overlap, sidecar script `prototype/experiments/overlap_error_run8.py`, not the repo scorer ([server_b787_run9.md](../design/server_b787_run9.md)) | Crane-to-ground alignment error on shared surfaces (mm), with statistic and sample count. |
 | unplanned_collisions = 0 unplanned (10 planned) over the full planned path; parts audited: sensor head, cable, chassis, wheels, mast; unmodeled: crane_arm, crane_tracker, ground_arm, cable sway, MotionCam CAD, ground sensor offset/heading | Unplanned events recorded in the complete contact audit, with the audit scope. |
 | min_clearance = 0.478 m crane head to object mesh (required 0.3 m; 0 eyes below; sampled-surface estimate, object mesh only) | Minimum equipment clearance (m), identifying the parts, time and sampling limits. |
 | min_separation = 0.48 m envelope gap (ground1-ground3 at t=1342 s; required 0.2 m; sampled audit, checks between samples not covered) | Minimum inter-unit envelope gap (m), with closest pair, time and checks between samples. |
