@@ -10,7 +10,7 @@ Timing counters now in the routing log (`plan.routing.attempts[0].timing_s`, `pl
 | Routing pass 1 (`_routed_path`) | 366 s (hop/drop `stuck_hop_s` **219 s**, failing legs 36 s, diagnosis 3 s) | **21.8 s** (stuck_hop 2.7 s, failing legs 12.9 s) |
 | Probe (walks, sensing, checks) | 1.9 s | 1.9 s |
 | Routing pass 2 (re-route after the probe) | 261 s | **18.5 s** |
-| Whole run wall time | 783 s | about 300 s (bounded by the later mission stages) |
+| Whole run wall time (runtime_s) | 783 s | 197 s |
 
 This matches the server's py-spy profile of run 7 (probe not on the stack, 98.8% in `_routed_path`, hop/drop dominant). The probe costs 2 s of wall time on wing_x3, so it is not the problem; the re-route it triggers repeats routing once.
 
