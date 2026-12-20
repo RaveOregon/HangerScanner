@@ -13,6 +13,8 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from prototype import battery_report, collision_log, integration, playback_export  # noqa: E402
 from prototype.integration import DEFAULT_CONFIG, UnsafeRouteError, main  # noqa: E402
@@ -111,6 +113,28 @@ def _collision_hooks(argv):
     return undo, seen
 
 
+def _probe_path(pt, path):
+    """Probe flights as a timed pre-mission path: the crane0 head follows the probe trajectory, every ground unit waits at
+    its first mission position (the audit then also checks crane-ground separation during the probes)."""
+    from prototype.planner import PathPoint
+    pose = lambda p: np.block([[np.eye(3), np.asarray(p, float).reshape(3, 1)], [np.zeros((1, 3)), np.ones((1, 1))]])  # noqa: E731
+    crane = next(q.sensor_id for q in path if q.sensor_id.startswith("crane"))
+    out = [PathPoint(float(t), pose(p), crane, False, 0.0) for p, t in zip(pt["points"], pt["t_s"])]
+    T = float(pt["t_s"][-1])
+    seen_u = set()
+    for q in sorted(path, key=lambda q: q.t):
+        u = collision_log.unit_of(q.sensor_id)
+        if u.startswith("ground") and u not in seen_u:
+            seen_u.add(u)
+            out += [PathPoint(0.0, q.pose, q.sensor_id, False, 0.0), PathPoint(T, q.pose, q.sensor_id, False, 0.0)]
+    return out
+
+
+def _probe_polylines(pt, path):
+    crane = next(q.sensor_id for q in path if q.sensor_id.startswith("crane"))
+    return {crane: np.asarray(pt["points"], float)}
+
+
 def _write_collision_log(res, seen, kw):
     out = Path(res["output_dir"])
     sim, path = seen.get("sim"), seen.get("path")
@@ -123,6 +147,21 @@ def _write_collision_log(res, seen, kw):
         list(path), sim.object_mesh, sim.known_hangar, polylines=getattr(path, "polylines", None),
         speed_mps=cfg["crane"]["speed_mps"]["base"], mission_time_cap_s=kw.get("mission_time_cap_s"),
         hangar_mesh=sim.hangar_mesh)  # real hangar STL (truth side), not only its bounding box
+    pt = res.get("probe_trajectory")
+    if pt and len(pt.get("points", [])) > 1:
+        try:   # the probe flights (transits, descents, returns) are a timed pre-mission crane trajectory: audit them too
+            pr = collision_log.audit_trajectory(
+                _probe_path(pt, list(path)), sim.object_mesh, sim.known_hangar, polylines=_probe_polylines(pt, list(path)),
+                speed_mps=cfg["crane"]["speed_mps"]["base"], hangar_mesh=sim.hangar_mesh)
+            for e in pr["events"]:
+                e["phase"] = "probe"
+            r["events"] = list(r["events"]) + list(pr["events"])
+            for k in ("n_events", "n_unplanned", "n_planned", "n_object", "n_hangar", "n_unit_unit"):
+                r["summary"][k] = int(r["summary"].get(k, 0)) + int(pr["summary"].get(k, 0))
+            r["summary"]["probe_audit"] = {k: pr["summary"].get(k) for k in ("n_events", "n_unplanned", "n_object", "n_hangar",
+                                                                              "n_unit_unit")}
+        except Exception as e:   # same rule as the mission audit: a failed audit fails the gate, it is never silent
+            seen["audit_error"] = f"probe audit {type(e).__name__}: {e}"
     f = collision_log.write_collision_log(out, r, {"object": res.get("object"), "mode": res.get("mode"), "seed": res.get("seed")})
     try:  # rule 16 playback (2 Hz poses, captures, planned path, fiducials); never fails a finished run
         playback_export.write_playback(out, list(path), getattr(path, "polylines", None), cfg=cfg,

@@ -1410,3 +1410,17 @@ def test_probe_walks_move_only_into_space_the_sensor_just_freed():
     grid.seen[:] = False
     res, _ = SP.probe_walks(sense_blind, grid, walk, sensor=sensor, ok_fn=ok_fn, step_m=0.5)
     assert res[0]["stop"] == "blocked" and len(res[0]["eyes"]) == 1       # unseen space: the head does not move
+
+def test_probe_transit_through_sensed_occupied_space_is_refused_and_grid_rolls_back():
+    from prototype.search_stage import OccupancyGrid
+    r = _router_setup(_slab(-1, 1, 0, 3))                          # a sensed slab (x -1..1, z 0..3, y ~1)
+    A, B, C = np.array([-8.0, 1.0, 1.5]), np.array([8.0, 1.0, 1.5]), np.array([-8.0, 1.0, 12.0])
+    assert not I.probe_chord_ok(r, A, B)                           # straight through the slab: refused, probe dropped
+    assert I.probe_chord_ok(r, C, C + [16.0, 0, 0])                # well above it: allowed
+    assert not I.probe_chord_ok(r, C, np.array([0.0, 1.0, 0.5]))   # down into the slab: refused
+    g = OccupancyGrid(np.array([-5.0, -5, 0]), np.array([5.0, 5, 10]), voxel=0.5)
+    s = g.snapshot()
+    g.update_rays(np.array([0.0, 0, 9]), np.array([[0.0, 0, 1.0]]), np.array([False]))
+    assert g.seen.any()
+    g.restore(s)
+    assert not g.seen.any() and not g.logodds.any() and g.n_rays == 0     # a rejected re-route leaves no sensed space

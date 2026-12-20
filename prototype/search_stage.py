@@ -142,6 +142,14 @@ class OccupancyGrid:
         if self._hits:
             self._hits = [_cells(np.vstack(self._hits), self.v / 2)]
 
+    def snapshot(self):
+        """Copy of everything update_rays changes (for a rollback when the sensing is not kept)."""
+        return self.logodds.copy(), self.seen.copy(), [h.copy() for h in self._hits], self.n_rays
+
+    def restore(self, snap):
+        self.logodds[:], self.seen[:] = snap[0], snap[1]
+        self._hits, self.n_rays = [h.copy() for h in snap[2]], snap[3]
+
     # ---- state
     def state(self):
         st = np.full(self.shape, UNKNOWN, np.uint8)
