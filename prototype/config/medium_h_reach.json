@@ -570,7 +570,8 @@
    "placeholder": true,
    "use": "safety only, not in the scored cloud; not read by any code yet"
   },
-  "runway_z_m": 20.5
+  "runway_z_m": 20.8,
+  "runway_note": "Underhung runway hung below the two 21.49 m beams (x -13.4..-10.6): rail bottom about 21.4 m, low-headroom hoist, hook limit (cable top) 20.8 m [E]. Eyes stay below 20.8 m; the sweep flies under 20.8 - head up_m - 0.5."
  },
  "ground": {
   "head_clearance": {

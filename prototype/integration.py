@@ -2984,11 +2984,13 @@ def _reach_sweep_poses(cfg, found, hangar, reach, n_heads):
     pts = np.asarray(found.points, float)
     pad = (pts.max(0) - pts.min(0)) * 0.25 / 2     # plan_sweep's bbox_pad_frac 0.25
     want_lo, want_hi = pts.min(0)[:2] - pad[:2] - 1.0, pts.max(0)[:2] + pad[:2] + 1.0
-    if (b[0] <= want_lo).all() and (b[1] >= want_hi).all():
+    rz = cfg["crane"].get("runway_z_m")   # default-off: underhung runway, the sweep flies under the hook limit
+    if rz is None and (b[0] <= want_lo).all() and (b[1] >= want_hi).all():
         return None, None
     m = 0.15 + 0.5                                            # plan_sweep wall_margin + wall_extra (keep the same inset)
+    top = hi[2] if rz is None else float(rz) - float(cfg["crane"]["head_clearance"]["up_m"])
     h = {"bounds_min": np.r_[np.maximum(lo[:2], b[0] - m + 0.5), lo[2]],
-         "bounds_max": np.r_[np.minimum(hi[:2], b[1] + m - 0.5), hi[2]]}
+         "bounds_max": np.r_[np.minimum(hi[:2], b[1] + m - 0.5), top]}
     sen = c["sensor"]
     plan = plan_sweep(pts.min(0), pts.max(0), h, fov_deg=tuple(sen["fov_deg"]), range_m=float(sen["range_m"]),
                       speed_mps=sen["speed_mps"], rays_per_frame=int(sen["rays_per_frame"]), frame_hz=sen["frame_hz"],
