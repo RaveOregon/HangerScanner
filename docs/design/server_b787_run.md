@@ -121,3 +121,24 @@ Decision: run 5 does not qualify and crane0 flew under 300 views, so run 6 start
 Started 21:47:39 EST; cancelled by the VM reset at 22:08 EST (about 21 min, still in mission, no score). It lacked fix b7fdc99 (skin margin half cell diagonal).
 
 ## Run 6b: job faee6f0e4a524ee487822f9782fdfc60 (image b3907df = b7fdc99 + docs, same config). Started 22:11:40 EST. Cube on this image: rc 0, 99 s.
+
+### Run 6b result: QUALIFYING (exit 0)
+
+| Item | Value |
+|---|---|
+| Wall | 5,770 s (22:11:40 to ~23:48 EST); score at ~80 min, audit ~16 min |
+| Exit / acceptance | 0 / QUALIFYING, no reasons |
+| failure_reasons | none; truth check 0 of 13,392 legs, 0 of 13,388 eyes |
+| Contacts | 5, all planned (ground wheels on floor); 0 unplanned, 0 object, 0 hangar, 0 unit-unit |
+| Separation | ok |
+| search_move_check | ok, 2,571 poses, 0 bad |
+| Sweep | rays 1,028,400 of 2,112,000, 2,571 poses, 620 s |
+| Routing | views in 3,105; unroutable 824; routed 2,281 |
+| Crane | 100 crane views; crane0 181 path points, 48.1 m routed, 96 s |
+| Ground | 2,181 views |
+| Captured | 2,281 of 2,281 views, 11,843 captures, 7.80 M points |
+| c3 / c100 | 2.70 % / 4.13 % (floor-excluded same) |
+| Planned time | path 1,768 s + sweep 620 s + 300 s serial = 2,688 s (44.8 min) |
+| Peak RAM | score peak_working_set_mb 5,723; container sampled max 1.61 GiB |
+
+Crane flew under 300 views, so run 7 follows on master HEAD (f662920 route ordering). Files: `prototype/outputs/server_b787_run6b/`.
