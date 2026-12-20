@@ -1,0 +1,26 @@
+{
+ "prototype/tests/test_crane_tls.py": {
+  "exit": 0,
+  "tail": "11 passed, 1 warning in 4.35s"
+ },
+ "prototype/tests/test_crane_tls_integration.py": {
+  "exit": 0,
+  "tail": "3 passed, 1 warning in 7.03s"
+ },
+ "prototype/tests/test_truth_independence.py": {
+  "exit": 0,
+  "tail": "3 passed, 1 warning in 12.70s"
+ },
+ "prototype/tests/test_coverage_planner.py": {
+  "exit": 0,
+  "tail": "30 passed, 1 warning in 14.39s"
+ },
+ "prototype/tests/test_boundaries.py": {
+  "exit": 1,
+  "tail": "1 failed, 360 passed, 1 skipped, 1 warning in 8.45s"
+ },
+ "prototype/tests/test_integration.py": {
+  "exit": 1,
+  "tail": "1 failed, 82 passed, 1 warning in 432.25s (0:07:12)"
+ }
+}

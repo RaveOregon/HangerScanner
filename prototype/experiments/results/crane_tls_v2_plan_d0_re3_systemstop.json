@@ -1,0 +1,12 @@
+[
+ {
+  "variant": "re3",
+  "memory_stop": true,
+  "exit": 1,
+  "wall_s": 883,
+  "min_free_gb": 1.76,
+  "peak_ws_gb": 0.78,
+  "error": "StopIteration()",
+  "stderr_tail": ""
+ }
+]

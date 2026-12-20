@@ -1,0 +1,32 @@
+[
+ {
+  "variant": "re3",
+  "skipped_over_2_5GB": true,
+  "exit": 1,
+  "wall_s": 441,
+  "min_free_gb": 3.79,
+  "peak_ws_gb": 2.82,
+  "error": "StopIteration()",
+  "stderr_tail": ""
+ },
+ {
+  "variant": "only3",
+  "skipped_over_2_5GB": true,
+  "exit": 1,
+  "wall_s": 4,
+  "min_free_gb": 3.59,
+  "peak_ws_gb": 2.88,
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "stderr_tail": ""
+ },
+ {
+  "variant": "tls6",
+  "skipped_over_2_5GB": true,
+  "exit": 1,
+  "wall_s": 1,
+  "min_free_gb": 3.25,
+  "peak_ws_gb": 3.13,
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "stderr_tail": ""
+ }
+]

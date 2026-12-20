@@ -1,0 +1,13 @@
+[
+ {
+  "variant": "re3",
+  "skipped_over_2_5GB": true,
+  "peak_ws_gb_at_kill": 2.75,
+  "exit": 1,
+  "wall_s": 922,
+  "min_free_gb": 2.61,
+  "peak_ws_gb": 2.75,
+  "error": "StopIteration()",
+  "stderr_tail": ""
+ }
+]

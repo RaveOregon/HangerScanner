@@ -1,0 +1,36 @@
+[
+ {
+  "variant": "base",
+  "exit": 0,
+  "wall_s": 334,
+  "min_free_gb": 3.26,
+  "tls_stops": 0,
+  "tls_stops_planned": 0,
+  "crane_mplus_views": 1925,
+  "crane_routed_m": 7616.957,
+  "crane_time_model_s": 24907.203,
+  "crane_hoist_extra_s": 30676.03,
+  "crane_time_hoist_s": 55583.233,
+  "ground_views": 1187,
+  "dwell_s": 5.0,
+  "cells": 12019,
+  "cells_skipped_by_tls": 0,
+  "planner_cov": 0.621,
+  "planner_cov_pre_gate": 0.621,
+  "tls_time_s": null,
+  "tls_cells_supported": null,
+  "n_dropped_events": 0,
+  "rounds": null,
+  "gain_time": null,
+  "tls_scan_s": null
+ },
+ {
+  "variant": "re3",
+  "memory_stop": true,
+  "exit": 1,
+  "wall_s": 516,
+  "min_free_gb": 1.97,
+  "error": "FileNotFoundError(2, 'No such file or directory')",
+  "stderr_tail": ""
+ }
+]
