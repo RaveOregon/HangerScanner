@@ -15,6 +15,7 @@ import json
 import math
 import sys
 import time
+import types
 from pathlib import Path
 
 import numpy as np
@@ -163,7 +164,8 @@ class Simulator:
         f = len(self.world.mesh.faces)
         self.hangar_mesh = self.world.mesh.submesh([np.arange(n)], append=True)
         self.object_mesh = self.world.mesh.submesh([np.arange(n, f)], append=True)
-        self.min_clearance = cfg["crane"]["min_clearance_m"]
+        # truth_gate.contact_only_m (default off): the simulator proximity stop fires on contact, not on a near miss
+        self.min_clearance = cfg.get("truth_gate", {}).get("contact_only_m", cfg["crane"]["min_clearance_m"])
         # the hangar model is known a priori (as-built survey); this is all the planner gets
         self.known_hangar = {"bounds_min": self.hangar_mesh.bounds[0].copy(),
                              "bounds_max": self.hangar_mesh.bounds[1].copy(),
@@ -242,6 +244,20 @@ class Simulator:
                 raise ValueError("normals are map data: only the empty-hangar reference scan returns them")
             return pts, w.mesh.face_normals[hits.triangle_ids]
         return pts
+
+    def tls_cloud_scan(self, station, d, rng, sigma_m, range_m, inc_max_deg, angle_arcsec):
+        """TLS returns that may go into the output cloud (truth side): range noise along the ray, angular noise
+        (r * angle_arcsec, split over the two lateral axes), no return beyond `inc_max_deg` incidence. World frame."""
+        hits = self.world.raycast(station, d, range_m)
+        if not len(hits.ray_ids):
+            return np.zeros((0, 3))
+        dd = d[hits.ray_ids]
+        cosi = np.abs(np.einsum("ij,ij->i", self.world.mesh.face_normals[hits.triangle_ids], dd))
+        ok = cosi >= math.cos(math.radians(inc_max_deg))
+        pos, dd = hits.positions[ok], dd[ok]
+        r = np.linalg.norm(pos - np.asarray(station, float), axis=1, keepdims=True)
+        pos = pos + dd * rng.normal(0, sigma_m, (len(dd), 1))
+        return pos + rng.normal(0, 1, (len(dd), 3)) * (r * math.radians(angle_arcsec / 3600.0) / math.sqrt(2))
 
     @staticmethod
     def _stamp(c, t):
@@ -1598,7 +1614,9 @@ class Router:
 
     def __init__(self, cells, hangar, head, *, margin=0.25, wall_margin=0.15, unknown_top_m=1.0, ground_z=(0.4, 2.0),
                  grid_m=0.25, retreat=(0.5, 1.0, 1.5, 2.0, 3.0), ground_head=None, cable_radius_m=None, ground_body=None,
-                 space_ok=None, reach=None):
+                 space_ok=None, reach=None, space_exempt_above_top_m=None):
+        # default off: unseen-space rule skipped for leg samples whose head is this far above the sensed top
+        self.space_exempt_above_top_m = space_exempt_above_top_m
         self.reach = reach         # crane legs: every sample inside the crane reach region (hangar map)
         self.space_ok = space_ok   # crane legs: the same unseen-space rule an eye must pass (grid_space_ok), every 0.25 m
         r, up, down = head
@@ -1669,6 +1687,8 @@ class Router:
         checked those poses and moves with this Router's own head, margin, cable column, reach and wall margin on the
         same sensed cells. Every other check (bounds, reach, sensed cells, cable) still applies to the whole leg."""
         idx = np.unique(np.r_[0:len(P):max(1, int(round(0.25 / step))), len(P) - 1])
+        if self.space_exempt_above_top_m is not None:   # head cylinder wholly above the highest sensed cell + margin
+            idx = idx[P[idx, 2] - self.down > self.zmax + self.space_exempt_above_top_m]
         bad = idx[~np.asarray(self.space_ok(P[idx]), bool)]
         if len(bad) and self.flown_tree is not None:
             bad = bad[self.flown_tree.query(P[bad])[0] > self.flown_tol_eff]
@@ -2126,7 +2146,7 @@ def search_move_check(cfg, found_points, sweep_eyes, hangar, step_m=1.0, map_cab
             "n_bad_poses": int(bad_p.sum()), "n_bad_segments": int(bad_s)}
 
 
-def truth_evaluate(oracle, path, polylines, speed_mps):
+def truth_evaluate(oracle, path, polylines, speed_mps, contact_m=None):
     """TRUTH-SIDE evaluation of the FROZEN plan (never planner input, never changes the plan): every unit's driven legs
     (routed polyline between consecutive path points, staging and parking included) and every capture eye are checked
     against the object mesh. Returns the first violation time: execution stops there and the mission is a failure.
@@ -2136,6 +2156,7 @@ def truth_evaluate(oracle, path, polylines, speed_mps):
         by.setdefault(unit_schedule.unit_of(q.sensor_id), []).append(q)
     polys = {k: np.asarray(v, float) for k, v in (polylines or {}).items()}
     events, n_legs, n_col, n_eyes, n_close = [], 0, 0, 0, 0
+    near = []     # contact_m set: near misses (clearance >= contact_m but under the required clearance) are warnings only
     for uid, qs in sorted(by.items()):
         kind = unit_schedule.kind_of(uid)
         ts, mc = oracle._pick(kind)
@@ -2157,19 +2178,24 @@ def truth_evaluate(oracle, path, polylines, speed_mps):
             for j, dj in zip(r["colliding_segments"], r["colliding_clearance_m"]):
                 if j < len(leg_of):
                     dk[leg_of[j]] = min(dk.get(leg_of[j], np.inf), dj)
-            events += [{"t_s": float(tr.T0[k]), "unit": uid, "leg": int(k), "clearance_m": float(dk[k]),
-                        "what": "leg_hits_mesh" if dk[k] <= 0 else "leg_below_min_clearance"} for k in bad]
+            ev = [{"t_s": float(tr.T0[k]), "unit": uid, "leg": int(k), "clearance_m": float(dk[k]),
+                   "what": "leg_hits_mesh" if dk[k] <= 0 else "leg_below_min_clearance"} for k in bad]
+            near += [e for e in ev if contact_m is not None and e["clearance_m"] >= contact_m]
+            events += [e for e in ev if contact_m is None or e["clearance_m"] < contact_m]
         cap = [i for i, q in enumerate(tr.points) if q.capturing]
         if cap:
             d = ts.head_clearance(tr.P[cap])
             close = np.maximum(d - ts.err_m, 0.0) < mc
             n_eyes += len(cap)
             n_close += int(close.sum())
-            events += [{"t_s": float(tr.T0[cap[j]]), "unit": uid, "what": "eye_below_min_clearance",
-                        "clearance_m": float(d[j])} for j in np.flatnonzero(close)]
+            ev = [{"t_s": float(tr.T0[cap[j]]), "unit": uid, "what": "eye_below_min_clearance",
+                   "clearance_m": float(d[j])} for j in np.flatnonzero(close)]
+            near += [e for e in ev if contact_m is not None and max(e["clearance_m"] - ts.err_m, 0.0) >= contact_m]
+            events += [e for e in ev if contact_m is None or max(e["clearance_m"] - ts.err_m, 0.0) < contact_m]
     events.sort(key=lambda e: e["t_s"])
     return {"t_first_violation_s": events[0]["t_s"] if events else None, "n_legs": n_legs, "n_legs_colliding": n_col,
-            "n_eyes": n_eyes, "n_eyes_too_close": n_close, "events": events[:20]}
+            "n_eyes": n_eyes, "n_eyes_too_close": n_close, "events": events[:20],
+            "contact_m": contact_m, "n_near_miss_warnings": len(near), "near_miss_events": near[:20]}
 
 
 class _TruthOracle:
@@ -2281,7 +2307,8 @@ def route_and_gate(p, views, found, hangar, mode, cfg, head, router_cls=None, sp
                                       cable_radius_m=(planner_crane_cable(cfg) or {}).get("radius_m"),
                                       ground_body=planner_ground_body(
                                           cfg, floor_or_known(getattr(found, "floor_plane", None), hangar)["c"]),
-                                      space_ok=space_ok, reach=reach)
+                                      space_ok=space_ok, reach=reach,
+                                      space_exempt_above_top_m=rt.get("space_exempt_above_top_m"))
                for top in rt.get("unknown_top_margins_m", [1.0])]
     if map_ground_ok is not None and rt.get("ground_route_map_check", True) and views:
         gmap = ground_map_mask(map_ground_ok, hangar, routers[0].gR)   # same body radius for every router
@@ -2800,6 +2827,49 @@ class _CloudSink:
                 "floor_crop": "applied" if self.floor is not None else "off_or_no_plane"}
 
 
+def add_tls_to_cloud(sim, cfg, sink, stations, seed, cell, spacing_mm_at_10m=6.0, inc_max_deg=80.0, chunk=2_000_000):
+    """Optional (cfg cloud_crop.tls_in_cloud): put the RTC360 station scans into the output cloud, so the cloud holds the
+    returns of a sensor in the BOM at stations the mission already visits. Rays: a cone over the sink's crop box (estimated
+    box), angular step = spacing_mm_at_10m / 10 m. The cloud points use the ESTIMATED station pose (P1_tls_targets error);
+    the true station is used only to cast the rays. Same crop as every other capture (the sink). Own rng stream.
+    shortcut: inc_max_deg 80 is an assumption; no registration refinement for the TLS block (sigma (0,0) skips it).
+    Returns a dict for the run log."""
+    step = float(spacing_mm_at_10m) * 1e-3 / 10.0
+    sigma_m = cfg["sensor_modes"]["tls"]["sigma_range_mm"] / 1000
+    st, sr = pose_sigmas(cfg, "P1_tls_targets")
+    rng = derive_rng(cfg, seed, cell, "tls_cloud")
+    lo, hi = sink.crop
+    corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    sink.flush()                       # TLS gets its own batches
+    rep = []
+    for k, s in enumerate(np.asarray(stations, float).reshape(-1, 3)):
+        v = corners - s
+        vn = v / np.linalg.norm(v, axis=1, keepdims=True)
+        cen = vn.mean(0)
+        cen /= np.linalg.norm(cen)
+        half = min(math.pi, float(np.arccos(np.clip(vn @ cen, -1, 1)).max()) + 0.02)
+        n = max(1, int(2 * math.pi * (1 - math.cos(half)) / step ** 2))
+        T = np.eye(4)
+        T[:3, 3] = s
+        Te = estimation.inject_pose_noise(T, st, sr, rng)      # the estimated station pose is what the cloud uses
+        n_ret = 0
+        for c0 in range(0, n, chunk):
+            i = np.arange(c0, min(n, c0 + chunk)) + 0.5
+            phi = np.arccos(1 - (1 - math.cos(half)) * i / n)
+            th = np.pi * (1 + 5 ** 0.5) * i
+            d = np.stack([np.cos(th) * np.sin(phi), np.sin(th) * np.sin(phi), np.cos(phi)], 1)
+            xax = np.cross(cen, [0, 0, 1.0] if abs(cen[2]) < 0.99 else [1.0, 0, 0])
+            xax /= np.linalg.norm(xax)
+            d = d @ np.stack([xax, np.cross(cen, xax), cen])
+            w = sim.tls_cloud_scan(s, d, rng, sigma_m, TLS_RANGE_M, inc_max_deg, TLS_CHANGE_NOISE["angle_arcsec"])
+            if len(w):
+                n_ret += len(w)
+                sink.add(types.SimpleNamespace(sensor_id=f"tls{k}", points_sensor=w - s, pose=Te))
+                sink.flush()
+        rep.append({"station": s.tolist(), "rays": int(n), "returns": int(n_ret)})
+    return {"spacing_mm_at_10m": float(spacing_mm_at_10m), "inc_max_deg": inc_max_deg, "stations": rep}
+
+
 def crop_box(found, hangar, wall_margin=0.15, m=0.5):
     """Estimated crop box. xy and floor follow the (merged) search bbox +/- m. The top of an object is unknown
     (TLS stands at ~1.5 m), so z is bounded only by the known hangar ceiling; the hangar shell guard is the
@@ -3114,14 +3184,17 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                 tp = np.vstack([tp0[:1]] + [a + (b - a) * np.linspace(0, 1, max(int(math.ceil(float(np.linalg.norm(b - a)) / 0.25)), 1) + 1)[1:, None]
                                             for a, b in zip(tp0, tp0[1:])])      # a long transit chord is sampled every 0.25 m
                 d_ = oracle.ts.head_clearance(tp)
-                bad_ = np.maximum(d_ - oracle.ts.err_m, 0.0) < oracle.min_clearance
-                cp = oracle.ts.check_path(tp, oracle.min_clearance)
+                pm = cfg.get("truth_gate", {}).get("contact_only_m", oracle.min_clearance)
+                bad_ = np.maximum(d_ - oracle.ts.err_m, 0.0) < pm
+                cp = oracle.ts.check_path(tp, pm)
                 result["probe_truth"] = {"n_eyes": int(len(d_)), "n_below_min_clearance": int(bad_.sum()),
                                          "n_segments": int(cp["n_segments"]), "n_segments_colliding": int(cp["n_colliding"]),
                                          "min_head_clearance_m": float(d_.min())}
                 if bad_.any() or cp["n_colliding"]:
                     failures.append("probe_unsafe")
-            te = truth_evaluate(oracle, path, polylines, float(cfg["crane"]["speed_mps"]["base"]))
+            cm = cfg.get("truth_gate", {}).get("contact_only_m")   # default off: a near miss fails the mission
+            te = truth_evaluate(oracle, path, polylines, float(cfg["crane"]["speed_mps"]["base"]),
+                                None if cm is None else float(cm))
             result["truth_evaluation"] = te
             log.append({"event": "truth_evaluation", **te})
             if te["t_first_violation_s"] is not None:
@@ -3198,6 +3271,12 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                     n_cap_crane += kind == "crane"
                     n_cap_ground += kind == "ground"
                     sink.add(c, sig[kind])
+        if cc.get("tls_in_cloud", {}).get("enabled", False):   # default off: nothing here runs and the cloud is unchanged
+            tc = cc["tls_in_cloud"]
+            result["tls_in_cloud"] = add_tls_to_cloud(
+                sim, cfg, sink, next(e["stations"] for e in log if e["event"] == "search_coarse"), seed, cell,
+                tc.get("spacing_mm_at_10m", 6.0))
+            log.append({"event": "tls_in_cloud", **result["tls_in_cloud"]})
         result["mission_failed"] = bool(failures)
         result["failure_reasons"] = list(failures)
         result["execution_stopped_at_s"] = None if math.isinf(t_stop) else float(t_stop)

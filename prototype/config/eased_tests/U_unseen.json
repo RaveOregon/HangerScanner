@@ -1,0 +1,1483 @@
+{
+ "unit_separation": {
+  "enabled": true,
+  "gap_m": 0.2,
+  "min_center_m": 1.0,
+  "staging": true,
+  "staging_extra_m": 3.0,
+  "dt_s": 0.25,
+  "note": "every pair of units (crane-crane, ground-ground, crane-ground) keeps its keep-out cylinders gap_m apart and its reference points min_center_m apart at all times (unit_schedule). Cylinders: crane head radius from eye-down to the roof; ground max(head radius, chassis half-diagonal) from the floor to eye+head up. staging: each unit starts and ends at its own point staging_extra_m outside the sensed bbox, so a waiting unit is not parked in the work zone. The scheduler only adds waits."
+ },
+ "coverage_planner": {
+  "standoffs_m": [
+   1.0,
+   1.25,
+   1.5
+  ],
+  "ground_head_rule": true,
+  "ground_head_margin_m": 0.15,
+  "overhang_probe_m": 2.5,
+  "overhang_band_m": 0.3,
+  "occlusion_aware_normals": true,
+  "ground_body_rule": true,
+  "crane_cable_rule": true,
+  "alt_angles_deg": [
+   25,
+   45
+  ],
+  "gain_per_second": {
+   "enabled": true,
+   "note": "cbc4081 gain-per-second pick (docs/design/crane_sweep_lines.md). rate_stop_frac 0.1 left off: on the 2 m cube it gave exit 3 (truth_violation, ground3 eye 0.321 m, below min clearance at 3.9 s); gain-only and gain-off both exit 0 with identical c3/c100."
+  },
+  "envelope": {
+   "ground_chassis": {
+    "lo": [
+     -0.404,
+     -0.29,
+     0.034
+    ],
+    "hi": [
+     0.395,
+     0.29,
+     0.3
+    ]
+   },
+   "ground_wheels": {
+    "lo": [
+     -0.404,
+     -0.29,
+     0.0
+    ],
+    "hi": [
+     0.395,
+     0.29,
+     0.1
+    ]
+   },
+   "ground_mast": {
+    "radius_m": 0.05
+   },
+   "crane_cable": {
+    "radius_m": 0.05
+   },
+   "source": "copy of physical_clearance.DEFAULT_PARTS (planner may not import it; test_coverage_planner checks they match)"
+  },
+  "envelope_note": "ground_body_rule: the chassis+wheels box (yawed along the view) and the mast from the floor to the eye, inflated by ground.head_clearance.min_clearance_m + ground_head_margin_m, must hold no sensed cell; the chassis must fit inside the walls. crane_cable_rule: no sensed cell above a crane eye within cable radius + crane.min_clearance_m + ground_head_margin_m. alt_angles_deg: a normal view whose every stand-off fails is retried tilted by these angles (4 bearings each).",
+  "note": "same planner-side safety block as small.json (see its note)",
+  "unseen_space_rule": false
+ },
+ "cloud_crop": {
+  "floor": true,
+  "floor_margin_m": 0.01,
+  "register": true
+ },
+ "schema": "hangerscanner.prototype.config/1",
+ "name": "medium_h",
+ "status": "CANDIDATE layout H = medium.json (A) + audit-gap settings. Not selected. Only keys integration.py reads today are changed; see _todo for H settings the code cannot express yet.",
+ "units": {
+  "length": "m",
+  "angle": "deg",
+  "time": "s",
+  "noise_sigma": "mm unless key ends _m"
+ },
+ "paths": {
+  "hangar_stl": "data/official/Hangar_model.stl",
+  "object_stl": "data/official/b787_10.stl",
+  "results_root": "prototype/results/medium_h",
+  "note": "STL access is allowed only in simcore and the scorer. estimation and planner must not import them."
+ },
+ "seeds": {
+  "master": 20261218,
+  "small_set": [
+   11,
+   23,
+   37,
+   41,
+   53
+  ],
+  "medium_set": [
+   11,
+   23,
+   37,
+   41,
+   53,
+   61,
+   73,
+   89,
+   97,
+   101
+  ],
+  "derive": "sub_seed = sha256(f'{master}:{seed}:{test_id}:{cell_id}') mod 2**32; one numpy Generator per (test, cell, seed). Never share a generator across cells.",
+  "active": "medium_set"
+ },
+ "passive_targets": {
+  "note": "Passive fixtures, not sensors. count_toward_20 is 0 for every row (FAQ F10: fiducials and survey targets are not sensors, but must be shown and priced). Row names match docs/submission/bom_h_draft.md section 3.",
+  "items": [
+   {
+    "id": "survey_nests_spheres",
+    "kind": "tls_tracker_target",
+    "bom_row": "Surveyed targets: 1.5 in magnetic nests and spheres",
+    "quantity_low": 12,
+    "quantity_high": 24,
+    "count_toward_20": 0,
+    "used_by": "TLS and laser tracker registration, world frame",
+    "position_status": "not defined in config or run_log"
+   },
+   {
+    "id": "fiducial_tags",
+    "kind": "apriltag_style_plate",
+    "bom_row": "Printed fiducial tags and mounts",
+    "quantity": 40,
+    "count_toward_20": 0,
+    "used_by": "camera / pose registration aids",
+    "position_status": "not defined in config or run_log"
+   }
+  ]
+ },
+ "layout": {
+  "tls_search": 1,
+  "safety_lidar": 1,
+  "tracker": 1,
+  "crane_fine": 4,
+  "ground_fine": 6,
+  "ground_bots": 5,
+  "total_sensors": 13,
+  "total_if_active_target_counts": 14,
+  "ground_min_pose_height_m": 0.4,
+  "counting_assumption": "13 counts TLS + safety lidar + tracker + 10 fine. If the organizer does not count lidar/tracker/TLS, only 10 imaging sensors exist (open question in canonical_layouts.md).",
+  "assumed": true,
+  "placeholder": true,
+  "note": "Canonical Medium. Differs from small.json escalation_to_medium.medium_layout (14 sensors, 3 search, 5 crane, 6 bots), which is superseded."
+ },
+ "objects": [
+  {
+   "id": "b787_10",
+   "role": "primary",
+   "source": "official_stl",
+   "surface_samples": 50000,
+   "exclude_floor_contact": true
+  },
+  {
+   "id": "table_overhang_x2",
+   "role": "underside_stress",
+   "source": "synthetic_boxes",
+   "scale": 2,
+   "samples": 10000
+  },
+  {
+   "id": "hollow_side_cave_x2",
+   "role": "cavity_stress",
+   "source": "synthetic_boxes",
+   "scale": 2,
+   "samples": 10000
+  },
+  {
+   "id": "tall_pole_x2",
+   "role": "tall_stress",
+   "source": "synthetic_boxes",
+   "scale": 2,
+   "samples": 10000
+  },
+  {
+   "id": "L_shape_x2",
+   "role": "underside_stress",
+   "source": "synthetic_boxes",
+   "scale": 2,
+   "samples": 10000
+  },
+  {
+   "id": "small_cube_x1",
+   "role": "control_ground_not_needed",
+   "source": "synthetic_boxes",
+   "scale": 1,
+   "samples": 10000
+  },
+  {
+   "id": "flat_plate_x1",
+   "role": "control_ground_not_needed",
+   "source": "synthetic_boxes",
+   "scale": 1,
+   "samples": 10000
+  }
+ ],
+ "second_search": {
+  "enabled": true,
+  "assumed": true,
+  "placeholder": true,
+  "frontier_targets": true,
+  "frontier_targets_note": "frontier voxels (unknown, next to occupied, free above) become planner hypothesis targets (integration.frontier_targets); the TLS cloud is kept and only new sweep points are added",
+  "note": "PLACEHOLDER sensor numbers. crane sweep + occupancy + frontier (search_pipeline.run_search_pipeline); ON by default (step 5), --no-second-search = baseline. Sensor numbers are placeholders (search_lidar class, fov and rates assumed), no hardware is selected.",
+  "sensor": {
+   "fov_deg": [
+    60,
+    60
+   ],
+   "range_m": 30.0,
+   "sigma_m": 0.025,
+   "rays_per_frame": 400,
+   "frame_hz": 10,
+   "speed_mps": 0.5
+  },
+  "occupancy": {
+   "voxel": 0.5,
+   "pad_xy": 3.0
+  },
+  "step_m": 0.1,
+  "ray_budget": 2000000,
+  "up_angle_max_deg": 60.0
+ },
+ "continuous": {
+  "pad_m": 0.25,
+  "note": "each unit's route gets one extrapolated capture point before the first and after the last view so end views have a two-sided velocity; the report counts views missed"
+ },
+ "routing": {
+  "enabled": true,
+  "unseen_space_legs": false,
+  "placeholder": true,
+  "margin_m": 0.3,
+  "unknown_top_margins_m": [
+   0.3,
+   1.0
+  ],
+  "retreat_m": [
+   0.5,
+   1.0,
+   1.5,
+   2.0,
+   3.0
+  ],
+  "grid_m": 0.25,
+  "note": "safe mission routes from SENSED cells + known hangar bounds only. crane: direct if the swept head is clear, else retreat from the surface, lift above the sensed top + head up + margin + unknown-top margin, cross, descend. ground: 2-D detour around inflated sensed cells at the lowest pose height. A leg that cannot be made safe drops its destination view. The truth oracle (TruthSafety, evaluation only) accepts or rejects the finished plan; on a colliding segment the unknown-top margin is raised, then the plan is rejected (UnsafeRouteError).",
+  "margin_m_note": "H leg margin 0.3 m (A: 0.25). Read by integration.py Router(margin=routing.margin_m)."
+ },
+ "scoring": {
+  "samples": 200000,
+  "chunk": 1000000,
+  "mesh_points": 20000,
+  "note": "bounded scorer: chunked sample->cloud distances (chunk_score) plus point->mesh RMS on a seeded cloud sample (score_run); never builds a full-cloud tree"
+ },
+ "sensor_modes": {
+  "zivid_like": {
+   "base_model": "Zivid 2+ LR110 (docs/design/sensor_error)",
+   "motion_capable": false,
+   "range_m": {
+    "min": 0.7,
+    "max": 1.7
+   },
+   "standoff_sweep_m": [
+    0.7,
+    1.0,
+    1.2,
+    1.5,
+    1.7
+   ],
+   "fov_deg": {
+    "h": 52.9,
+    "v": 42.5
+   },
+   "ref_footprint_m_at_ref_dist": {
+    "w": 1.09,
+    "h": 0.85,
+    "ref_dist_m": 1.1
+   },
+   "angular_spacing_mm_per_mm": 0.000407,
+   "sigma_range_mm": {
+    "dark": {
+     "0.7": 0.1,
+     "1.0": 0.21,
+     "1.5": 0.5
+    },
+    "lux750": {
+     "0.7": 0.16,
+     "1.0": 0.43,
+     "1.5": 1.75
+    },
+    "interp": "log-log in distance; no extrapolation beyond 0.7-1.5; 1.7 uses the 1.5 value times 1.25 (assumed)",
+    "chart_read_error_frac": 0.15
+   },
+   "incidence": {
+    "max_deg": 60,
+    "sigma_scale": "1/cos(theta), capped at 2.0",
+    "dropout_above_deg": 70
+   },
+   "acquisition_s": {
+    "min": 0.015,
+    "base": 0.2,
+    "max": 0.8
+   },
+   "capture_s": {
+    "min": 0.03,
+    "base": 0.5,
+    "max": 1.0
+   },
+   "scale_trueness_frac_bound": 0.0035,
+   "scale_trueness_note": "dimension trueness <0.35% verified only to 0.5 m references; applied as a per-patch scale error ~ U(-b, +b) in the stress cell only.",
+   "dropout_rate_frac": 0.02
+  },
+  "motioncam_like": {
+   "base_model": "Photoneo MotionCam-3D Color M+ (Graftek/Photoneo datasheets verified 2026-12-19, docs/design/external_reports/photoneo_motioncam_comparison.md)",
+   "motion_capable": true,
+   "fov_deg": {
+    "h": 49.8,
+    "v": 37.2,
+    "derived": true,
+    "note": "from Red optimal scan area 841 x 610 mm at 907 mm"
+   },
+   "range_m": {
+    "min": 0.63,
+    "max": 1.574,
+    "assumed": true
+   },
+   "standoff_sweep_m": [
+    0.7,
+    0.907,
+    1.0,
+    1.3,
+    1.5
+   ],
+   "ref_footprint_m_at_ref_dist": {
+    "w": 0.841,
+    "h": 0.61,
+    "ref_dist_m": 0.907,
+    "note": "Red optimal scan area 841 x 610 mm at 907 mm (datasheet)"
+   },
+   "angular_spacing_mm_per_mm": 0.000573,
+   "angular_spacing_note": "M+ 2 MP point spacing 0.52 mm at 907 mm (datasheet); dynamic 0.9 MP mode is coarser (0.78 mm at 907 mm), not modelled",
+   "sigma_range_mm": {
+    "camera_mode": {
+     "low": 0.08,
+     "base": 0.1,
+     "high": 0.6
+    },
+    "note": "M+ temporal Z-noise: static 0.08 mm and dynamic 0.09 mm at 907 mm (datasheet); base 0.1 mm at 1.0 m is the dynamic value scaled to 1 m (dynamic 0.04/0.09/0.21 mm near/opt/far). high 0.6 mm is the dynamic calibration accuracy, a bound not random noise. Scales linearly with distance/1.0 m (assumed).",
+    "ambient_lux750_multiplier": {
+     "low": 1.0,
+     "base": 1.5,
+     "high": 2.5,
+     "assumed": true
+    }
+   },
+   "incidence": {
+    "max_deg": 60,
+    "sigma_scale": "1/cos(theta), capped at 2.0",
+    "dropout_above_deg": 70
+   },
+   "acquisition_s": {
+    "base": 0.01,
+    "note": "10 ms window, 20 fps max"
+   },
+   "exposure_s": 1e-05,
+   "frame_period_s": 0.05,
+   "capture_s_stop": 0.05,
+   "intra_frame_skew": {
+    "corrected": {
+     "residual_frac_of_v_times_acq": 0.0
+    },
+    "uncorrected": {
+     "residual_frac_of_v_times_acq": 1.0
+    },
+    "partial": {
+     "residual_frac_of_v_times_acq": 0.2
+    },
+    "note": "vendor confirmation pending; all three are run, uncorrected is the pessimistic case."
+   },
+   "dropout_rate_frac": 0.03
+  },
+  "search_lidar": {
+   "base_model": "Mid-360 / OS0 class",
+   "sigma_range_mm": 25,
+   "range_m": {
+    "min": 0.5,
+    "max": 40
+   },
+   "spacing_mm_at_1m": 17,
+   "scored": false,
+   "use": "planner search and collision map only; expected to fail the 3 mm test (control)"
+  },
+  "tls": {
+   "base_model": "RTC360 class",
+   "sigma_range_mm": 0.4,
+   "spacing_setting_mm_at_10m": 6,
+   "point_accuracy_mm": {
+    "10": 1.9,
+    "20": 2.9,
+    "40": 5.3
+   },
+   "scored": false,
+   "use": "world anchor and hangar reference; whether TLS points may enter the final cloud is an open organizer question",
+   "stations": {
+    "count_min": 2,
+    "count_max": 3,
+    "dome_s": 120
+   }
+  }
+ },
+ "crane": {
+  "head_clearance": {
+   "rule": "head_clearance",
+   "radius_m": 0.5,
+   "up_m": 0.6,
+   "down_m": 0.3,
+   "raise_max_m": 0.6,
+   "assumed": true,
+   "placeholder": true,
+   "inflate_by_min_clearance": true,
+   "note": "PLACEHOLDER numbers, not hardware. sensor-head keep-clear cylinder around a crane eye (sensed cells only); rule 'legacy' = old column rule, for comparison"
+  },
+  "head": "rigid_trolley_mount",
+  "head_alt_hung": {
+   "rope_len_m": [
+    5,
+    10,
+    20
+   ],
+   "pendulum_period_s": [
+    4.5,
+    6.3,
+    9.0
+   ]
+  },
+  "sensors": 4,
+  "heads": 1,
+  "head_offsets": [
+   {
+    "xyz": [
+     -0.25,
+     -0.2,
+     0.0
+    ],
+    "rpy_deg": [
+     -12,
+     12,
+     0
+    ]
+   },
+   {
+    "xyz": [
+     0.25,
+     -0.2,
+     0.0
+    ],
+    "rpy_deg": [
+     -12,
+     -12,
+     0
+    ]
+   },
+   {
+    "xyz": [
+     -0.25,
+     0.2,
+     0.0
+    ],
+    "rpy_deg": [
+     12,
+     12,
+     0
+    ]
+   },
+   {
+    "xyz": [
+     0.25,
+     0.2,
+     0.0
+    ],
+    "rpy_deg": [
+     12,
+     -12,
+     0
+    ]
+   }
+  ],
+  "head_offsets_note": "PLACEHOLDER crane aiming: layout.crane_fine sensors split over crane.heads rigid heads; offsets are relative poses in the head frame (+z boresight), splayed 12 deg; shared head pose. Vendor head geometry unmodeled.",
+  "standoff_above_top_m": [
+   1.0,
+   1.5
+  ],
+  "path_family": [
+   "lawnmower_x",
+   "lawnmower_y"
+  ],
+  "row_pitch": "footprint_width * (1 - overlap)",
+  "overlap": {
+   "values": [
+    0.25,
+    0.3,
+    0.4
+   ],
+   "base": 0.3
+  },
+  "speed_mps": {
+   "values": [
+    0.2,
+    0.35,
+    0.5,
+    0.67
+   ],
+   "base": 0.5
+  },
+  "accel_mps2": {
+   "values": [
+    0.15,
+    0.2,
+    0.35
+   ],
+   "base": 0.2
+  },
+  "hoist_speed_mps": 0.15,
+  "turn_time_s": {
+   "values": [
+    15,
+    25,
+    40
+   ],
+   "base": 25
+  },
+  "overshoot_off_object_m": 0.65,
+  "settle_s": {
+   "rigid": {
+    "min": 2,
+    "base": 5,
+    "max": 8
+   },
+   "hung": {
+    "min": 5,
+    "base": 10,
+    "max": 15
+   }
+  },
+  "stop_and_go_step": "sqrt(view_area) * (1 - overlap)",
+  "continuous_keep_rule": {
+   "max_abs_accel_mps2": 0.02,
+   "max_sway_mm": 0.5
+  },
+  "sway_residual_mm": {
+   "values": [
+    0.0,
+    0.5,
+    2.0
+   ],
+   "base": 0.5
+  },
+  "min_clearance_m": 0.3,
+  "needs_clear_column_above": true,
+  "efficiency": 0.85,
+  "safety_lidar": {
+   "carrier": "crane_head",
+   "class": "spinning lidar (XT32 class)",
+   "selected": false,
+   "assumed": true,
+   "placeholder": true,
+   "use": "safety only, not in the scored cloud; not read by any code yet"
+  }
+ },
+ "ground": {
+  "head_clearance": {
+   "radius_m": 0.5,
+   "up_m": 0.6,
+   "down_m": 0.3,
+   "min_clearance_m": 0.3,
+   "placeholder": true,
+   "note": "ground sensor HEAD cylinder, separate from the crane head. The ground sensor HEIGHT is pose_heights_m / layout.ground_min_pose_height_m (0.4 now; a 0.3 m deck + camera is about 0.36 m): configure it there, do not force 0.3 m."
+  },
+  "bots": 5,
+  "sensors_per_bot": 1,
+  "path_family": [
+   "floor_grid_pitch_2m",
+   "ring_offset_1p5m",
+   "underside_entry_lanes"
+  ],
+  "pose_heights_m": [
+   0.4,
+   1.0,
+   2.0
+  ],
+  "pose_directions": [
+   "inward",
+   "up45",
+   "down45",
+   "up90_grid_only"
+  ],
+  "speed_mps": {
+   "values": [
+    0.3,
+    0.5,
+    0.8
+   ],
+   "base": 0.5
+  },
+  "accel_mps2": 0.3,
+  "settle_s": {
+   "min": 0.3,
+   "base": 0.6,
+   "max": 1.0
+  },
+  "overlap": {
+   "values": [
+    0.25,
+    0.3,
+    0.4
+   ],
+   "base": 0.3
+  },
+  "min_clearance_m": 0.3,
+  "bot_footprint_m": [
+   0.8,
+   0.6
+  ],
+  "bot_separation_min_m": 1.0,
+  "deconfliction_efficiency": "1 - 0.04 * (bots - 1)",
+  "underside_entry_rule": "pose is allowed only when 6-ray clearance >= min_clearance_m and the swept footprint on the straight segment from the previous pose is free",
+  "underside_entry_protocol_validated": false,
+  "sensors_per_bot_list": [
+   1,
+   1,
+   1,
+   1,
+   2
+  ],
+  "multi_head_offsets": [
+   {
+    "xyz": [
+     0.0,
+     -0.15,
+     0.0
+    ],
+    "rpy_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "xyz": [
+     0.0,
+     0.15,
+     0.0
+    ],
+    "rpy_deg": [
+     0,
+     -20,
+     0
+    ]
+   }
+  ],
+  "multi_head_offsets_note": "PLACEHOLDER: a bot with k sensors uses the first k offsets (bot frame, shared bot pose). Mast/deck geometry unmodeled",
+  "ring_azimuths": 8,
+  "ring_azimuths_note": "ground view yaw: number of evenly spaced azimuths around each low cell (config-driven)",
+  "sensors_per_bot_note": "ASSUMED allocation: one bot carries 2 heads to reach 6 ground fine on 5 bots (canonical_layouts.md deviation 6). Crosstalk/payload unchecked. integration.py reads layout.ground_fine only, so bot count is not yet honored."
+ },
+ "noise": {
+  "sensor": "sensor_modes.*.sigma_range_mm evaluated at each point's range and incidence",
+  "ambient": [
+   "dark",
+   "lux750"
+  ],
+  "pose_scenarios_ref": "pose_scenarios",
+  "timestamp_error_s": {
+   "hardware_sync": 1e-06,
+   "software_sync": 0.001,
+   "ntp": 0.01,
+   "base": 1e-06
+  },
+  "angular_pose_error_deg": {
+   "values": [
+    0.0,
+    0.005,
+    0.01,
+    0.03
+   ],
+   "base": 0.01,
+   "lever_arm_note": "0.01 deg at 2 m stand-off is 0.35 mm"
+  },
+  "tolerances_mm": {
+   "budget_total_sigma": 1.32,
+   "budget_sensor_sigma": 0.8,
+   "budget_pose_sigma": 1.05,
+   "spacing_max": 2.0,
+   "coverage_distance": 3.0
+  },
+  "scoring_assumption": "a truth surface sample counts when the nearest output point is within 3 mm; confirm against the real scorer"
+ },
+ "pose_scenarios": {
+  "P0_perfect": {
+   "desc": "actual == estimated; isolates sensor and visibility",
+   "anchor_normal_sigma_mm": 0.0,
+   "anchor_lateral_sigma_mm": 0.0,
+   "orientation_deg": 0.0
+  },
+  "P1_tls_targets": {
+   "desc": "TLS + passive targets; per-patch rigid offset drawn i.i.d. per capture group, plus slow per-carrier drift",
+   "anchor_normal_sigma_mm_at_dist_m": "0.35 + 0.04 * d",
+   "anchor_lateral_sigma_mm_at_dist_m": "0.50 + 0.06 * d",
+   "dist_to_nearest_anchor_m": {
+    "values": [
+     5,
+     10,
+     20,
+     30
+    ],
+    "base": 10
+   },
+   "orientation_deg": 0.005,
+   "carrier_drift_mm_per_sqrt_m": 0.05,
+   "slide_on_featureless_patch": {
+    "prob": 0.05,
+    "extra_normal_sigma_mm": 1.0,
+    "note": "ICP slide on planes and cylinders; model, not measurement"
+   },
+   "sigma_p95_check_mm": {
+    "10": 1.5,
+    "20": 2.25
+   },
+   "basis": "0.35+0.04*10 = 0.75 mm sigma -> p95 ~1.5 mm, the Small bar in docs/design/pose_options.md; slope is assumed",
+   "needs_los": false
+  },
+  "P2_tracker_stop_and_go": {
+   "desc": "laser tracker + 3-SMR frame at every stop",
+   "anchor_normal_sigma_mm_at_dist_m": "0.35 + 0.01 * d",
+   "anchor_lateral_sigma_mm_at_dist_m": "0.35 + 0.01 * d",
+   "dist_to_tracker_m": {
+    "values": [
+     10,
+     20,
+     30,
+     60
+    ],
+    "base": 20
+   },
+   "orientation_deg": 0.01,
+   "per_stop_overhead_s": {
+    "min": 10,
+    "base": 20,
+    "max": 30
+   },
+   "needs_los": true,
+   "los_ray_clearance_m": 0.1,
+   "tracker_station_candidates": "4 floor/wall positions chosen by the planner from search lidar only; 2 trackers is the Medium baseline, Small uses 1",
+   "tracker_count": 1,
+   "p95_check_mm": {
+    "30": 1.3,
+    "60": 2.5
+   },
+   "basis": "WFT estimates in docs/design/pose_options.md; slope assumed"
+  },
+  "P5_tracker_continuous": {
+   "desc": "laser tracker + 6DoF target (T-Mac class) on the crane head, measured while moving",
+   "dist_to_tracker_m": {
+    "values": [
+     10,
+     20,
+     30,
+     60
+    ],
+    "base": 20
+   },
+   "orientation_deg": 0.01,
+   "dynamic_factor": 1.5,
+   "needs_los": true,
+   "los_ray_clearance_m": 0.1,
+   "tracker_count": 1,
+   "basis": "docs/design/tracker_in_motion.md: dynamic error <= 1.5x static, unverified (bench test), crane cap 0.5 m/s; no per-stop overhead"
+  },
+  "P3_dead_reckoning_icp_only": {
+   "desc": "negative control: robot/crane nav noise plus registration, no anchor",
+   "ground_xy_sigma_mm": 60,
+   "ground_yaw_deg": 4.0,
+   "crane_xy_sigma_mm": 15,
+   "crane_z_sigma_mm": 5,
+   "registration": "pairwise ICP on overlap, accumulates drift",
+   "drift_mm_per_sqrt_m": 0.5
+  },
+  "P4_stress": {
+   "desc": "P1 with sigma x2 and orientation 0.03 deg; used for break-even search",
+   "multiplier_on_P1": 2.0,
+   "orientation_deg": 0.03
+  },
+  "break_even_sweep": {
+   "desc": "scale factor on P1 anchor sigma; find the largest factor that still passes end-to-end",
+   "factors": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    3.0,
+    4.0
+   ]
+  }
+ },
+ "tests": {
+  "T1_sensor_spacing_noise": {
+   "scene": "plane_1x1m, normal incidence and tilts",
+   "sensors": [
+    "zivid_like",
+    "motioncam_like",
+    "search_lidar"
+   ],
+   "grid": {
+    "standoff_m": "sensor_modes.<mode>.standoff_sweep_m",
+    "incidence_deg": [
+     0,
+     30,
+     45,
+     60
+    ],
+    "ambient": [
+     "dark",
+     "lux750"
+    ],
+    "sigma_scale": [
+     "low",
+     "base",
+     "high"
+    ],
+    "seeds": "seeds.small_set",
+    "points_per_cell": 200000
+   },
+   "pass": {
+    "sigma_s_mm_max": 0.8,
+    "spacing_p95_mm_max": 2.0,
+    "plane_coverage_3mm_min": 0.99,
+    "plane_rms_mm_max": 0.8,
+    "applies_to_incidence_deg_max": 45
+   },
+   "kill_cell": {
+    "sigma_s_mm_over": 1.2,
+    "plane_coverage_3mm_under": 0.95
+   },
+   "mode_standoff_usable": "cell passes in dark AND at least base sigma_scale; lux750-only passes are tagged conditional",
+   "usable_view_area_m2_min": {
+    "continue": 1.0,
+    "stop_and_go_48min": 1.9
+   },
+   "kill_mode": {
+    "no_usable_cell_with_view_area_m2_at_least": 1.0,
+    "search_lidar_plane_coverage_3mm_over": 0.05
+   }
+  },
+  "T2_visibility": {
+   "objects": [
+    "b787_10",
+    "table_overhang_x2",
+    "hollow_side_cave_x2",
+    "tall_pole_x2",
+    "L_shape_x2",
+    "small_cube_x1",
+    "flat_plate_x1"
+   ],
+   "pose_scenario": "P0_perfect",
+   "sensor": "usable cells from T1 (fallback: zivid_like 1.0 m, motioncam_like 1.0 m)",
+   "visible_rule": {
+    "in_range": true,
+    "in_fov": true,
+    "max_incidence_deg": 60,
+    "ray_unblocked": true,
+    "occluders": [
+     "object",
+     "hangar"
+    ]
+   },
+   "variants": {
+    "crane_only": {
+     "ground_enabled": false
+    },
+    "crane_plus_ground": {
+     "ground_enabled": true,
+     "ground_heights_m": [
+      0.4,
+      1.0,
+      2.0
+     ]
+    },
+    "ground_low_only": {
+     "ground_enabled": true,
+     "ground_heights_m": [
+      0.4
+     ]
+    },
+    "ground_no_low": {
+     "ground_enabled": true,
+     "ground_heights_m": [
+      1.0,
+      2.0
+     ]
+    }
+   },
+   "tls_station_check": {
+    "stations": 3,
+    "coverage_metric": "tls_visible_frac_of_anchor_targets"
+   },
+   "pass": {
+    "b787_fine_visible_frac_min": 0.75,
+    "b787_ground_add_pp_min": 15,
+    "underside_visible_frac_min": 0.9,
+    "underside_objects": [
+     "table_overhang_x2",
+     "hollow_side_cave_x2",
+     "L_shape_x2"
+    ],
+    "controls_ground_add_pp_max": 1,
+    "collisions": 0,
+    "tls_target_visibility_frac_min": 0.95
+   },
+   "kill": {
+    "b787_fine_visible_frac_under": 0.65,
+    "b787_ground_add_pp_under": 5,
+    "underside_visible_frac_under": 0.5,
+    "any_collision": true
+   },
+   "prior_reference": {
+    "b787_crane_fixed": 58.3,
+    "b787_plus_ground": 81.0,
+    "b787_ground_add_pp": 22.7,
+    "note": "20 fixed sensors included in prior; Small has none, so crane_only is expected lower."
+   }
+  },
+  "T3_timing": {
+   "pose_scenario": "P0_perfect",
+   "modes": [
+    "stop_and_go",
+    "continuous"
+   ],
+   "sensors": [
+    "zivid_like",
+    "motioncam_like"
+   ],
+   "pairings": [
+    {
+     "id": "Z_stop",
+     "crane": "zivid_like",
+     "ground": "zivid_like",
+     "mode": "stop_and_go"
+    },
+    {
+     "id": "M_stop",
+     "crane": "motioncam_like",
+     "ground": "motioncam_like",
+     "mode": "stop_and_go"
+    },
+    {
+     "id": "M_cont",
+     "crane": "motioncam_like",
+     "ground": "motioncam_like",
+     "mode": "continuous"
+    },
+    {
+     "id": "Z_ground_M_crane_hybrid",
+     "crane": "motioncam_like",
+     "ground": "zivid_like",
+     "mode": "crane_continuous_ground_stop"
+    },
+    {
+     "id": "Z_cont_negative",
+     "crane": "zivid_like",
+     "ground": "zivid_like",
+     "mode": "continuous",
+     "expected": "invalid: acquisition too long for motion"
+    }
+   ],
+   "grid": {
+    "crane_speed_mps": [
+     0.2,
+     0.5,
+     0.67
+    ],
+    "crane_settle_s": [
+     2,
+     5,
+     10,
+     15
+    ],
+    "ground_settle_s": [
+     0.3,
+     0.6,
+     1.0
+    ],
+    "overlap": [
+     0.25,
+     0.3,
+     0.4
+    ],
+    "view_area_m2_source": "T1 footprint at chosen stand-off times 0.75 (edge loss)",
+    "skew_correction": [
+     "corrected",
+     "partial",
+     "uncorrected"
+    ],
+    "timestamp_error_s": [
+     1e-06,
+     0.001,
+     0.01
+    ],
+    "crane_share": [
+     0.5,
+     0.6
+    ],
+    "turn_time_s": [
+     15,
+     25,
+     40
+    ]
+   },
+   "serial_overhead_s": {
+    "search": 120,
+    "plan": 60,
+    "register_base": 120,
+    "register_per_100M_points": 10
+   },
+   "rescan_factor": 1.15,
+   "coverable_fraction": 0.85,
+   "equations": {
+    "t_move": "d/v + v/a if d >= v^2/a else 2*sqrt(d/a)",
+    "stop": "N * (t_move + settle + capture) * 1.1 + transit",
+    "continuous": "L/v + turns*turn_time + segments*(v/a + shaping) + transit; ramps discarded",
+    "skew_mm": "v * acquisition_s * residual_frac",
+    "timestamp_pose_mm": "v * dt"
+   },
+   "pass": {
+    "total_min_max": 48,
+    "stretch_min": 30,
+    "continuous_valid_skew_mm_max": 0.3,
+    "continuous_valid_timestamp_pose_mm_max": 0.3,
+    "discard_frac_max": 0.35
+   },
+   "kill": {
+    "continuous_if_speedup_vs_stop_under": 1.5,
+    "stop_and_go_if_total_min_over": 48,
+    "motioncam_continuous_if_skew_mm_over": 1.0,
+    "zivid_continuous_always": true
+   }
+  },
+  "T4_anchoring_tls_vs_tracker": {
+   "mode": "model sensitivity in sim; the on-site measurement in docs/design/pose_options.md section 4 validates the sigma slopes",
+   "scene": "b787_10 patches plus 1x1 m featureless flat panel and curved panel",
+   "scenarios": [
+    "P1_tls_targets",
+    "P2_tracker_stop_and_go",
+    "P3_dead_reckoning_icp_only",
+    "P4_stress"
+   ],
+   "grid": {
+    "distance_bins_m": {
+     "P1": [
+      5,
+      10,
+      20,
+      30
+     ],
+     "P2": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "patches_per_bin": 30,
+    "target_blocked_frac": [
+     0.0,
+     0.3
+    ],
+    "anchor_sigma_factor": "pose_scenarios.break_even_sweep.factors",
+    "seeds": "seeds.small_set"
+   },
+   "pass": {
+    "tls": {
+     "p95_normal_mm_max_within_10m": 1.5,
+     "max_run_mm": 2.5,
+     "slide_gt_1mm_frac_max": 0.1
+    },
+    "tracker": {
+     "p95_normal_mm_max_to_30m": 1.3,
+     "los_fail_frac_max": 0.2,
+     "stop_overhead_s_max": 30
+    }
+   },
+   "kill": {
+    "tls": {
+     "p95_normal_mm_over_within_10m": 2.5,
+     "slide_gt_1mm_frac_over": 0.2
+    },
+    "tracker": {
+     "los_fail_frac_over": 0.35,
+     "p95_normal_mm_over_30m": 2.0
+    },
+    "dead_reckoning_expected_to_fail": true
+   },
+   "decision": {
+    "tls_for_small_if": "p95 <= 1.5 mm at <=10 m and no run > 2.5 mm",
+    "tracker_if": "TLS p95 > 2 mm anywhere in range AND tracker stop cost <= 30 s AND SMR-frame surface error <= 1 mm",
+    "both_fail": "re-scope Small; Medium needs option 3 (4 trackers)"
+   }
+  },
+  "T5_end_to_end": {
+   "objects": [
+    "b787_10",
+    "table_overhang_x2",
+    "hollow_side_cave_x2",
+    "tall_pole_x2",
+    "L_shape_x2",
+    "small_cube_x1",
+    "flat_plate_x1"
+   ],
+   "runs": [
+    {
+     "id": "E_base_cont_P1",
+     "pairing": "M_cont",
+     "pose": "P1_tls_targets"
+    },
+    {
+     "id": "E_base_stop_P1",
+     "pairing": "Z_stop",
+     "pose": "P1_tls_targets"
+    },
+    {
+     "id": "E_hybrid_P1",
+     "pairing": "Z_ground_M_crane_hybrid",
+     "pose": "P1_tls_targets"
+    },
+    {
+     "id": "E_best_P2",
+     "pairing": "best_of_T3",
+     "pose": "P2_tracker_stop_and_go"
+    },
+    {
+     "id": "E_best_P0",
+     "pairing": "best_of_T3",
+     "pose": "P0_perfect"
+    },
+    {
+     "id": "E_best_P3",
+     "pairing": "best_of_T3",
+     "pose": "P3_dead_reckoning_icp_only"
+    }
+   ],
+   "seeds": "seeds.small_set",
+   "estimation_inputs": [
+    "points_sensor",
+    "estimated_pose",
+    "timestamp",
+    "sensor_type"
+   ],
+   "estimation_forbidden": [
+    "actual_pose",
+    "any STL",
+    "object truth"
+   ],
+   "voxel_downsample_mm": 3.0,
+   "metrics": {
+    "coverage_3mm": "fraction of truth surface samples with a nearest output point <= 3 mm; denominator = all non-floor samples",
+    "coverage_3mm_visible": "same, denominator = samples visible to at least one planned pose (T2 rule)",
+    "rms_mm": "RMS distance from output points that lie within 10 mm of truth surface to that surface",
+    "p95_mm": "95th percentile of the same distance",
+    "outlier_frac": "fraction of output points farther than 10 mm from truth",
+    "collisions": "count of poses and swept segments with clearance below min_clearance_m or intersecting object/hangar/other bot",
+    "scan_min": "simulated scan time + serial overhead from T3",
+    "peak_ram_gb": "measured process peak; must stream"
+   },
+   "pass": {
+    "coverage_3mm_median_min": 0.8,
+    "coverage_3mm_worst_seed_min": 0.75,
+    "rms_mm_median_max": 1.3,
+    "rms_mm_worst_seed_max": 1.6,
+    "p95_mm_max": 2.6,
+    "outlier_frac_max": 0.02,
+    "collisions": 0,
+    "scan_min_max": 48,
+    "scan_min_stretch": 30,
+    "peak_ram_gb_max": 8
+   },
+   "kill": {
+    "coverage_3mm_median_under": 0.6,
+    "rms_mm_median_over": 2.0,
+    "any_collision_in_any_seed": true,
+    "scan_min_over": 60
+   },
+   "controls": {
+    "P3_dead_reckoning_must_fail_coverage_3mm_under": 0.6,
+    "P0_perfect_must_exceed_P1_coverage_by_at_least_pp": 0
+   },
+   "attribution": "if P0 passes and P1 fails, the failure is anchoring; if P0 fails, it is sensor, visibility or planner"
+  }
+ },
+ "order": [
+  "T1_sensor_spacing_noise",
+  "T2_visibility",
+  "T3_timing",
+  "T4_anchoring_tls_vs_tracker",
+  "T5_end_to_end"
+ ],
+ "gates": {
+  "G1": {
+   "after": [
+    "T1_sensor_spacing_noise",
+    "T2_visibility"
+   ],
+   "continue_if": [
+    "at least one sensor mode has a usable cell with view_area_m2 >= 1.0 (T1)",
+    "b787_fine_visible_frac >= 0.75 and ground_add_pp >= 15 (T2)",
+    "underside_visible_frac >= 0.90 on all three underside objects with 0.4 m poses (T2)",
+    "zero collisions (T2)"
+   ],
+   "kill_if": [
+    "no usable cell reaches 1.0 m2",
+    "b787 ground add < 5 pp or fine-visible < 0.65",
+    "any collision"
+   ],
+   "on_kill": "stop; fix poses or stand-off and rerun T1 and T2 once, then re-scope Small"
+  },
+  "G2": {
+   "after": [
+    "T3_timing"
+   ],
+   "continue_if": [
+    "a pairing meets total <= 48 min with valid continuous or stop-and-go",
+    "continuous speedup >= 1.5x if continuous is selected"
+   ],
+   "kill_if": [
+    "every pairing > 48 min at base and best-case settle"
+   ]
+  },
+  "G3": {
+   "after": [
+    "T4_anchoring_tls_vs_tracker"
+   ],
+   "continue_if": [
+    "TLS passes, or tracker passes"
+   ],
+   "kill_if": [
+    "both fail"
+   ]
+  },
+  "G4": {
+   "after": [
+    "T5_end_to_end"
+   ],
+   "continue_if": [
+    "all T5 pass thresholds on b787_10 and at least 4 of 6 synthetic objects, with zero collisions"
+   ],
+   "kill_if": [
+    "any T5 kill threshold"
+   ]
+  }
+ },
+ "outputs": {
+  "dir": "prototype/results/medium/{run_id}",
+  "run_id": "medium_{git_short_sha}_{YYYYMMDDTHHMMSS}",
+  "files": {
+   "run_manifest.json": "config hash, seeds, git sha, library versions, wall time per test",
+   "t1_sensor_cells.csv": "mode,standoff_m,incidence_deg,ambient,sigma_scale,seed,sigma_s_mm,spacing_p95_mm,footprint_m2,plane_coverage_3mm,plane_rms_mm,pass,tag",
+   "t1_usable_modes.json": "usable cells per mode and the chosen stand-off for T2/T3",
+   "t2_visibility.csv": "object,variant,seed,fine_visible_frac,ground_add_pp,underside_frac,collisions,n_poses",
+   "t2_poses.csv": "object,carrier,pose_id,x,y,z,qw,qx,qy,qz,height_m,clearance_m,accepted",
+   "t3_timing.csv": "pairing,mode,crane_speed,crane_settle,ground_settle,overlap,skew_corr,ts_err_s,crane_share,turn_s,n_views,crane_min,ground_min,total_min,skew_mm,ts_pose_mm,discard_frac,valid",
+   "t4_anchoring.csv": "scenario,dist_m,blocked_frac,sigma_factor,seed,patch_id,normal_offset_mm,lateral_offset_mm,slid,los_ok",
+   "t4_summary.json": "p95 per bin, slide fraction, los_fail_frac, break-even factor",
+   "t5_end_to_end.csv": "run_id,object,seed,coverage_3mm,coverage_3mm_visible,rms_mm,p95_mm,outlier_frac,collisions,scan_min,peak_ram_gb",
+   "t5_collisions.csv": "run_id,object,seed,carrier,pose_or_segment,kind,clearance_m",
+   "t5_merged_{object}_seed11.ply": "single seed, b787_10 only, xyz float32 + uchar sensor, for visual inspection",
+   "gate_report.json": "per gate: measured values, thresholds, pass|kill|continue, medians and worst seed",
+   "escalation.json": "written only when G1..G4 all pass; lists Medium deltas"
+  }
+ },
+ "runtime_budget_min": {
+  "T1": 3,
+  "T2": 8,
+  "T3": 1,
+  "T4": 3,
+  "T5": 10,
+  "total_max": 25
+ },
+ "tracker": {
+  "count": 1,
+  "carrier": "crane_head",
+  "stop_overhead_s": 20,
+  "selected": false,
+  "placeholder": true,
+  "note": "laser tracker placeholder: only P2 pose noise and a per-stop overhead are simulated; station, LOS and SMR geometry unmodeled"
+ },
+ "pose_assignment": {
+  "ground": "P1_tls_targets",
+  "crane_head": "P5_tracker_continuous",
+  "tracker_count": 1,
+  "assumed": true,
+  "placeholder": true,
+  "note": "Canonical Medium has ONE tracker (small.json P2 text says Medium baseline 2 trackers; superseded). Active 6DoF target extra, not counted."
+ },
+ "selected_products": {
+  "tls": null,
+  "safety_lidar": null,
+  "tracker": null,
+  "crane_fine": null,
+  "ground_fine": null,
+  "ground_bot": null,
+  "crane_head": null
+ },
+ "selected_products_note": "None selected. Class examples only: RTC360, XT32, AT960-XR, MotionCam/Zivid, Ranger Mini/Husky/MiR250.",
+ "selected_sensor_class": {
+  "id": "motioncam_like",
+  "alternative": "zivid_like",
+  "switched": false,
+  "note": "Unchanged from Small. See results/medium_readiness.json sensor_class_sensitivity before any switch."
+ },
+ "cost_usd_rough": {
+  "sensor_only": [
+   218500,
+   303300
+  ],
+  "bots_5": [
+   54000,
+   147000
+  ],
+  "crane_head_unverified": 38000,
+  "total_excl_compute_integration_target": [
+   310500,
+   488300
+  ],
+  "source": "docs/design/canonical_layouts.md (distributor/used prices; Zivid, tracker target quote only). $450k is a working target, not a rule."
+ },
+ "from_small": {
+  "medium_deltas": {
+   "seeds": "seeds.medium_set",
+   "objects": [
+    "b787_10",
+    "b787_10_x1.5_synthetic_scale_check",
+    "table_overhang_x4",
+    "hollow_side_cave_x4",
+    "tall_pole_x4",
+    "L_shape_x4"
+   ],
+   "anchor_budget_mm": {
+    "p95_total": 3.0,
+    "p95_anchor_normal": 1.2
+   },
+   "anchor_dist_m_max": 15,
+   "crane_standoff_m": [
+    1.5,
+    2.0,
+    3.0
+   ],
+   "crane_overhead_stand_off_note": "3 m stand-off exceeds both fine-sensor families; Medium must show a TLS-class or close-range positioner, or stay at <= 1.7 m",
+   "pass_changes": {
+    "scan_min_max": 48,
+    "coverage_3mm_median_min": 0.8,
+    "rms_mm_median_max": 1.2
+   },
+   "config_file": "prototype/config/medium.json (not written yet)"
+  },
+  "note": "anchor budget p95_total 3.0 / normal 1.2 mm, anchor dist <= 15 m, crane standoff 1.5-3 m (3 m exceeds both fine-sensor families; keep <= 1.7 m)."
+ },
+ "assumption_markers": [
+  "all products unselected",
+  "total 13 depends on counting lidar+tracker+TLS",
+  "bot 5 carries 2 heads (assumed)",
+  "tracker count 1 (not 2)",
+  "sensor numbers inherit small.json sensor_modes placeholders",
+  "safety lidar and tracker have no simulation code",
+  "bot count and tracker not read by integration.py"
+ ],
+ "_h_settings_applied": {
+  "routing.margin_m": 0.3,
+  "crane.min_clearance_m": 0.3,
+  "ground.min_clearance_m": 0.3,
+  "ground.pose_heights_m[0]": 0.4,
+  "note": "crane/ground min_clearance 0.3 and 0.4 m ground height already equal A; kept explicitly."
+ },
+ "_todo": [
+  "crane column-above check: drop/re-aim crane eyes whose upward column (cable) hits the mesh (54 of 533 = 10% in A). crane.needs_clear_column_above is NOT read by any code; physical_clearance.py has crane_cable radius 0.05 but integration does not gate on it. Owned by the planner worker.",
+  "ground body-disc / wheel gate with heading-aware footprint (bot_footprint_m 0.8x0.6, wheels z<=0.10). Not read by planner/gate today.",
+  "rework factor 1.3 (gaps refilled) is a time-model number, no config key reads it.",
+  "safety_lidar, tracker (stop_overhead_s 20), bot count 5 and sensors_per_bot_list are not read; integration.py reads layout.ground_fine only.",
+  "0.36 m deck+camera ground height variant is unrun (set ground.pose_heights_m[0] / layout.ground_min_pose_height_m)."
+ ],
+ "battery": {
+  "schema": "hangerscanner.battery/1",
+  "note": "Rule 3. [E] = estimate, not a datasheet value. [V] = read on the cited page this session. Datasheet PDFs (Photoneo, Leica, Hexagon) returned HTTP 403 or application/pdf to web_fetch, so their power numbers were not read.",
+  "capture_fraction": 0.4,
+  "capture_fraction_note": "[E] share of a unit's busy time spent stopped and capturing (settle 0.6 s ground / 5 s crane per view plus exposure); only used by battery.mission_battery when the caller does not split drive/capture.",
+  "units": {
+   "ground_bot": {
+    "model": "AgileX Ranger Mini 3.0",
+    "mains": false,
+    "capacity_wh": 1152.0,
+    "capacity_note": "[V] 48 V x 24 Ah = 1152 Wh, LiFePO4",
+    "claimed_runtime_h": [
+     7,
+     8
+    ],
+    "claimed_avg_w": 154.0,
+    "claimed_avg_w_note": "1152 Wh / 7.5 h; manufacturer light-duty number, unloaded",
+    "drive_w": 230.0,
+    "drive_w_note": "[E] 1.5 x the claimed-runtime average, for crab/spin moves and a 10-20 kg sensor mast",
+    "hold_w": 40.0,
+    "idle_w": 40.0,
+    "idle_w_note": "[E] drive electronics, CAN, steering holding torque, compute",
+    "sensor_active_w": 40.0,
+    "sensor_idle_w": 15.0,
+    "sensor_note": "[E] Photoneo MotionCam-3D Color M+ (power draw not published), 24 V from the bot; datasheet W not read (PDF 403/unsupported)",
+    "reserve_frac": 0.2,
+    "charge_h": 1.5,
+    "charge_note": "[V] about 1.5 h full charge; linear charge assumed [E]",
+    "swap_s": null,
+    "spare_packs": 0,
+    "swap_option": "none found; bot returns to charger",
+    "refs": [
+     "https://www.robotlab.com/store/ranger-mini-for-research/",
+     "https://www.photoneo.com/motioncam-3d-color/"
+    ]
+   },
+   "crane_head": {
+    "model": "crane head (rigid, 2-3 fine sensors) on the hangar bridge crane",
+    "mains": true,
+    "power_source": "crane power / hangar mains via festoon or cable reel [E]; no battery. Assumption: the hangar crane already has a powered trolley, so a 100-200 W sensor head draws from it. Not verified with any hangar document.",
+    "head_w": 150.0,
+    "head_w_note": "[E] 2-3 Photoneo/Zivid class sensors plus compute, for sizing the supply only",
+    "refs": []
+   },
+   "tls": {
+    "model": "Leica RTC360",
+    "mains": false,
+    "capacity_wh": 124.3,
+    "capacity_note": "[V] 2 x GEB361 internal, 11.1 V 5.6 Ah = 62.2 Wh each",
+    "claimed_runtime_h": [
+     4,
+     4
+    ],
+    "claimed_avg_w": 31.1,
+    "claimed_avg_w_note": "124.3 Wh / 4 h typical [V]",
+    "drive_w": 0.0,
+    "hold_w": 31.1,
+    "idle_w": 8.0,
+    "idle_w_note": "[E] powered, not scanning",
+    "sensor_active_w": 0.0,
+    "sensor_idle_w": 0.0,
+    "reserve_frac": 0.1,
+    "charge_h": 3.0,
+    "charge_note": "[E] charger time not read; 2 batteries",
+    "swap_s": 120.0,
+    "spare_packs": 2,
+    "swap_option": "[V] kit lists 4 x GEB361 (2 in scanner, 2 spare); hot swap; 120 s [E]. External AC adapter GEV282 also listed [V]",
+    "refs": [
+     "https://martojal.com/product/leica-rtc360-3d-laser-scanner/",
+     "https://www.sunbeltsales.co.uk/legacy/survey/media/vortex_resources/assets/equipment-list-leica-rtc360-laser-scanner.pdf",
+     "https://secure.fltgeosystems.com/uploads/brochures/4184_1.pdf"
+    ]
+   },
+   "tracker": {
+    "model": "Leica AT960 (+ T-Mac)",
+    "mains": true,
+    "power_source": "mains through the AC adapter [E]; the AT960 also has an optional hot-swappable battery [V], capacity and runtime not found. Model it as mains: it sits fixed on the hangar floor.",
+    "battery_option": "hot-swappable, wireless; capacity [Q]",
+    "refs": [
+     "https://www.dotsurveying.com/laser-tracker/leica-absolute-tracker-at960",
+     "https://manuals.plus/hexagon/at960-leica-absolute-tracker-manual"
+    ]
+   }
+  }
+ },
+ "_eased": {
+  "from": "medium_h.json",
+  "easings": [
+   "unseen"
+  ]
+ }
+}
