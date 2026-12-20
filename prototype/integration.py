@@ -913,11 +913,12 @@ TRUTH_SAMPLE_ERR_M = 0.05  # half the audit's 0.1 m surface sample spacing (safe
 
 def planner_skin_margin(cfg: dict) -> float:
     """Extra planner margin on top of a required clearance: a 0.25 m sensed cell centre sits up to half a cell inside
-    the real skin, and the clearance audit subtracts its own sampling error. Never below cell/2 + that error (0.175 m);
+    the real skin, and the clearance audit subtracts its own sampling error. Never below cell*sqrt(3)/2 + that error (0.267 m; a cell's skin point can sit
+    a half DIAGONAL from its centre. Run 5: ground eye 0.335 m, 0.293 after the audit error, was let through at 0.175);
     coverage_planner.ground_head_margin_m raises it. Same allowance for crane head, ground head, body and cable.
     Config and sensing resolution only, no truth."""
     return max(float(cfg.get("coverage_planner", {}).get("ground_head_margin_m", 0.0)),
-               SENSED_CELL_M / 2 + TRUTH_SAMPLE_ERR_M)
+               SENSED_CELL_M * math.sqrt(3) / 2 + TRUTH_SAMPLE_ERR_M)  # half DIAGONAL, not half edge
 
 
 def planner_head(cfg: dict, rule: dict | None = None) -> dict:
