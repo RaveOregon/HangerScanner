@@ -23,9 +23,9 @@ Code: bf90714 (`prototype/integration.py`, `prototype/run_small.py`, `prototype/
 | wing_x3 | 0 | 427 / 345 | 49 | 91, 0 | 1,269 s (was 1,228) | 0 of 3,010 / 0 of 3,009 | 0 | 0 | 0 | ok |
 | lshape_x3 | 0 | 20 / 20 | 0 | 6, 0 | 78 s (was 72) | 0 of 178 / 0 of 177 | 0 | 0 | 0 | ok |
 | cube | 0 | 0 / 0 | 0 | no probe | 0 | n/a | n/a | 0 | 0 | ok |
-| table | 3 / 3 | 3 / 3 | 0 | no probe | 0 | n/a | n/a | 0 | 0 | ok |
+| table | 0 | 3 / 3 | 0 | no probe | 0 | n/a | n/a | 0 | 0 | ok |
 
-(table: exit 0.) No transit was dropped on these shapes, so the results equal e6fc7e6 plus the transit time (+41 s on wing_x3). The refusal path is covered by a test.
+No transit was dropped on these shapes, so the results equal e6fc7e6 plus the transit time (+41 s on wing_x3). The refusal path is covered by a test.
 
 Tests: `test_integration.py` 95 passed. New: `test_probe_transit_through_sensed_occupied_space_is_refused_and_grid_rolls_back` (a transit through a sensed slab and a transit down into it are refused, one above it passes, and a restored grid has no sensed voxels). `test_truth_independence.py` 3 passed, `test_collision_log.py` 17 passed.
 
