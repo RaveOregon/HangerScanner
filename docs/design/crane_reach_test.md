@@ -63,14 +63,35 @@ Reading (measured, plan only, no coverage numbers): the lower runway opens the a
 
 "Longest unit s" is the modelled path time only; the mission adds serial search time and the sweep.
 
-## 5. Full 787 runs (started 14:13 UTC on hangar-reach, image hangar-plan:d3d1966, run_small.py web-job args)
+## 5. Full 787 runs (started 14:13 UTC on hangar-reach, image hangar-plan:d3d1966, run_small.py web-job args: --stl b787_10.stl --seed 11 --mode continuous)
 
-| Run | Config | Status |
+### 9c-strict: medium_h_reach2.json (lower runway + second crane, normal margins). Measured.
+
+Outputs except cloud.ply: `prototype/outputs/server_b787_run9c_strict/` (local; outputs/ is git-ignored). cloud.ply on the VM: 458,654,442 bytes, 32,761,021 points. Wall time 6,363 s.
+
+| | Run 8 (submit) | 9c-strict |
 |---|---|---|
-| 9c | medium_h_reach2_eased.json | running |
-| 9c-strict | medium_h_reach2.json | running |
+| Qualify | QUALIFYING | QUALIFYING (exit 0) |
+| Contacts | 0 unplanned | 0 unplanned: 0 object, 0 hangar, 0 unit-unit (10 planned: wheels on floor) |
+| Truth check | clean | safe, 0 eyes under 0.3 m, min head clearance 0.446 m |
+| c3 / c100 overall | 16.55 / 20.56 | **7.46 / 9.46** |
+| c3 / c100 up-facing | | 10.36 / 12.24 |
+| c3 / c100 down-facing | | 1.21 / 2.64 |
+| c3 / c100 aft (x < -9.5, 51,688 of 200,000 samples) | 0.23 / 0.39 | **21.55 / 25.81** |
+| c3 / c100 forward (x >= -9.5) | 22.36 / 27.55 | **2.32 / 3.56** |
+| Crane views flown | 672 | 274 (probe: 76 walks, all blocked) |
+| Unit busy s | crane0 2,258 | crane0 596, crane1 43, ground0-4 2,199-2,533 |
+| Mission time | 83.1 min | **59.5 min** (path 2,533 + serial 300 + sweep 696 + replan 42 = 3,571 s) |
 
-Outputs go to `prototype/outputs/server_b787_run9c/` when they end.
+Run 8 aft/forward split is from its own heatmap.json (same 200,000 samples).
+
+Reading: the runway opens the aft bay (aft c100 0.4% -> 25.8%). The forward part collapses (27.6% -> 3.6%), and the cranes fly only 274 views. Ground units become the long pole. Cause not found inside the budget. Leads: the lower sweep (19.7 m, 6 lines, 636 poses dropped by the pre-filter), the larger plan (3,835 ground views; 1,353 crane views unroutable through unseen space), and crane1 busy only 43 s, so the second crane sits idle.
+
+### 9c: medium_h_reach2_eased.json (same + medium_h_eased.json). Running.
+
+Still in planning at 3 h 15 min (16:28 UTC). Container `f-medium_h_reach2_eased` on hangar-reach, output `/home/steve/full/medium_h_reach2_eased/`.
+
+**Cancelled at 16:27 UTC (11:27 AM EST), still in planning, by conductor ruling.** The submit run is now 9b (ground TLS points in the cloud, c3 43.45% / c100 81.51%). 9c eased has no TLS points in the cloud, and 9c-strict scored c3 7.46%, so 9c cannot beat 9b. VM hangar-reach is stopped, not deleted; its disk is kept.
 
 ## 6. Crane TLS
 
@@ -78,6 +99,10 @@ Not tested. `prototype/crane_tls.py` exists, but its integration is only a patch
 
 ## 7. GO / NO-GO
 
-Pending run 9c. Small shapes (table_overhang_x2, --max-rays 3000) exit 0, QUALIFYING, 0 unplanned contacts for all four configs; `test_truth_independence.py` 3 passed.
+**NO-GO for run 9 as configured (9c-strict, measured).** c3 7.46% and c100 9.46% are less than half of run 8 (16.55 / 20.56). It qualifies, with 0 contacts and a 59.5 min mission. The aft gain is real (+25 points c100 in the aft section), so the runway is worth more work once the forward loss is found. If the forward part kept run 8's coverage, the aft gain alone would add about 0.26 x 25 = +6.5 points c100 overall (estimate, not run).
 
-Not checked: other small shapes (cube, wing_slab, lshape); bridge-vs-bridge ordering; a real hoist headroom figure.
+The second crane alone (plan-only, no runway) cuts the longest unit by 22%, not 50%, because the ground units become the limit.
+
+Small shapes (table_overhang_x2, --max-rays 3000) exit 0, QUALIFYING, 0 unplanned contacts for all four configs; `test_truth_independence.py` 3 passed.
+
+Not checked: other small shapes (cube, wing_slab, lshape); bridge-vs-bridge ordering; a real hoist headroom figure; the cause of the forward loss; crane TLS.
