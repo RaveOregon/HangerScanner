@@ -1,6 +1,6 @@
 # Hangar Scan: STL in, stitched PLY out
 
-Items marked **[TODO]** are still open. Commands were checked with `--help` or by reading the code. No mission was run to write this.
+Items marked **[TODO]** are still open. Commands were checked with `--help` or by reading the code. The 787 numbers come from server run 8.
 
 **Live demo:** http://34.122.83.14/ (upload an STL, get a stitched PLY).
 
@@ -64,7 +64,7 @@ One command:
 - `--stl PATH` runs the mission on that STL. It copies the config to a per-run file and sets the object path there.
 - Defaults: `--config prototype/config/small.json`, `--mode continuous`, `--planner coverage`, `--object b787_10` (ignored with `--stl`), no view cap, no mission time cap. Use `--mode stop_and_go` for the other mode. `--stl` needs `--output-dir` and writes `config_used.json` there. Run `prototype/run_small.py --help` for the other flags.
 - Smoke test: add `--max-views 12 --max-rays 3000`.
-- Run time is long for a large object. A full 787 run is not yet timed. **[TODO: add measured wall time and peak RAM.]**
+- Run time is long for a large object. A full 787 run (server run 8) took 129.7 min wall time on a 2-vCPU VM with 7.76 GiB RAM, with a process peak of 5.59 GiB. Use a machine with 8 GB or more.
 
 Outputs land in `--output-dir`:
 
@@ -126,12 +126,12 @@ The test covers `estimation/` and `planner/`. The top-level planner files are no
 ## 8. Known limits
 
 - This is a design prototype. Hardware is not final and the BOM is a draft.
-- **787 results — Layout H is NO-GO.** The stop-and-go run in `prototype/outputs/step5_b787_medium_h/` used the object mesh to reject views and routes (`oracle: true`). Section 6 describes the required boundary. This run crossed it. Its sampled coverage of **60.6% at 3 mm and 75.2% at 100 mm** does not qualify. The scorer reported zero floor-contact samples, so the coverage denominator still needs verification.
+- **787 results.** The entry is server run 8 (qualifying: exit 0, 0 unplanned contacts, 0 truth flags). An older saved stop-and-go run in `prototype/outputs/step5_b787_medium_h/` used the object mesh to reject views and routes (`oracle: true`). It crossed the boundary in section 6 and does not qualify. Its 60.6% and 75.2% figures are not the entry's score.
 - The earlier Small 787 attempt (59 coarse views, 0.28% at 3 mm) was incomplete. The separate cube smoke scores (68.3% / 85.5%) apply only to that cube.
-- Qualifying submit run (server run 8, exit 0, 0 unplanned contacts, 672 crane views; crane routing through unseen space is still the open limit, 250 of 3,105 views unroutable): coverage within 3 mm 16.55% and within 100 mm 20.56%.
-- H modeled 26.1 h of travel and stops, 26.3 h with overhead. The earlier 37–47 min continuous and roughly 170 min stop-and-go figures were estimates. See the [timing breakdown](docs/design/b787_time_breakdown.md). Qualifying modeled mission duration 1.39 h (83 min) including 300 s serial overhead (path 2258 s), hosted wall time 129.7 min, peak RAM 5.59 GiB (process peak working set sampled by run_small). Four parallel 787 attempts hit `MemoryError`. A timeout gives no partial PLY.
-- H placed scans with noisy pose estimates. Registration was off. This supplies no measured tracker or SLAM accuracy.
-- After mesh filtering, sampled object checks detected zero hits on 18,054 segments. The sampled separation check cannot establish continuous clearance. Unit separation, cable travel and the full collision audit remain open.
+- Qualifying submit run (server run 8, exit 0, 0 unplanned contacts, 672 crane views): coverage within 3 mm 16.55% and within 100 mm 20.56%. Coverage is low. Limits: the crane cannot reach aft of x = -9.5 m (roof beams; 548 m2, about 26% of the aircraft), 250 of 3,105 in-reach views were unroutable over unseen space, and the ground band (z <= 3 m) is only 9.7% covered at 100 mm ([run9_coverage_fix.md](docs/design/run9_coverage_fix.md)). Future work, not in the entry: [crane_tls_v2.md](docs/design/crane_tls_v2.md), [corner_search.md](docs/design/corner_search.md), [run9_probe_nn.md](docs/design/run9_probe_nn.md).
+- Run 8 mission time 82.7 min in simulation (path 2,258 s + sweep and probe 2,402 s + 300 s serial overhead), hosted wall time 129.7 min, peak RAM 5.59 GiB (process peak working set 5,722 MB). The earlier 37-47 min, 170 min and 26.1 h figures were estimates or an older run and are not results. Four parallel 787 attempts hit `MemoryError`. A timeout gives no partial PLY.
+- Run 8 placed scans with simulated pose estimates (tracker and TLS-target noise models) and registration on (18,675 blocks, 4 failed). This supplies no measured tracker or SLAM accuracy.
+- Run 8's collision audit logged 0 unplanned contacts over the full planned path (10 planned). Minimum head-to-object clearance 0.478 m, minimum unit separation 0.48 m. The checks are sampled. The crane arm, tracker, ground arms and cable sway are not modeled.
 - No battery or charge model (rule R3).
 - No real robot model files (URDF, MJCF, USD). The crane head is a placeholder cylinder. The viewer shows point clouds, not robots.
 - The STL has no unit or placement check. A file in mm, or one not sitting on the floor, can make the search fail.

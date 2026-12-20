@@ -8,20 +8,20 @@ Written 2026-12-19, docs only. Nothing was run. Repo: `C:\Users\steve\Documents\
 
 ## 1. Deliverables
 
-**787 decision — NO-GO for Layout H.** The saved stop-and-go planner used the object mesh to filter views and routes. Coverage, time and clearance from that run are diagnostic only. Server run 8 is the qualifying submit run (16.55% at 3 mm, 20.56% at 100 mm); crane routing through unseen space is the open limit (250 of 3,105 views unroutable). “Ready” applies only to the stated check. “Final 787” requires a qualifying replacement and supporting evidence. “Missing” means the deliverable is absent.
+**787 decision - run 8 is the entry.** Server run 8 qualifies (exit 0, 0 unplanned contacts, 0 truth flags, 672 crane views): 16.55% at 3 mm, 20.56% at 100 mm, mission 82.7 min. Coverage is low. The crane cannot reach aft of x = -9.5 m, and 250 of 3,105 in-reach views were unroutable. An older saved stop-and-go planner used the object mesh; its numbers are diagnostic only. "Ready" applies only to the stated check. "Missing" means the deliverable is absent.
 
 | ID | Deliverable | Path or URL | State | Owner of the gap |
 |---|---|---|---|---|
 | D1 | BOM PDF with prices, sources, Notes column | `docs/submission/bom_h_draft.pdf` (10 pages, from `bom_h_draft.md`, built by `build_bom_pdf.py`) | final 787. Rebuild after the camera is frozen and text is updated. Checked by text only, not by eye. | Owner (camera M+ vs S+/M, `[HC]`/`[E]` prices) |
-| D2 | Write-up at the end of the PDF | `docs/submission/writeup_draft.md` (pages 7 to 10 of the existing PDF) | final 787. The edited draft labels the H run as nonqualifying. Rebuild the PDF after verification. | Owner confirms AI list and implementation status. Planner supplies qualifying evidence. |
+| D2 | Write-up at the end of the PDF | `docs/submission/writeup_draft.md` (pages 7 to 10 of the existing PDF) | final 787. The draft now cites run 8 as the entry and has a limits paragraph. PDF rebuilt (10 pages). | Owner confirms AI list and implementation status. Run 8 evidence is in `prototype/outputs/server_b787_run8/`. |
 | D3 | Sensor config with datasheet links | `docs/submission/sensor_config_draft.json`, `prototype/config/sensor_models.json`. A copy must sit in the public repo. | final 787. Must match BOM and sim. `config_report.py` was added for this. | Owner (freeze hardware) |
 | D4 | GitHub repo, run locally, makes PLY | `README.md`, `LICENSE`, `THIRD_PARTY.md`, `docs/provenance.md`. Not pushed. | **missing** (no remote). Clean-clone check done on a cube only (`clean_install_check.md`). No Linux check. | Owner (create public repo, push) |
-| D5 | Shareable link, upload STL, download PLY, up 120 h | `http://34.122.83.14/` (GCP VM `hangar-small`, project `haangerscannerdemo`, `docs/design/gcp_deploy_check.md`) | ready for a cube (386 s wall time, PLY 17.9 MB). Qualifying 787 completion and 120 h uptime remain unverified. Redeploy needed to carry the final code. | Owner (billing, redeploy). Planner (verify server wall time against the 4 h job cap). |
-| D6 | Demo video (optional, points lost without) | `docs/submission/demo_script.md`, `demo_shots/` | **missing**. Script only. Beat 7 uses the NO-GO fallback until a result qualifies. | Owner (record, upload or link) |
+| D5 | Shareable link, upload STL, download PLY, up 120 h | `http://34.122.83.14/` (GCP VM `hangar-small`, project `haangerscannerdemo`, `docs/design/gcp_deploy_check.md`) | ready. A cube ran in 386 s. The 787 (run 8, job 1a8493a1...) completed on this server in 129.7 min (4 h cap), PLY 949,010,000 bytes. A GET of `/` returned 200. 120 h uptime remains unverified. | Owner (billing, redeploy). Keep the VM up until judging ends, then tear it down. |
+| D6 | Demo video (optional, points lost without) | `docs/submission/demo_script.md`, `demo_shots/` | **missing**. Script only. Beat 7 cites run 8. | Owner (record, upload or link) |
 | D7 | Submission checklist | The form itself | **missing**. Form not in repo. | Owner |
 | Sim viewer | Playback, FOV, collisions, heatmap | `prototype/viewer/`, served at `/viewer/index.html?run=...` | ready for cubes. A real run's crane poses move, but no 787 run was viewed. Vendor CAD is not used, only proxies. | Owner (accept), planner |
 | Local run steps | Judges run 5 of 10 objects locally | `README.md` (`run_small.py --stl <file>`) | final 787. Use the qualifying local wall-time and RAM fields in README section 8. The earlier timing TODO is outside that section. embreex on Linux unconfirmed. | Planner (timing) |
-| Collision log | R17 | `collision_log.json` next to `cloud.ply` | **missing for reviewed H**. The saved score reports zero object hits on 18,054 sampled segments after truth filtering. A full contact audit, continuous unit separation and cable travel remain open. | Planner |
+| Collision log | R17 | `collision_log.json` next to `cloud.ply` | **present for run 8** (`prototype/outputs/server_b787_run8/collision_log.json`: 0 unplanned, 10 planned). The audit is sampled. Continuous unit separation, cable sway and unmodeled parts remain open.| Planner |
 | AI tools (R14) | Listed use of AI | `docs/provenance.md`, `writeup_draft.md` (AI tools used) | Owner must confirm the list is full and true. | Owner |
 | Hangar file | Hangar STL | `data/official/` is in `.gitignore`. It is baked into the private image only. | Keep out of the public repo until GMR says it may be shared. | Owner |
 
@@ -46,7 +46,7 @@ Do these in order. Stop and fix if any step fails. Start no later than about 12 
 1. Re-read the deadline on the gate page. Write it down.
 2. Freeze hardware (camera choice). Update BOM, config and sim together.
 3. Target moving mode for the qualifying 787 attempt. Record the actual mode and use one uncapped process. Verify that no object-mesh answers influence planning, retries or capture selection. Audit the frozen plan independently. Save the config, run log, score, full contact log, PLY, wall time and memory evidence.
-4. Check the floor denominator, separation between samples, cable travel, registration setting and alignment evidence. Keep NO-GO and the pending fields if these checks remain open. Fill the register from the qualifying artifacts only.
+4. Check the floor denominator, separation between samples, cable travel, registration setting and alignment evidence. Keep the pending fields if these checks remain open. Fill the register from the qualifying artifacts only.
 5. Regenerate the PDF: `python docs/submission/build_bom_pdf.py` (see `bom_pdf_build.md`). Open it and read every page by eye. Check totals and the Notes column.
 6. Run the quick tests (`prototype/tests`, `prototype/web/tests`). Run `config_report.py`. Fix a failure first.
 7. Commit. Check `git status`: no `data/official`, no secrets, no run outputs, no tokens.
@@ -60,15 +60,15 @@ Do these in order. Stop and fix if any step fails. Start no later than about 12 
 
 Risk: the link is plain HTTP on a static IP. The VM bills until deleted (about $10 for 120 h, from memory, unchecked).
 
-## 4. Evidence required before replacing the 787 figures
+## 4. Older saved H run (not the entry)
 
-**Reviewed artifact.** In `prototype/outputs/step5_b787_medium_h/`, `run_log.json` records `oracle: true`. The object mesh affected viewpoint and route acceptance. The following numbers are **not qualifying**.
+**Older saved run.** Run 8 is the entry. This section keeps the older run only for the record. In `prototype/outputs/step5_b787_medium_h/`, `run_log.json` records `oracle: true`. The object mesh affected viewpoint and route acceptance. The following numbers are **not qualifying**.
 
 | Evidence | Scope and limit |
 |---|---|
 | Sampled coverage | 60.6% at 3 mm and 75.2% at 100 mm over 199,694 surface samples. Zero samples were tagged as floor contact. Check which samples belong in the denominator independently of cropping the output cloud. |
 | Planner bound | 83.9% after filtering is an upper bound on sensed-cell coverage. It cannot replace the surface score. |
-| Modeled time | Stop-and-go path 26.1 h, total 26.3 h with overhead. The early 37–47 min moving and roughly 170 min stopped estimates are separate from the later [170–174 min moving forecast](../design/b787_time_breakdown.md) for the same views. None measures computer wall time. |
+| Modeled time | Older stop-and-go path 26.1 h, 26.3 h with overhead (not the entry). Run 8 measured 82.7 min. The earlier 37-47 min, 170 min and 170-174 min figures were estimates and are not results. |
 | Sampled safety | Minimum proxy head clearance 0.309 m at crane viewpoints. The closest sampled crane–ground envelope gap was 0.999 m in checks spaced 0.25 s apart. Zero sampled violations leave continuous separation and cable clearance during travel unresolved. |
 | Registration | Off in H. The pose-only merge and synthetic registration tests supply no measured crane-to-ground alignment for a qualifying 787 scan. |
 
@@ -137,4 +137,4 @@ Use one value per key everywhere. Include units and audit limits. Keep local and
 | ply_size = 949,010,000 bytes (server file size, not downloaded here); 67,786,418 points scored | Size of the scored PLY (bytes) and its point count. |
 | server_wall_time = 129.7 min | Elapsed upload-to-completion time (min) for a matching hosted job. |
 | server_peak_ram = 5.59 GiB (process peak working set sampled by run_small) | Peak hosted job memory (GiB), with method and sampling limits. |
-| screenshot = none captured for run 8 | Path to the screenshot from the qualifying run. |
+| screenshot = docs/submission/demo_shots/run8_viewer.png (viewer, run 8, heatmap, t=2262 s) | Path to the screenshot from the qualifying run. |

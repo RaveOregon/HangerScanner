@@ -1,6 +1,6 @@
 # 3-minute demo script
 
-Status: draft. The live example is a capped cube run. **Layout H on the 787 is NO-GO.** The reviewed stop-and-go simulation used the object mesh to filter views and routes. Beat 7 may cite server run 8 as the qualifying submit run (672 crane views; crane routing through unseen space is the open limit, 250 of 3,105 views unroutable).
+Status: draft. The live example is a capped cube run. The 787 result is server run 8: qualifying, 0 unplanned contacts, 672 crane views, 16.55% at 3 mm, 20.56% at 100 mm. Coverage is low (the crane cannot reach aft of x = -9.5 m, and 250 of 3,105 in-reach views were unroutable). An older stop-and-go run used the object mesh and is not the entry.
 
 **Number tags.** [M] records a run or test observation. [S] marks sampled evidence. [B] marks an upper or lower bound. [E] marks an estimate. Say “not qualifying” whenever citing the mesh-assisted H run, even for recorded numbers.
 
@@ -27,11 +27,11 @@ Open two tabs: `http://127.0.0.1:8787/` and `http://127.0.0.1:8765/prototype/vie
 | 4 | 1:10-1:35 | Heatmap and region table (left panel) | "Green is covered within 3 mm. Red is not. On this capped run: 3.9% at 3 mm and 62.1% at 100 mm [S, 200,000 surface samples, 4 views]. The region table splits it by cube face. The top and bottom faces are 0.0% at 3 mm [S]. This is a cube with 4 views. It is a check that the scoring and viewer work, not a coverage claim." | Same page, "Coverage heatmap" and "Regions" panels | `demo_shots/cube_off_collisions.png` (heatmap and table, no markers) |
 | 5 | 1:35-2:00 | Collision markers on | "Red markers are unplanned contacts, grey are planned. This run logged 9 unplanned and 4 planned [M]. All nine were between units. The log recorded zero object contacts [M]. This check can miss contacts and says nothing about 787 safety." | Tick "Collisions" in the viewer. Data: `prototype/outputs/hangar_wiring/cube/collision_log.json` (`summary`) | `demo_shots/cube_t6.0.png` (markers on) vs `cube_off_collisions.png` (off) |
 | 6 | 2:00-2:25 | Models off and on | "Rule 16 asks for real product models. We have the Ranger Mini robot. MotionCam, RTC360, AT960 and T-Mac are dimension proxies from datasheets. Vendor CAD is still to get." | Untick "Models". Source: `docs/design/proxy_models_h.md`, `docs/design/model_sourcing_h.md` | `demo_shots/cube_off_models.png` |
-| 7 | 2:25-3:00 | **787 status, then close** | Use the fallback below until the evidence is ready. Then say “Layout H is a candidate at about $350k–$583k without compute [E]. The early model estimated 37–47 minutes moving and about 170 minutes stopped. Neither is a qualifying scan time.” | `docs/submission/writeup_draft.md`, `docs/interview-brief.md` section 3 | none |
+| 7 | 2:25-3:00 | **787 status, then close** | Use the run 8 block below. Then say “Layout H is a candidate at about $350k–$583k without compute [E]. Run 8 measured 82.7 minutes of mission time and covered 16.55 percent at 3 mm. Coverage is low.” | `docs/submission/writeup_draft.md`, `docs/interview-brief.md` section 3 | none |
 
 ### 787 result slot (beat 7)
 
-Fill from one uncapped run after confirming that the planner used observations without mesh feedback. Check the scoring denominator, registration setting, separation throughout motion and cable travel before presenting results.
+Values below are from server run 8, which passed the server qualification check. Before presenting, re-confirm that the planner used observations without mesh feedback. Check the scoring denominator, registration setting, separation throughout motion and cable travel before presenting results.
 
 ```
 787 QUALIFYING RUN
@@ -39,17 +39,17 @@ Run folder and mode        prototype\outputs\server_b787_run8 / continuous, sens
 Views captured / planned   2853 viewpoints (18675 sensor frames) / 2853 viewpoints (0 not attempted, 0 skipped for collision)
 Coverage within 3 mm       16.55%
 Coverage within 100 mm     20.56%
-Modeled mission duration   1.39 h (83 min) including 300 s serial overhead (path 2258 s)
+Mission duration (simulated)  82.7 min (4,960 s: path 2,258 s + sweep and probe 2,402 s + 300 s serial overhead)
 Hosted wall time           129.7 min
 Unplanned contacts         0 unplanned (10 planned) over the full planned path; parts audited: sensor head, cable, chassis, wheels, mast; unmodeled: crane_arm, crane_tracker, ground_arm, cable sway, MotionCam CAD, ground sensor offset/heading
 Minimum clearance          0.478 m crane head to object mesh (required 0.3 m; 0 eyes below; sampled-surface estimate, object mesh only)
 Minimum unit separation    0.48 m envelope gap (ground1-ground3 at t=1342 s; required 0.2 m; sampled audit, checks between samples not covered)
 Cable travel audit         crane_cable audited over the full planned path at step 0.08 m, 1.0 m anchor zone skipped; 0 unplanned cable contacts. No worst-margin field is recorded
 Registration setting       on: 18675 blocks, 9480 sequential refined, 10417 final refined, 4 failed
-Screenshot                 none captured for run 8
+Screenshot                 docs/submission/demo_shots/run8_viewer.png (viewer, run 8, heatmap, t=2262 s)
 ```
 
-Until then, say “The 787 planner used the aircraft mesh to reject views and routes. That disqualifies the run. Its stop-and-go path modeled about 26 hours. Registration was off. We still need to verify unit separation, cable travel and which surfaces count toward coverage.”
+Say "Run 8 qualifies: no unplanned contacts, and 672 crane views flew. Coverage is low, 16.55 percent at 3 mm. The crane cannot reach aft of 9.5 m, and 250 views could not be routed. Registration was on. We still need to verify unit separation between samples, cable travel and which surfaces count toward coverage."
 
 ## Numbers used, and what each one is
 
@@ -65,7 +65,7 @@ Until then, say “The 787 planner used the aircraft mesh to reject views and ro
 | 60.6% at 3 mm, 75.2% at 100 mm | S, H, 199,694 surface samples, **not qualifying** | `prototype/outputs/step5_b787_medium_h/score.json` and `run_log.json` (`oracle: true`) | that these are autonomous scores or that the floor denominator is settled |
 | 0 hits on 18,054 segments, 0.309 m minimum at crane viewpoints, 0.999 m closest sampled crane–ground gap | S, H, after mesh filtering, **not qualifying** | Same score and log, object rays and 0.25 s unit samples | that no collision occurred or the cable cleared the aircraft during travel |
 | 26.1 h path, 26.3 h including overhead | Modeled stop-and-go time in H, **not qualifying** | `docs/design/b787_time_breakdown.md` | that either is computer wall time or a moving scan |
-| $350k-$583k (H, no compute) | E | `docs/submission/bom_h_draft.md` | that products are selected |
+| $366k-$596k (H, no compute) | E | `docs/submission/bom_h_draft.md` | that products are selected |
 | 37–47 min moving, about 170 min stopped in early models. Separately, 170–174 min moving on the H view list | E, different model assumptions | `docs/design/tracker_in_motion.md`, `docs/design/b787_time_breakdown.md` | that any forecast was achieved |
 | Crane speed cap 0.5 m/s | config value, not a result | `docs/submission/writeup_draft.md` | that it was measured |
 
@@ -75,7 +75,7 @@ Until then, say “The 787 planner used the aircraft mesh to reject views and ro
 - The cube log recorded nine unplanned unit-to-unit events. H sampled unit separation. Continuous separation, cable travel and full equipment clearance remain unverified.
 - The sensor models in the viewer are proxies (`docs/design/proxy_models_h.md`). The AT960 is not drawn. The TLS station sits about 50 m off screen. Press "Frame all" to find it.
 - The local cube timing does not establish hosted performance. The [deployment check](../design/gcp_deploy_check.md) covers a cube. Qualifying 787 server timing is from run 8: wall 129.7 min.
-- Registration was off in the reviewed H run. The separate synthetic ICP and pose-graph tests cannot establish 787 alignment accuracy.
+- Registration was on in run 8. The separate synthetic ICP and pose-graph tests cannot establish 787 alignment accuracy.
 
 ## Screenshots
 

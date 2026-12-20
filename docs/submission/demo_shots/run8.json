@@ -1,0 +1,69 @@
+{
+ "run": "prototype/outputs/server_b787_run8",
+ "shots": [
+  {
+   "file": "docs/submission/demo_shots/run8_t2500.0.png",
+   "name": "t2500.0",
+   "stats": "t = 2262.6 / 2262.6 s\ncrane0 (crane) -3.94, -0.81, 9.24  CAPTURING (FOV on)\nground0 (ground) -20.77, -33.85, 0.40\nground1 (ground) 37.85, -6.81, 1.00\nground2 (ground) 37.85, -24.31, 0.40\nground3 (ground) 37.85, -21.91, 2.00\nground4 (ground) 37.85, -17.40, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement is unmodeled, no coordinates\n- safety lidar: unmodeled (no rays, no pose)\n- crane bridge/hoist/cable: no model, not drawn\n- wheel joints are derived from travel distance, not simulated\n\nJOINTS: only ground-base wheel joints move ",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "2262.6"
+  },
+  {
+   "file": "docs/submission/demo_shots/run8_off_models.png",
+   "name": "off_models",
+   "stats": "t = 0.0 / 2262.6 s\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/run8_off_paths.png",
+   "name": "off_paths",
+   "stats": "t = 0.0 / 2262.6 s\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/run8_off_fov.png",
+   "name": "off_fov",
+   "stats": "t = 0.0 / 2262.6 s\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/run8_off_fiducials.png",
+   "name": "off_fiducials",
+   "stats": "t = 0.0 / 2262.6 s\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/run8_off_heatmap.png",
+   "name": "off_heatmap",
+   "stats": "t = 0.0 / 2262.6 s\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "0"
+  },
+  {
+   "file": "docs/submission/demo_shots/run8_off_collisions.png",
+   "name": "off_collisions",
+   "stats": "t = 0.0 / 2262.6 s\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\ncrane0 (crane) -9.33, -4.05, 4.25  CAPTURING (FOV on)\nground0 (ground) -29.60, 33.85, 2.00\nground1 (ground) 0.63, -33.85, 0.57\nground2 (ground) 37.85, 2.23, 1.25\nground3 (ground) 26.92, -33.85, 0.57\nground4 (ground) 13.11, -33.85, 1.50\n\nMODEL GAPS / NOT SHOWN:\n- crane0 bridge/hoist/cable (not drawn): no model for the crane head or bridge (docs/design/model_assets.md gaps)\n- Leica AT960: drawn at a PLACEHOLDER station (config defines none): 8 m +x, 6 m -y of the crane-pose centroid, on the floor\n- passive targets / SMR positions: not defined in config or run_log (P1/P2 only draw pose-error sigma)\n- laser tracker count 1: station placement",
+   "msg": "",
+   "col": "0 / 10",
+   "hm": "200000 of 200000 samples; 3 mm 16.6 %, 100 mm 20.5 %",
+   "t": "0"
+  }
+ ],
+ "dataset": "{\"heatmap\":\"200000\",\"regions\":\"11\",\"r16\":\"ready\"}"
+}

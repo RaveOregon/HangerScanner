@@ -1,11 +1,11 @@
 # Autonomous aircraft scanning
 
 **Interview opening**  
-“The 787 simulation showed why we have to check how a route was chosen before quoting coverage. Layout H used the aircraft mesh to reject views and routes. That makes it a NO-GO. In an earlier Small check, truth filtering left only 587 of 3,600 views. I’d evaluate reach, clearance and coverage together on a plan chosen from sensor observations.”
+"Run 8 is our qualifying 787 run: no unplanned contacts and 672 crane views flown. Coverage is low, 16.55 percent at 3 mm. An earlier run let the planner see the aircraft mesh, so we dropped those numbers. Next I would fix the crane reach aft of 9.5 m and the routing over unseen space."
 
 ## 1. Architecture and scan strategy
 
-Python runs the simulator and planner. Trimesh and Open3D handle geometry. FastAPI provides the upload service, and a Three.js viewer lets us inspect the scene. Small is the test rig. The 13-sensor Layout H is a candidate with one reviewed, nonqualifying 787 simulation.
+Python runs the simulator and planner. Trimesh and Open3D handle geometry. FastAPI provides the upload service, and a Three.js viewer lets us inspect the scene. Small is the test rig. The 13-sensor Layout H is a candidate. Its qualifying 787 run is server run 8.
 
 **Proposed scan sequence**  
 Start with a TLS search scan to locate the aircraft and identify surfaces to revisit. Plan complementary structured-light views from the crane and the ground. Use the tracker to relate measurements to a common frame and safety lidar to support obstacle detection. Check whether the equipment can travel between views, then score what the scan actually captured. Compare continuous motion and stop-and-go under matched conditions.
@@ -23,7 +23,7 @@ Products have not been selected. The exact sensor allocation, calibration method
 | Choose views and routes | Give the planner observations and estimates derived from them. Withhold the object STL and any exact distances, visibility answers, or collision decisions derived directly from it. |
 | Evaluate a plan | Freeze the plan before independent mesh checks and scoring. If truth feedback alters the views, routes or captures, the resulting run does not qualify. |
 
-**Reviewed H run.** The [saved-run analysis](design/b787_time_breakdown.md) documents the rejected views. The log in `prototype/outputs/step5_b787_medium_h/` records `oracle: true`. Aircraft geometry affected viewpoint clearance and route acceptance. To verify a replacement, trace planner inputs and replay fixed observations with mesh access disabled. Keep subsequent scoring and collision findings independent of planning.
+**Older saved H run (not the entry).** The [saved-run analysis](design/b787_time_breakdown.md) documents the rejected views. The log in `prototype/outputs/step5_b787_medium_h/` records `oracle: true`. Aircraft geometry affected viewpoint clearance and route acceptance. To verify a replacement, trace planner inputs and replay fixed observations with mesh access disabled. Keep subsequent scoring and collision findings independent of planning.
 
 ## 3. Measured versus estimated results
 
@@ -34,15 +34,12 @@ Products have not been selected. The exact sensor allocation, calibration method
 | Geometric upper bound | Small, retained views, 50,000 surface samples | **6.65%** footprint bound | A sampled ceiling that ignores occlusion. Achieved coverage for this subset is unknown. |
 | Browser verification | Three.js viewer | **Passed** in real Edge | Viewer behavior only. |
 | Sampled, not qualifying | H, proxy bodies at 0.25 s intervals | 0 flagged samples. Minimum sampled gaps were 0.999 m crane–ground and 2.546 m ground–ground. | Check synchronized travel between samples, cable sweep, chassis and wheel clearance. Continuous separation remains open. |
-| Early model estimate | Continuous, dark case | **37 min** | One scenario in the 37–47 min estimate. It assumed sweeps and timed tracking. |
-| Early model estimate | Continuous, 750 lux case | **42 min** | A lighting scenario within the same forecast range. |
-| Early model estimate | Stop-and-go | **About 170 min** | The saved H path took much longer in the simulation. |
-| Later model estimate | Moving along the H view list | **170–174 min** | A [separate forecast](design/b787_time_breakdown.md) without a moving coverage measurement. |
+| Measured in simulation, run 8 | Continuous, server run | **82.7 min** mission time | Simulated mission time, not wall time (129.7 min). The earlier 37-47 min and 170 min estimates are dropped. |
 | Sampled, not qualifying | H, 199,694 surface samples | **60.6% at 3 mm, 75.2% at 100 mm** | Truth affected planning. The scorer counted zero floor-contact samples. The denominator remains unresolved. |
 | Planner bound | H after filtering | **83.9%** of sensed cells | An upper bound from the planner, distinct from measured surface coverage. |
 | Modeled, not qualifying | H, stop-and-go | **26.1 h path, 26.3 h including overhead** | The log models movement and stops. Computer wall time is a separate quantity. |
 | Sampled, not qualifying | H, object mesh only | Zero hits detected on 18,054 retained segments. Minimum sampled head clearance 0.309 m at crane viewpoints. | Five rays per segment and a proxy head cannot establish full travel clearance. |
-| Qualifying submit run (server run 8); crane routing through unseen space is the open limit (250 of 3,105 views unroutable) | H, registration on in run 8 | 3 mm 16.55%, 100 mm 20.56%, mission duration 1.39 h (83 min) including 300 s serial overhead (path 2258 s) | Report one independently planned run with its scoring and clearance evidence. |
+| Qualifying submit run (server run 8); crane routing through unseen space is the open limit (250 of 3,105 views unroutable) | H, registration on in run 8 | 3 mm 16.55%, 100 mm 20.56%, mission time 82.7 min (path 2,258 s + sweep and probe 2,402 s + 300 s serial) | Report one independently planned run with its scoring and clearance evidence. |
 
 The older scores and the route bound answer different questions. A change from 0.28% to 6.65% would be an invalid comparison.
 
@@ -57,7 +54,7 @@ Pre-open the linked files in order. Use the saved viewer image with blank score 
 | 0:55–1:25 | Open the [older Small score](../prototype/outputs/small_full_stop/score.json#L5). Point to `coverage_3mm` and `coverage_100mm`. Read the fractions as percentages. | “These are sampled scores from an incomplete Small attempt that does not qualify. At three millimeters the score was 0.28 percent. Even at the looser 100-millimeter tolerance it was only 0.52 percent. These are the scores we have for that attempt.” |
 | 1:25–2:05 | In the [Small route results](../prototype/experiments/results/safe_paths.json#L12), show `views_planned`, `views_accepted`, and `accepted_colliding_segments`. Scroll to `coverage_footprint_upper_bound`. | “This is a separate route check. Look at the denominator first. We planned 3,600 views and kept 587, about one in six. After truth filtering, the sampled check found zero hits on 694 retained segments. The 6.65 percent figure is a footprint ceiling. To report coverage for those views, I’d still need to score the scan.” |
 | 2:05–2:35 | Open the [clearance audit](../prototype/experiments/results/body_clearance_audit.json#L829). Point to the cable and ground-body findings. | “A route can pass the checks we ran and still leave physical questions open. The cable, chassis, and wheels all need clearance. We still need to check the cable along travel legs and verify separation throughout motion. Sampled checks can miss contact.” |
-| 2:35–3:00 | Keep the audit visible. Close with the decision it informs. | “Layout H is a NO-GO for the 787. We modeled about 26 hours on the stop-and-go path. The earlier 37–47 minutes moving and about 170 minutes stopped were estimates. We need a new plan based on observations, a verified score denominator and a complete clearance audit.” |
+| 2:35-3:00 | Keep the audit visible. Close with the decision it informs. | "Run 8 qualifies, with low coverage: 16.55 percent at 3 mm in 82.7 minutes of mission time. The crane cannot reach aft of 9.5 m, and 250 views could not be routed. Next I would fix the crane reach and add a second look at unseen space." |
 
 ## 5. Ten likely technical questions
 
