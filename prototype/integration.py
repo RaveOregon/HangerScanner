@@ -779,6 +779,98 @@ def mark_flown_free(grid, S, eyes, head):
         S[idx] = np.where(S[idx] == UNKNOWN, FREE, S[idx])
 
 
+def probe_unseen_lift(cfg, found, hangar, frontier, rejects, sense, map_cable_ok=None, reach=None):
+    """Sense-before-move probing of the unseen space above rejected crane views (sensed data only).
+    `rejects` = routing.crane_rejects: its views whose own lift (exit_B) failed on the unseen-space rule are the targets.
+    One walk per 1 m xy cell (its lowest eye): from the nearest flown position above it, a steep diagonal and then a
+    vertical drop to the eye, in 0.5 m steps (search_pipeline.probe_walks). Before each step the head casts the search
+    sensor's rays along its heading and updates the search grid; the step is taken only when
+      (1) the NEW head position passes the sweep's own sensed checks (Router head + 0.475 m margin + cable column on the
+          sensed cells, crane reach, map cable), and
+      (2) the leading half of the head cylinder, inflated by the clearance + audit error exactly as grid_space_ok does,
+          holds no UNKNOWN or OCCUPIED voxel on the UPDATED grid (the half behind the motion is where the head just was;
+          for a descent its voxels were seen from above on the way down).
+    Nothing is assumed free: only ray returns free voxels. Walk time is added to the mission (descent at the search speed,
+    return at the same speed, straight transit between walk starts at the crane speed).
+    Returns stats with `eyes` (all probe positions, flown) or None when there is nothing to probe."""
+    from prototype.search_stage import OCCUPIED, UNKNOWN
+    pc = cfg.get("routing", {}).get("probe", {})
+    grid, floor_z = frontier["grid"], float(frontier.get("floor_z", 0.0))
+    tg = {}
+    for e in (rejects or {}).get("views", []):
+        ff = e.get("first_fail") or {}
+        if e.get("detour") == "exit_B_blocked" and ff.get("rule") == "unseen_space":
+            eye = np.asarray(e["eye"], float)
+            k = (int(math.floor(eye[0])), int(math.floor(eye[1])))
+            if k not in tg or eye[2] < tg[k][2]:
+                tg[k] = eye
+    if not tg:
+        return None
+    starts = np.asarray(frontier.get("flown_eyes"), float).reshape(-1, 3)
+    if not len(starts):
+        return None
+    sensor = cfg["second_search"]["sensor"]
+    speed = float(sensor["speed_mps"])
+    crane_speed = float(cfg["crane"]["speed_mps"]["base"])
+    r, _ = _sweep_router(cfg, found.points, np.zeros((1, 3)), hangar, map_cable_ok, reach)
+    hc, gc = head_kwargs(cfg), ground_head_kwargs(cfg)
+    req = max(cfg["crane"]["min_clearance_m"],
+              cfg.get("ground", {}).get("head_clearance", {}).get("min_clearance_m", cfg["crane"]["min_clearance_m"]))
+    m = req + TRUTH_SAMPLE_ERR_M
+    off = _head_offsets(max(hc["head_radius_m"], gc["head_radius_m"]) + m, max(hc["head_up_m"], gc["head_up_m"]) + m,
+                        max(hc["head_down_m"], gc["head_down_m"]) + m, float(grid.v) / 2)
+    hp = np.asarray(found.points, float).reshape(-1, 3)
+    hp = hp[np.isfinite(hp).all(1) & (hp[:, 2] > floor_z + float(grid.v))]
+    hit_occ = np.zeros(grid.shape, bool)
+    jk, ins = grid.index(hp)
+    hit_occ[tuple(jk[ins].T)] = True
+    cab = (planner_crane_cable(cfg) or {}).get("radius_m")
+
+    def ok_fn(pos, nxt, u):
+        P = nxt[None]
+        if r.blocked(P, cable=True).any() or not r.seg_clear(pos, nxt):
+            return False
+        if reach is not None and not reach.ok(P).all():
+            return False
+        if map_cable_ok is not None and cab and not np.asarray(map_cable_ok(P, cab), bool).all():
+            return False
+        S = sensed_state(grid, floor_z)
+        Q = nxt + off[(off @ u) >= -1e-9]
+        jk, ins = grid.index(Q)
+        ins &= Q[:, 2] > floor_z + 1e-6
+        idx = tuple(jk[ins].T)
+        return not (np.isin(S[idx], (UNKNOWN, OCCUPIED)) | hit_occ[idx]).any()
+
+    pool, here, prev_end = starts, None, None
+    left = sorted(tg.values(), key=lambda e: (e[0], e[1]))
+    max_walks, max_time = int(pc.get("max_walks", 150)), float(pc.get("max_time_s", 1800.0))
+    t_s, rays, eyes, stops, n_walks, no_start = 0.0, 0, [], {}, 0, 0
+    while left and n_walks < max_walks and t_s < max_time:
+        j = 0 if here is None else int(np.argmin([np.linalg.norm(b[:2] - here[:2]) for b in left]))
+        B = left.pop(j)
+        ok = pool[:, 2] > B[2] + 1.0
+        if not ok.any():
+            no_start += 1
+            continue
+        F = pool[np.argmin(np.where(ok, np.hypot(*(pool[:, :2] - B[:2]).T), np.inf))]
+        zg = F[2] - max(2.0, 1.5 * float(np.hypot(*(F[:2] - B[:2]))))
+        way = [np.array([B[0], B[1], zg]), B] if zg > B[2] + 0.5 else [B]
+        res, nr = search_pipeline.probe_walks(sense, grid, [(F, way)], sensor=sensor, ok_fn=ok_fn,
+                                              seed=int(pc.get("seed", 7)) + n_walks, step_m=float(pc.get("step_m", 0.5)))
+        e = res[0]["eyes"]
+        L = float(sum(np.linalg.norm(b - a) for a, b in zip(e, e[1:])))
+        t_s += (float(np.linalg.norm(F - prev_end)) / crane_speed if prev_end is not None else 0.0) + 2 * L / speed
+        prev_end, here, rays, n_walks = F, B, rays + nr, n_walks + 1
+        stops[res[0]["stop"]] = stops.get(res[0]["stop"], 0) + 1
+        eyes.append(e)
+        pool = np.vstack([pool, e])             # a later walk may start from any position already flown
+    if not eyes:
+        return None
+    allow = np.vstack(eyes)
+    return {"n_targets": len(tg), "n_walks": n_walks, "n_no_start_above": no_start, "stops": stops, "rays_cast": int(rays),
+            "time_s": round(t_s, 1), "n_probe_eyes": int(len(allow)), "eyes": allow,
+            "lowest_probe_z_m": round(float(allow[:, 2].min()), 2)}
+
 def grid_frontier_targets(grid, cfg: dict, cell: float = 0.25, floor_z: float = 0.0):
     """Hypothesis surface on every face from the search occupancy grid (estimated data only): an UNKNOWN voxel that
     touches an OCCUPIED voxel and has a FREE neighbour across face f is surface the search never saw, facing f
@@ -1168,7 +1260,7 @@ def separation_verdict(rep, fleet_ids, path) -> dict:
 
 def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: bool = True,
          planner: str = "coverage", stations=None, balance: bool = True, rule: dict | None = None, frontier=None,
-         routing: bool | None = None, map_cable_ok=None, reach=None, map_ground_ok=None):
+         routing: bool | None = None, map_cable_ok=None, reach=None, map_ground_ok=None, probe_sense=None):
     p = SmallPlanner(sim_hangar)
     overlap = cfg["crane"]["overlap"]["base"]
     p.fov_half_deg = math.degrees(math.atan(math.tan(math.radians(spec.fov_deg[0] / 2)) * (1 - overlap)))
@@ -1227,10 +1319,34 @@ def plan(sim_hangar: dict, found, spec, mode: str, cfg: dict, log: list, snap: b
     use_routing = rt.get("enabled", False) if routing is None else routing
     polylines, route_stats = None, None
     if use_routing and planner == "coverage" and views:
+        views_in = views
         views, path, polylines, route_stats = route_and_gate(p, views, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule),
                                                                  space_ok=space_ok if rt.get("unseen_space_legs", False) else None,
                                                                  reach=reach, map_ground_ok=map_ground_ok,
                                                                  flown_eyes=(frontier or {}).get("flown_eyes"))
+        if (probe_sense is not None and rt.get("probe_unseen_lift", True) and space_ok is not None
+                and rt.get("unseen_space_legs", False) and (frontier or {}).get("grid") is not None):
+            # sense-before-move probing of the unseen space above rejected crane views, then ONE re-route (sensed data only)
+            pr = probe_unseen_lift(cfg, found, sim_hangar, frontier, route_stats.get("crane_rejects"), probe_sense,
+                                   map_cable_ok, reach)
+            if pr is not None:
+                fe = np.vstack([np.asarray(frontier["flown_eyes"], float).reshape(-1, 3), pr["eyes"]])
+                sok2 = grid_space_ok(frontier["grid"], cfg, float(frontier.get("floor_z", 0.0)),
+                                     found.points if cpc.get("hit_voxels_occupied", True) else None,
+                                     fe if cpc.get("flown_voxels_free", True) else None)
+                r2 = route_and_gate(p, views_in, found, sim_hangar, mode, cfg, head_kwargs(cfg, rule), space_ok=sok2,
+                                    reach=reach, map_ground_ok=map_ground_ok, flown_eyes=fe)
+                pr = {k: v for k, v in pr.items() if k != "eyes"}
+                pr.update(views_before=len(views), views_after=len(r2[0]),
+                          crane_before=sum(v.unit == "crane" for v in views), crane_after=sum(v.unit == "crane" for v in r2[0]))
+                pr["accepted"] = bool(len(r2[0]) >= len(views))
+                if pr["accepted"]:
+                    views, path, polylines, route_stats = r2
+                    space_ok = sok2
+                    frontier["flown_eyes"], frontier["probe_eyes"] = fe, fe[len(fe) - pr["n_probe_eyes"]:]
+                    frontier["probe_time_s"] = pr["time_s"]
+                route_stats["probe"] = pr
+                log.append({"event": "probe_unseen_lift", **pr})
     else:
         path = p.plan_path(views, mode=mode)
     if mode == "stop_and_go":
@@ -2756,12 +2872,18 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
                           second_search_frontier_candidates=ss["stats"]["frontier"]["n_frontier_candidates"],
                           second_search_time_s=ss_time, second_search_replan_wall_s=ss_replan)
         # the plan is frozen from sensed data only; truth is evaluated afterwards and can only stop execution
+        def probe_sense(T, local, rng_m, sigma, sd):    # the caller owns the world; the planner gets ray returns only
+            sc = search_pipeline.search_scan_poses(sim.world, T, local, rng_m, sigma, sd)
+            return sc.origins, sc.points, ~sc.no_hit
         path, path_time = plan(sim.known_hangar, found, spec, mode, cfg, log, snap, planner,
-                               stations, balance, rule, frontier, routing=routing,
+                               stations, balance, rule, frontier, routing=routing, probe_sense=probe_sense,
                                map_cable_ok=with_reach(sim.map_cable_clear, reach), reach=reach,
                                map_ground_ok=sim.map_ground_clear if cfg.get("routing", {}).get("ground_map_check", True) else None)
         polylines = path.polylines
         t_stop, failures = math.inf, []
+        if frontier and frontier.get("probe_time_s"):
+            ss_time += float(frontier["probe_time_s"])      # sense-before-move probing is mission time
+            result["probe_unseen_lift_time_s"] = float(frontier["probe_time_s"])
         if result.get("search_move_check") and not result["search_move_check"]["ok"]:
             failures.append("search_move_unsafe")      # the sweep already flew: recorded as a failure, nothing re-planned
         sep_plan = next((e.get("unit_separation") for e in reversed(log) if e["event"] == "plan"), None)
@@ -2781,6 +2903,13 @@ def _run(cfg, out, log, object_id, mode, seed, sensor_mode, max_views, pose_scen
             gcfg = cfg.get("ground", {}).get("head_clearance", {})
             oracle = _TruthOracle(sim.object_mesh, head_kwargs(cfg, rule), cfg["crane"]["min_clearance_m"],
                                   ground_head=ground_head_kwargs(cfg), ground_min_clearance=gcfg.get("min_clearance_m"))
+            if frontier and frontier.get("probe_eyes") is not None and len(frontier["probe_eyes"]):
+                d_ = oracle.ts.head_clearance(np.asarray(frontier["probe_eyes"], float))   # truth check of the probe flights
+                bad_ = np.maximum(d_ - oracle.ts.err_m, 0.0) < oracle.min_clearance
+                result["probe_truth"] = {"n_eyes": int(len(d_)), "n_below_min_clearance": int(bad_.sum()),
+                                         "min_head_clearance_m": float(d_.min())}
+                if bad_.any():
+                    failures.append("probe_unsafe")
             te = truth_evaluate(oracle, path, polylines, float(cfg["crane"]["speed_mps"]["base"]))
             result["truth_evaluation"] = te
             log.append({"event": "truth_evaluation", **te})

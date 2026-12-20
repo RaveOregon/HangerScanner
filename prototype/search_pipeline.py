@@ -157,3 +157,43 @@ def assert_planner_safe(out):
                 raise AssertionError(f"object array at {path}")
     walk({k: v for k, v in out.items() if k != "grid"}, "")
     return True
+
+
+def probe_walks(sense, grid, walks, *, sensor, ok_fn, seed=0, step_m=0.5, max_steps=200):
+    """Sense-before-move walks of the crane head (planner side, ESTIMATED data only). Each walk starts at a position the
+    head already flew (a kept sweep pose or an earlier walk) and goes toward its waypoints in `step_m` steps. Before every
+    step the head casts the search sensor's ray fan along its heading and the grid is updated (voxels along rays that
+    returned past them become FREE, hits OCCUPIED). The step is taken only if `ok_fn(pos, next, heading)` accepts the NEW
+    position on that updated grid; otherwise the walk stops there ("blocked"). Nothing is assumed free.
+      sense(poses (1,4,4), local_dirs, range_m, sigma_m, seed) -> (origins, ends, hit mask); the caller owns the world.
+    Returns ([{"eyes": (n,3), "stop": reason, "steps": n}], rays_cast)."""
+    local = ray_fan(tuple(sensor["fov_deg"]), int(sensor["rays_per_frame"]))
+    rng_m, sig = float(sensor["range_m"]), float(sensor.get("sigma_m", 0.0))
+    out, rays = [], 0
+    for wi, (start, way) in enumerate(walks):
+        pos = np.asarray(start, float)
+        eyes, steps, stop = [pos.copy()], 0, None
+        for tgt in way:
+            tgt = np.asarray(tgt, float)
+            while stop is None:
+                d = tgt - pos
+                L = float(np.linalg.norm(d))
+                if L < 1e-6:
+                    break
+                u = d / L
+                o, e, h = sense(look_at(pos, pos + u)[None], local, rng_m, sig, seed + wi * 100003 + steps)
+                grid.update_rays(o, e, h)
+                rays += len(e)
+                nxt = pos + u * min(step_m, L)
+                if not ok_fn(pos, nxt, u):
+                    stop = "blocked"
+                    break
+                pos = nxt
+                eyes.append(pos.copy())
+                steps += 1
+                if steps >= max_steps:
+                    stop = "max_steps"
+            if stop:
+                break
+        out.append({"eyes": np.array(eyes), "stop": stop or "arrived", "steps": steps})
+    return out, rays

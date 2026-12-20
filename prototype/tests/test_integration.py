@@ -1384,3 +1384,29 @@ def test_route_aware_ordering_stuck_view_does_not_reject_the_next(back_ok, choic
         assert len(path) == 4                 # only v0 and v2 (arrival + departure each): the dropped view leaves no time
     ts = [q.t for q in path if q.sensor_id == "crane0"]
     assert ts == sorted(ts)
+
+def test_probe_walks_move_only_into_space_the_sensor_just_freed():
+    from prototype import search_pipeline as SP
+    from prototype.search_stage import FREE, OccupancyGrid
+    grid = OccupancyGrid(np.array([-5.0, -5, 0]), np.array([5.0, 5, 10]), voxel=0.5)
+    sensor = {"fov_deg": (60, 60), "range_m": 6.0, "sigma_m": 0.0, "rays_per_frame": 100}
+
+    def sense_free(T, local, rng_m, sigma, seed):          # nothing in range: every ray frees its voxels
+        d = np.einsum("pij,mj->pmi", T[:, :3, :3], local).reshape(-1, 3)
+        o = np.repeat(T[:, :3, 3], len(local), axis=0)
+        return o, o + d * rng_m, np.zeros(len(d), bool)
+
+    def sense_blind(T, local, rng_m, sigma, seed):         # returns nothing: the grid never changes
+        return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros(0, bool)
+
+    def ok_fn(pos, nxt, u):                                # the voxel one step ahead must be FREE on the updated grid
+        ijk, ins = grid.index(nxt[None] + 0.5 * u)
+        return bool(ins[0] and grid.state()[tuple(ijk[0])] == FREE)
+    walk = [(np.array([0.0, 0, 9]), [np.array([0.0, 0, 3])])]
+    res, rays = SP.probe_walks(sense_free, grid, walk, sensor=sensor, ok_fn=ok_fn, step_m=0.5)
+    assert res[0]["stop"] == "arrived" and res[0]["eyes"][-1][2] == pytest.approx(3.0) and rays > 0
+    g2 = OccupancyGrid(np.array([-5.0, -5, 0]), np.array([5.0, 5, 10]), voxel=0.5)
+    grid.logodds[:] = g2.logodds
+    grid.seen[:] = False
+    res, _ = SP.probe_walks(sense_blind, grid, walk, sensor=sensor, ok_fn=ok_fn, step_m=0.5)
+    assert res[0]["stop"] == "blocked" and len(res[0]["eyes"]) == 1       # unseen space: the head does not move
