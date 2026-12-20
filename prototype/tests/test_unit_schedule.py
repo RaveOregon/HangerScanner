@@ -291,3 +291,17 @@ def test_dwell_is_spent_at_the_stop_not_at_the_previous_point():
     assert not U.separation_report(a + b, None, 0.5, ENV, dwell_s=6.0)["ok"]
     out, rep = U.schedule_units(a + b, None, 0.5, ENV, dwell_s=6.0)
     assert rep["n_unresolved"] == 0 and U.separation_report(out, None, 0.5, ENV, dwell_s=6.0)["ok"]
+
+def test_staging_radius_is_clamped_inside_the_walls_and_corners_come_last():
+    """A staging ring larger than the hangar (radius 48 m in a 40 m wide hangar) used to skip every bearing. Now the
+    point is clamped to the wall along its bearing, inside the inset walls, and a midpoint bearing wins over a corner."""
+    a = _route("ground0", [[1, 1, 0.4], [3, 2, 0.4]])        # first view bearing is the +x+y diagonal: the corner
+    ok = lambda kind, e, aim: np.ones(len(np.atleast_2d(e)), bool)
+    _, rep = U.add_staging(a, (0, 0), 48.0, ok, HANGAR, ENV)
+    for end in ("start", "end"):
+        v = rep["ground0"][end]
+        assert v is not None
+        x, y = v["xyz"][:2]
+        assert abs(x) <= 20 - 0.15 - 0.5 - 2.0 + 1e-9 and abs(y) <= 20 - 0.15 - 0.5 - 2.0 + 1e-9
+    x, y = rep["ground0"]["start"]["xyz"][:2]    # the first point takes the wall bearing, not the corner
+    assert min(17.35 - abs(x), 17.35 - abs(y)) < 1e-6 and max(17.35 - abs(x), 17.35 - abs(y)) > 8.0

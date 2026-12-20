@@ -215,10 +215,13 @@ def _bad(ka, pa, kb, pb, env, slack):
 
 # ------------------------------------------------------------------ staging
 def add_staging(path, centre_xy, radius_m, eye_ok, hangar, env, spread_deg=(0, 30, -30, 60, -60, 90, -90, 135, -135, 180),
-                push_m=1.5, max_push=4, step_m=0.25, wall_margin=0.15, place_margin_m=0.3):
+                push_m=1.5, max_push=4, step_m=0.25, wall_margin=0.15, place_margin_m=0.3, wall_inset_m=2.0, corner_m=8.0):
     """Prepend and append a non-capturing staging point per unit, `radius_m` from the sensed centre, reached by a straight
     leg that `eye_ok(kind, eyes, aims) -> bool array` accepts at every `step_m` sample (sensed-cell rules). Staging points
-    keep the envelope gap to each other (pushed outward when not). Returns (new path, report)."""
+    keep the envelope gap to each other (pushed outward when not). A bearing whose point would fall outside the walls
+    (inset by wall_margin + r_ground + wall_inset_m) is CLAMPED to the wall along that bearing instead of skipped, and
+    bearings that end in a hangar corner (both walls within corner_m) are tried last: wall-midpoint bearings first.
+    Returns (new path, report)."""
     lo, hi = np.asarray(hangar["bounds_min"], float), np.asarray(hangar["bounds_max"], float)
     by = {}
     for q in path:
@@ -243,9 +246,22 @@ def add_staging(path, centre_xy, radius_m, eye_ok, hangar, env, spread_deg=(0, 3
             got = None
             for push in range(max_push + 1):
                 R = radius_m + push * push_m
+                inner_lo = lo[:2] + wall_margin + env["r_ground"] + wall_inset_m
+                inner_hi = hi[:2] - wall_margin - env["r_ground"] - wall_inset_m
+                cands = []
                 for dd in spread_deg:
                     b = b0 + math.radians(dd)
-                    s = np.array([c[0] + R * math.cos(b), c[1] + R * math.sin(b), e[2]])
+                    u = np.array([math.cos(b), math.sin(b)])
+                    with np.errstate(divide="ignore"):
+                        room = np.where(u > 1e-9, (inner_hi - c) / u, np.where(u < -1e-9, (inner_lo - c) / u, np.inf))
+                    R_eff = min(R, float(room.min()))
+                    if R_eff < 1.0:
+                        continue
+                    s = np.array([c[0] + R_eff * u[0], c[1] + R_eff * u[1], e[2]])
+                    corner = bool((np.minimum(s[:2] - lo[:2], hi[:2] - s[:2]) < corner_m).all())
+                    cands.append((corner, s))
+                cands.sort(key=lambda x: x[0])   # stable: corners last, original bearing order otherwise
+                for _, s in cands:
                     if (s[:2] < lo[:2] + wall_margin + env["r_ground"]).any() or (s[:2] > hi[:2] - wall_margin - env["r_ground"]).any():
                         continue
                     if any(_bad(k, s, kp, sp, env, place_margin_m)[0] for kp, sp in placed):
