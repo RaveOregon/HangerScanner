@@ -141,7 +141,7 @@
    "voxel": 0.5,
    "pad_xy": 3.0
   },
-  "step_m": 1.0,
+  "step_m": 0.1,
   "ray_budget": 2000000,
   "up_angle_max_deg": 60.0
  },
