@@ -1,4 +1,4 @@
-# Server b787 runs (2026-12-19)
+﻿# Server b787 runs (2026-12-19)
 
 Server: GCP project haangerscannerdemo, VM hangar-small (e2-standard-2, 7.76 GiB visible to the container), http://34.122.83.14/. Every image was built by `deploy/gcp/02-build.ps1` from a clean `git worktree` of HEAD with `data/official/Hangar_model.stl` copied in, then `gcloud compute instances reset`. Nothing was deleted. Peak RAM is `docker stats` sampled every ~3 min (raw samples in `docs/design/server_b787_*mem_samples.txt`) plus `score.json peak_working_set_mb`.
 
@@ -71,6 +71,26 @@ Fix: d530ca3 (crane reach region from the hangar map: cable never through the 21
 
 In all three 787 jobs mission + scoring took 18-46 min, then the truth-side collision audit ran 31-160 min without finishing. A 787 judge upload risks the 4 h web limit (SMALL_WEB_TIMEOUT_S 14400) on the audit alone.
 
-## Run 4: QUALIFYING candidate
+## Run 4: job aefec470 (image a9875b2 = d530ca3 + docs). QUALIFYING CANDIDATE: MISSION FAILED, exit 3
 
-See below (filled when the run ends).
+Config: medium_h P5 continuous, register on, routing.unseen_space_legs on, gain_per_second on, rate stop off, crane_tls off, crane_fine_views default, ground.route_zones off. Cube smoke on this image: rc 0, 89 s, c3 45.3 %.
+
+| Item | Value |
+|---|---|
+| Uploaded / finished | 19:02:46 EST / 20:04 EST, wall 3,697 s (runner 2,925 s) |
+| Exit | 3, `runner exit 3 (mission failed)`; log ends `MISSION FAILED: search_move_unsafe` |
+| failure_reasons | search_move_unsafe only: second-search sweep 7/268 poses and 8/267 segments bad |
+| truth_violation | none (0 of 10,807 legs, 0 of 10,807 eyes) |
+| acceptance.json | NOT QUALIFYING: "collision audit: 5 unplanned contact(s)" |
+| Unplanned contacts (all ground vs hangar:mesh, inside_test) | ground4 chassis, wheels, sensor body, mast at t 943.7-944.2 s, (35.9, 32.2-32.4, 0.78), penetration up to 0.58 m; ground2 chassis at t 1,175.7 s, (-39.7, -34.7, 1.5), 0.09 m. Both near hangar corners. |
+| Planned contacts | 5 (ground wheels on floor) |
+| Unit-unit | 0; separation ok (min crane-ground gap 1.57 m, ground-ground 0.32 m, ground3/ground4 at 817.6 s) |
+| Views | in 2,637; unroutable 879; routed and captured 1,758 (crane path points 33, ground 10,774) |
+| Captures / points | 8,213 / 2.12 M |
+| c3 / c100 | 1.10 % / 2.15 % (floor-excluded same) |
+| RMS | sample-to-cloud 27.2 mm, point-to-mesh 1.01 mm |
+| Planned time | path 1,663 s + sweep 620 s + 300 s serial = 2,583 s (43 min) |
+| Peak RAM | 1.02 GiB container sampled; score peak_working_set_mb 2,091 |
+| Audit | about 12 min (00:51-01:03 UTC); cb85da7 speedup confirmed on the server |
+
+Files: `prototype/outputs/server_b787_qual/` (score, run_log, collision_log, acceptance, regions, battery_report, log.txt).
