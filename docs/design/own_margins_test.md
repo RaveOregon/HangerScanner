@@ -41,10 +41,10 @@ With the sweep off the crane no longer has a sensed path and flies into the obje
 |---|---|---|---|---|---|
 | run 8 base (61d3b93 plan-only) | 672 | 2,181 | 2,258 s | 250 unroutable | clean |
 | E eased, sweep off | 1,186 | 544 | 6,378 s (crane0 only) | 150 | **582 legs colliding, 567 eyes too close, first at 71 s** |
-| E eased, step 1.0 | pending | | | | |
-| B margins only | pending | | | | |
+| E eased, step 1.0 | 2,244 | 5,303 | 7,239 s | 160 unroutable | **272 legs colliding, 263 eyes too close, first at 230 s** |
+| B margins only (unseen rules on) | 330 | 4,078 | 2,608 s | 1,392 unroutable | 5 legs / 5 eyes, first at 1 s |
 
-Reading: without the sweep the easing flies many more views but through the object (contact threshold 0.05 m), so those views would be penalties and an exit 3. The sweep-on rows decide.
+Reading: without the sweep the easing flies many more views but through the object (contact threshold 0.05 m), so those views would be penalties and an exit 3. With the sweep on and step 1.0 the crane flies 2,244 views (run 8: 672), but 263 eyes and 272 legs are inside the 0.05 m contact threshold of the true mesh, first at 230 s. Plan-only cannot say how many are real touches; they are the contact risk. Margins alone (B) flew fewer crane views than run 8 (330), so the gain comes from dropping the unseen-space rules, and so does the contact risk. Planning wall for E step 1.0: 5,218 s (87 min).
 
 ## 4. Run 9a (full run, config medium_h_eased_tls.json) — pending
 
