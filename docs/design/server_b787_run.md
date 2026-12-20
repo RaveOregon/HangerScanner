@@ -142,3 +142,6 @@ Started 21:47:39 EST; cancelled by the VM reset at 22:08 EST (about 21 min, stil
 | Peak RAM | score peak_working_set_mb 5,723; container sampled max 1.61 GiB |
 
 Crane flew under 300 views, so run 7 follows on master HEAD (f662920 route ordering). Files: `prototype/outputs/server_b787_run6b/`.
+
+## Run 7: job fba907a1 (image a8e80e5: f662920 route-aware ordering, e6fc7e6 probe). CANCELLED IN PLANNING
+Started 00:00:07 EST; cancelled 02:45:57 EST (SIGKILL, runner exit -9, wall 9,945 s). Never left planning: out/ held only config_used.json. Container RAM flat 1.11 GiB. py-spy profile: 98 % in crane routing (route-aware hop/drop `_exit` retreats -> `_space_bad`), 0 % in the probe; see `docs/design/server_b787_run7_planning.md` (ccae0dd). An earlier run 7 attempt 17b6b258 on b30b216 was reset after ~2 min. Speedup fix: 52ac86c.
